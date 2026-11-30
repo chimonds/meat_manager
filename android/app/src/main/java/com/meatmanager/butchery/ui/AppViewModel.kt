@@ -1,13 +1,17 @@
 package com.meatmanager.butchery.ui
 
 import android.app.Application
+import android.graphics.BitmapFactory
 import android.os.Build
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.meatmanager.butchery.BuildConfig
 import com.meatmanager.butchery.data.ApiClient
 import com.meatmanager.butchery.data.ApiException
 import com.meatmanager.butchery.data.ApiService
+import com.meatmanager.butchery.data.Brand
 import com.meatmanager.butchery.data.I18n
 import com.meatmanager.butchery.data.LocaleRequest
 import com.meatmanager.butchery.data.LoginRequest
@@ -52,6 +56,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var serverUrl: String = BuildConfig.DEFAULT_SERVER_URL
         private set
 
+    /** Name, description and logo from the web Settings page (the last ones fetched until the server answers). */
+    private val _brand = MutableStateFlow(Brand())
+    val brand: StateFlow<Brand> = _brand.asStateFlow()
+    private val _logo = MutableStateFlow<ImageBitmap?>(null)
+    val logo: StateFlow<ImageBitmap?> = _logo.asStateFlow()
+
     init {
         I18n.init(app)
         viewModelScope.launch {
@@ -59,6 +69,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // The account's language once someone has signed in; before that, the one picked on the sign-in screen.
             I18n.use(saved.user?.locale ?: store.language() ?: "en")
             saved.serverUrl?.let { serverUrl = it }
+            store.brand().let { (b, bytes) ->
+                b?.let { _brand.value = it }
+                _logo.value = bytes?.let(::decode)
+            }
+            loadBrand()
             if (saved.token != null && saved.user != null) {
                 connect(serverUrl, saved.token)
                 _session.value = Session.SignedIn(saved.user)
@@ -127,8 +142,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return result
     }
 
-    /** Reloads the signed-in person's permissions and the form lookups. */
+    private fun decode(bytes: ByteArray): ImageBitmap? =
+        runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
+
+    /**
+     * Fetches the name, description and logo from the server (public, so it works before sign-in).
+     * The logo is downloaded again only when it changed. Failures keep what is shown.
+     */
+    fun loadBrand(url: String = serverUrl) {
+        viewModelScope.launch {
+            val api = runCatching { ApiClient.create(url) { null } }.getOrNull() ?: return@launch
+            val b = ApiClient.call { api.brand() }.getOrNull() ?: return@launch
+            var bytes: ByteArray? = null
+            if (b.logo != null) {
+                if (b.version == _brand.value.version && _logo.value != null) {
+                    bytes = store.brand().second
+                } else {
+                    bytes = ApiClient.call { api.download(url.trimEnd('/') + b.logo).bytes() }.getOrNull()
+                    if (bytes == null) return@launch
+                }
+            }
+            _brand.value = b
+            _logo.value = bytes?.let(::decode)
+            store.saveBrand(b, bytes)
+        }
+    }
+
+    /** Reloads the signed-in person's permissions, the form lookups and the name and logo. */
     fun refresh() {
+        loadBrand()
         viewModelScope.launch {
             api { me() }.onSuccess {
                 store.updateUser(it)
@@ -154,6 +196,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (current == null) {
             store.setLanguage(code)
             I18n.use(code)
+            loadBrand() // the standard description comes in the chosen language
             return null
         }
         return api { setLocale(LocaleRequest(code)) }.fold(

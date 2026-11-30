@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>Butchery log</title>
+<title>{{ $brand['name'] }}</title>
+@if ($brand['hasLogo'])
+<link rel="icon" href="{{ route('brand.logo', ['v' => $brand['version']]) }}">
+@endif
 <link rel="stylesheet" href="{{ asset('css/butchery.css') }}?v={{ filemtime(public_path('css/butchery.css')) }}">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -37,6 +40,7 @@
 <button role="tab" data-t="usr" id="navUsr" hidden title="Users" aria-selected="false"><span class="lbl">Users</span></button>
 <button role="tab" data-t="rol" id="navRol" hidden title="Roles" aria-selected="false"><span class="lbl">Roles</span></button>
 <button role="tab" data-t="anim" id="navAnim" hidden title="Animal types" aria-selected="false"><span class="lbl">Animal types</span></button>
+<button role="tab" data-t="appset" id="navSet" hidden title="Settings" aria-selected="false"><span class="lbl">Settings</span></button>
 </nav>
 @endverbatim
 <form method="post" action="{{ route('logout') }}" class="signout">
@@ -56,14 +60,9 @@
 <main class="main">
 <div class="mbar"><button class="menu" id="menuBtn" type="button" aria-label="Open or close the menu" aria-expanded="false">☰</button></div>
 <header class="top">
-<div class="brand">
-<div class="logo" aria-hidden="true">🐐</div>
-<div>
-<h1>Butchery log</h1>
-<p class="sub">Receiving, slaughter, sales and payments</p>
-<div id="status" class="msg" role="status">Connecting…</div>
-</div>
-</div>
+@endverbatim
+@include('partials.brand', ['extra' => new \Illuminate\Support\HtmlString('<div id="status" class="msg" role="status">Connecting…</div>')])
+@verbatim
 <label class="datef">Working date<input type="date" id="date"></label>
 </header>
 <div class="crumbs" role="navigation" aria-label="Breadcrumb"><button type="button" class="crumbbtn" id="crHome">Home</button><span class="sep">›</span><span id="crSec" aria-current="page">Summary</span><span class="sep" id="crSep2">›</span><span id="crSub">Overview</span></div>
@@ -523,6 +522,22 @@
 <div class="wrap" id="fplistAll"></div>
 </section>
 
+<section id="appset" hidden>
+<h2>Name, description and logo</h2>
+<div class="msg">Shown at the top of every page, on the sign-in page, as the browser tab icon, and in the Android app. Leave the name or description empty to use the standard one.</div>
+<div id="setstat" class="msg" role="status"></div>
+<label>Application name<input id="setname" maxlength="80" autocomplete="off" placeholder="Butchery log"></label>
+<label>Description<input id="setdesc" maxlength="160" autocomplete="off" placeholder="Receiving, slaughter, sales and payments"></label>
+<div class="setlogo">
+<div class="logo" id="setprev" aria-hidden="true"></div>
+<div>
+<label>Logo (PNG, JPG, WebP or GIF, 512 KB at most; a square picture looks best)<input id="setfile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+<label class="chk"><input type="checkbox" id="setnologo"> Remove the logo (show the standard one)</label>
+</div>
+</div>
+<button class="go" id="saveSet" style="width:auto">Save settings</button>
+</section>
+
 <section id="anim" hidden>
 <button class="go" id="openAn">Add animal type</button>
 <div class="msg">Each delivery is of one animal type. Stock, prices and costs are kept separately for each animal type. The limits are checked when a slaughter is recorded.</div>
@@ -624,6 +639,7 @@ window.BUTCHERY = {{ \Illuminate\Support\Js::from([
     'user' => ['id' => (string) $user->id, 'name' => $user->name, 'isAdmin' => (bool) $user->is_admin],
     'csrf' => csrf_token(),
     'locale' => app()->getLocale(),
+    'brand' => $brand,
     // lang/<locale>.json: the same translations the server and the Android app use.
     'i18n' => app()->getLocale() === 'en' || ! is_file(lang_path(app()->getLocale().'.json'))
         ? (object) []

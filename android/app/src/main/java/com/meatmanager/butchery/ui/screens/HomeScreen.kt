@@ -55,10 +55,11 @@ val Pages = listOf(
 fun HomeScreen(vm: AppViewModel, user: User, open: (String) -> Unit) {
     val lookups by vm.lookups.collectAsState()
     val lookupsError by vm.lookupsError.collectAsState()
+    val brand by vm.brand.collectAsState()
     val pages = Pages.filter { user.canView(it.section) }
 
     Scaffold(topBar = {
-        AppTopBar(t("Butchery log"), onBack = null, onRefresh = vm::refresh) {
+        AppTopBar(brand.name, onBack = null, onRefresh = vm::refresh) {
             IconButton(onClick = vm::signOut) { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = t("Sign out")) }
         }
     }) { inner ->

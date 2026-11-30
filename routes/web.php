@@ -1,9 +1,13 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BrandingController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+// The logo is public: the sign-in page shows it.
+Route::get('/brand/logo', [BrandingController::class, 'logo'])->name('brand.logo');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'show'])->name('login');
@@ -17,4 +21,7 @@ Route::middleware(['auth', EnsureActiveUser::class])->group(function () {
     Route::get('/', fn (Request $r) => view('app', ['user' => $r->user()]))->name('home');
 
     Route::prefix('api')->group(base_path('routes/data.php'));
+
+    // Name, description and logo: changed on the web Settings page only.
+    Route::post('/api/branding', [BrandingController::class, 'update'])->name('branding.update');
 });

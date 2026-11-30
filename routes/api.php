@@ -13,11 +13,14 @@ use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\SaleController;
 use App\Http\Controllers\Api\V1\SlaughterController;
+use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\FeeController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', [AuthController::class, 'login'])->name('api.v1.login');
+// Name, description and logo for the sign-in screen: public.
+Route::get('brand', [BrandingController::class, 'show'])->name('api.v1.brand');
 
 Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () {
     Route::name('api.v1.')->group(function () {

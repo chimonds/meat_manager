@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{{ __('Sign in') }} · Butchery log</title>
+<title>{{ __('Sign in') }} · {{ $brand['name'] }}</title>
+@if ($brand['hasLogo'])
+<link rel="icon" href="{{ route('brand.logo', ['v' => $brand['version']]) }}">
+@endif
 <link rel="stylesheet" href="{{ asset('css/butchery.css') }}?v={{ filemtime(public_path('css/butchery.css')) }}">
 <style>
 .login{min-height:100vh;display:grid;place-items:center;padding:16px}
@@ -21,13 +24,7 @@
 <div class="login">
 <div class="card">
 <header class="top">
-<div class="brand">
-<div class="logo" aria-hidden="true">🐐</div>
-<div>
-<h1>Butchery log</h1>
-<p class="sub">{{ __('Receiving, slaughter, sales and payments') }}</p>
-</div>
-</div>
+@include('partials.brand')
 </header>
 <form method="post" action="{{ url('/login') }}">
 @csrf

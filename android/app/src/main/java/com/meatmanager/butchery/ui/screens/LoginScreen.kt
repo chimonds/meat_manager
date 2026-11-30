@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -31,8 +32,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.meatmanager.butchery.ui.AppViewModel
+import com.meatmanager.butchery.ui.components.BrandHeader
 import com.meatmanager.butchery.ui.components.LanguagePicker
 import com.meatmanager.butchery.ui.components.Message
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -57,12 +60,21 @@ fun LoginScreen(vm: AppViewModel) {
         }
     }
 
+    // Show the right name and logo once a server address has been typed.
+    LaunchedEffect(server) {
+        val url = server.trim().trimEnd('/')
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            delay(800)
+            vm.loadBrand(url)
+        }
+    }
+
     Column(
         Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Spacer(Modifier.height(32.dp))
-        Text(t("Butchery log"), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+        BrandHeader(vm)
         Text(t("Sign in with the same email and password you use on the web."), style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
             value = email, onValueChange = { email = it }, label = { Text(t("Email")) }, singleLine = true,

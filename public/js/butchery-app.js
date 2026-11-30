@@ -40,7 +40,7 @@ $('#rfrom').onchange=$('#rto').onchange=$('#rcond').onchange=live;
 $('#rtag').oninput=$('#rsup').onchange=live;
 $('#sfrom').onchange=$('#sto').onchange=live;
 $('#ssearch').oninput=$('#ssup').onchange=$('#syld').onchange=live;
-const SUB={sum:'Overview',recv:'Deliveries',slau:'Slaughtered animals',sales:'Sales list',paysec:'Payments list',custsec:'Customer list',prices:'Price lists',repsec:'Sales rep list',sups:'Supplier list',cold:'Cold rooms',exps:'Expense list',expcat:'Category list',pnl:'Matched to animal cost',anim:'Animal types',fees:'Owed to providers',usr:'User list',rol:'Role list',chk:'Daily tasks',reg:'Daily carcass stock'};
+const SUB={sum:'Overview',recv:'Deliveries',slau:'Slaughtered animals',sales:'Sales list',paysec:'Payments list',custsec:'Customer list',prices:'Price lists',repsec:'Sales rep list',sups:'Supplier list',cold:'Cold rooms',exps:'Expense list',expcat:'Category list',pnl:'Matched to animal cost',anim:'Animal types',fees:'Owed to providers',appset:'Name, description and logo',usr:'User list',rol:'Role list',chk:'Daily tasks',reg:'Daily carcass stock'};
 function setCrumb(b){
   $('#crSec').textContent=b.title;
   const s=SUB[b.dataset.t]||'';
@@ -67,10 +67,11 @@ try{if(localStorage.getItem('sideCollapsed')==='1')$('#side').classList.add('col
 $('#menuBtn').setAttribute('aria-expanded',String(wide()&&!$('#side').classList.contains('collapsed')));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','custprof','exps','expcat','pnl','usr','rol','chk','reg','anim','fees'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
+  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','custprof','exps','expcat','pnl','usr','rol','chk','reg','anim','fees','appset'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
   if(b.dataset.t==='usr'||b.dataset.t==='rol')usrTab();
   setCrumb(b);
   if(b.dataset.t==='pnl')pnlTab();
+  if(b.dataset.t==='appset')setTab();
   if(!wide())closeMenu();
   window.scrollTo(0,0);
 });
@@ -433,10 +434,10 @@ function guardDb(db){
 }
 function applyRole(){
   const r=myRole();st.edit=!!(st.admin||r.manage);
-  $('#navUsr').hidden=!st.admin;$('#navRol').hidden=!st.admin;$('#navAnim').hidden=!st.admin;$('#grpAdm').hidden=!st.admin;
+  $('#navUsr').hidden=!st.admin;$('#navRol').hidden=!st.admin;$('#navAnim').hidden=!st.admin;$('#navSet').hidden=!st.admin;$('#grpAdm').hidden=!st.admin;
   let first=null,cur=null;
   document.querySelectorAll('nav button').forEach(b=>{
-    const s=b.dataset.t;if(s==='usr'||s==='rol'||s==='anim'){if(b.getAttribute('aria-selected')==='true')cur=b;return}
+    const s=b.dataset.t;if(s==='usr'||s==='rol'||s==='anim'||s==='appset'){if(b.getAttribute('aria-selected')==='true')cur=b;return}
     const lv=perm(s==='fees'?'exps':s);b.hidden=lv==='none';
     if(!b.hidden&&!first)first=b;
     if(b.getAttribute('aria-selected')==='true')cur=b;
@@ -979,6 +980,30 @@ function pnlTab(){
   ck.forEach(x=>{const d=document.createElement('div');d.className='msg warn';d.textContent=x;el.append(d)});
 }
 const crOfId=id=>st.crs.find(c=>c.id===id);
+// ---- settings: name, description and logo (administrators) ----
+function setMsg(t,w){const e=$('#setstat');e.textContent=__(t);e.className='msg'+(w?' warn':'')}
+function setPrev(src){const p=$('#setprev');p.textContent='';if(src){const i=document.createElement('img');i.src=src;i.alt='';p.append(i)}else p.textContent='🐐'}
+function setTab(){
+  const b=(window.BUTCHERY||{}).brand||{},c=b.custom||{};
+  $('#setname').value=c.name||'';$('#setdesc').value=c.description||'';$('#setfile').value='';$('#setnologo').checked=false;
+  $('#setnologo').parentElement.hidden=!b.hasLogo;
+  setPrev(b.hasLogo?'/brand/logo?v='+b.version:null);setMsg('');
+}
+$('#setfile').onchange=()=>{const f=$('#setfile').files[0];if(!f)return setTab();
+  if(f.size>512*1024){$('#setfile').value='';return setMsg('The logo must be 512 KB or smaller.',1)}
+  $('#setnologo').checked=false;setPrev(URL.createObjectURL(f));setMsg('')};
+$('#setnologo').onchange=()=>{const b=(window.BUTCHERY||{}).brand||{};$('#setfile').value='';setPrev($('#setnologo').checked||!b.hasLogo?null:'/brand/logo?v='+b.version)};
+$('#saveSet').onclick=async e=>{
+  const fd=new FormData();fd.append('name',$('#setname').value.trim());fd.append('description',$('#setdesc').value.trim());
+  const f=$('#setfile').files[0];if(f)fd.append('logo',f);if($('#setnologo').checked)fd.append('removeLogo','1');
+  e.target.disabled=true;setMsg('Saving…');
+  try{
+    const r=await fetch('/api/branding',{method:'POST',credentials:'same-origin',headers:{'Accept':'application/json','X-CSRF-TOKEN':(window.BUTCHERY||{}).csrf||''},body:fd});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){setMsg((j.errors&&Object.values(j.errors)[0][0])||j.message||'Could not save. Try again.',1);e.target.disabled=false;return}
+    setMsg('Settings saved.');location.reload();
+  }catch(x){setMsg('Could not save. Check your connection and try again.',1);e.target.disabled=false}
+};
 // ---- slaughter fees ----
 const slOf=id=>st.sl.find(s=>s.id===id);
 function feeTab(){

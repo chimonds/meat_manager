@@ -1,6 +1,7 @@
 package com.meatmanager.butchery.data
 
 import android.content.Context
+import android.util.Base64
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -16,6 +17,23 @@ class SessionStore(private val context: Context) {
     private val tokenKey = stringPreferencesKey("token")
     private val userKey = stringPreferencesKey("user")
     private val languageKey = stringPreferencesKey("language")
+    private val brandKey = stringPreferencesKey("brand")
+    private val logoKey = stringPreferencesKey("brand_logo")
+
+    /** The last name, description and logo fetched, shown until the server can be reached. */
+    suspend fun brand(): Pair<Brand?, ByteArray?> {
+        val p = context.dataStore.data.first()
+        val brand = p[brandKey]?.let { runCatching { ApiClient.json.decodeFromString(Brand.serializer(), it) }.getOrNull() }
+        val logo = p[logoKey]?.let { runCatching { Base64.decode(it, Base64.DEFAULT) }.getOrNull() }
+        return brand to logo
+    }
+
+    suspend fun saveBrand(brand: Brand, logo: ByteArray?) {
+        context.dataStore.edit {
+            it[brandKey] = ApiClient.json.encodeToString(Brand.serializer(), brand)
+            if (logo != null) it[logoKey] = Base64.encodeToString(logo, Base64.NO_WRAP) else it.remove(logoKey)
+        }
+    }
 
     /** Language picked on the sign-in screen, used until an account's own choice is known. */
     suspend fun language(): String? = context.dataStore.data.first()[languageKey]

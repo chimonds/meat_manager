@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Support\Branding;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -24,5 +26,8 @@ class AppServiceProvider extends ServiceProvider
         Route::pattern('col', '[A-Za-z]+');
         Route::pattern('id', '[A-Za-z0-9_\-.~:@+]{1,40}');
         Route::pattern('user', '[0-9]+');
+
+        // Name, description and logo for the page and its sign-in page.
+        View::composer(['app', 'login'], fn ($view) => $view->with('brand', app(Branding::class)->current()));
     }
 }

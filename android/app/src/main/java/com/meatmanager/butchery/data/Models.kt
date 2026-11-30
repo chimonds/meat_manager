@@ -34,6 +34,13 @@ data class User(
 @Serializable
 data class OkResponse(val ok: Boolean = true)
 
+/**
+ * The application's name, description and logo, set on the web Settings page.
+ * [logo] is a path on the server ("/brand/logo?v=..."), or null for the standard goat.
+ */
+@Serializable
+data class Brand(val name: String = "Butchery log", val description: String = "", val logo: String? = null, val version: Long = 0)
+
 @Serializable
 data class LocaleRequest(val locale: String)
 

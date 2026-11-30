@@ -1,5 +1,6 @@
 package com.meatmanager.butchery.data
 
+import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -7,9 +8,18 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Url
 
 /** The Laravel app's /api/v1 endpoints. */
 interface ApiService {
+    /** Name, description and logo (public). */
+    @GET("brand")
+    suspend fun brand(): Brand
+
+    /** Any file on the server, such as the logo. */
+    @GET
+    suspend fun download(@Url url: String): ResponseBody
+
     @POST("auth/login")
     suspend fun login(@Body body: LoginRequest): LoginResponse
 
