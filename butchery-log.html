@@ -1,0 +1,2446 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Butchery log</title>
+<style>
+@media print{body>*:not(#stdlg){display:none!important}#stdlg{position:static;border:0;width:100%;max-height:none;overflow:visible;padding:0}#stdlg::backdrop{display:none}.noprint{display:none!important}}
+:root{--bg:#f2f4f3;--sf:#fff;--ink:#1d2523;--mu:#5d6a66;--ln:#d5dbd9;--rd:#b3261e;--rdt:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151b1a;--sf:#1f2826;--ink:#e8eeec;--mu:#9aa8a4;--ln:#33403d;--rd:#e8584f;--rdt:#151b1a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151b1a;--sf:#1f2826;--ink:#e8eeec;--mu:#9aa8a4;--ln:#33403d;--rd:#e8584f;--rdt:#151b1a;color-scheme:dark}
+*{box-sizing:border-box}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;margin:18px 0}
+.viz{--v1:#2a78d6;--v2:#eb6834;--gr:#e1e0d9;--tx:#898781;position:relative;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:14px 14px 10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .viz{--v1:#3987e5;--v2:#d95926;--gr:#2c2c2a}}
+:root[data-theme="dark"] .viz{--v1:#3987e5;--v2:#d95926;--gr:#2c2c2a}
+.viz h3{margin:0;font-size:.98rem}
+.viz .vs{color:var(--mu);font-size:.8rem;margin:0 0 6px}
+.viz svg{display:block;width:100%;height:auto;overflow:visible;font:13px system-ui,sans-serif}
+.viz .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--mu);margin:2px 0 4px}
+.viz .lg i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.viz details{margin-top:6px;font-size:.8rem;color:var(--mu)}
+.viz summary{cursor:pointer}
+.viz table{font-size:.8rem;margin-top:6px}
+.viz .empty{color:var(--mu);font-size:.85rem;padding:30px 0;text-align:center}
+.vtip{position:fixed;z-index:60;pointer-events:none;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:7px 10px;font-size:.8rem;box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:220px}
+.vtip b{font-size:.95rem;font-variant-numeric:tabular-nums}
+.vtip .k{display:inline-block;width:12px;border-top:2px solid;vertical-align:middle;margin-right:6px}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{font-size:1.35rem;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--mu);font-size:.9rem;margin:0 0 14px}
+.bar{display:flex;gap:8px;align-items:end;margin-bottom:12px}
+.bar label{flex:1}
+.app{display:flex;min-height:100vh}
+.main{flex:1;min-width:0;width:100%;max-width:1100px;margin:0 auto;padding:16px}
+.side{position:fixed;top:0;left:0;bottom:0;width:240px;z-index:30;background:var(--sf);border-right:1px solid var(--ln);padding:calc(12px + env(safe-area-inset-top,0px)) 10px 12px;transform:translateX(-102%);transition:transform .2s ease,width .2s ease;overflow-y:auto;overflow-x:hidden;box-shadow:4px 0 18px rgba(0,0,0,.18)}
+.side.open{transform:none}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:25}
+.side nav{display:flex;flex-direction:column;gap:4px}
+.side nav button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:8px;background:none;color:var(--mu);font:inherit;font-size:.95rem;font-weight:600;cursor:pointer;text-align:left;white-space:nowrap}
+.side nav .grp{margin:14px 12px 4px;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);opacity:.75}
+.ckrow{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--ln)}.ckrow input[type=checkbox]{width:24px;height:24px;margin:0;flex:none}.ckrow .ckt{flex:1;min-width:0}.ckrow.done .ckn{text-decoration:line-through;color:var(--mu)}.ckrow .cks{display:block;color:var(--mu);font-size:.8rem}.ckh{margin:18px 0 4px;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+.side nav .grp[hidden],.side nav button[hidden]{display:none}
+section.ro button.go,section.ro button.fab{display:none!important}
+.rg{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;margin:8px 0}.rg select{margin:0}
+.side nav button:hover{background:var(--bg)}
+.side nav button[aria-selected="true"]{background:var(--rd);color:var(--rdt)}
+.mbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:12px;padding:8px 0;margin-bottom:8px;background:var(--bg)}
+.mbar strong{font-size:1.05rem}
+.menu{width:42px;height:42px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink);font-size:1.25rem;cursor:pointer;flex:none}
+.sidetop{display:flex;align-items:center;gap:12px;margin-bottom:10px;padding:0 2px}
+.sidetop .lbl{font-weight:700;color:var(--mu)}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px;font-size:.9rem;color:var(--mu)}
+.crumbs .sep{opacity:.6}
+.crumbs #crSec,.crumbs #crSub{color:var(--ink);font-weight:600}
+.crumbbtn{background:none;border:0;padding:0;color:var(--rd);font:inherit;cursor:pointer;text-decoration:underline}
+label{display:block;font-size:.85rem;color:var(--mu);margin-bottom:10px}
+input,select{display:block;width:100%;margin-top:4px;padding:11px;border:1px solid var(--ln);border-radius:6px;background:var(--sf);color:var(--ink);font:inherit}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.go{width:100%;padding:13px;border:0;border-radius:8px;background:var(--rd);color:var(--rdt);font:inherit;font-weight:700;cursor:pointer;margin:4px 0 18px}
+.chk{display:flex;gap:8px;align-items:center}
+.chk input{width:auto;margin:0}
+:focus-visible{outline:3px solid var(--rd);outline-offset:2px}
+h2{font-size:1rem;margin:18px 0 6px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--ln);white-space:nowrap}
+th{color:var(--mu);font-weight:600}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--ln)}
+.stats div{padding:10px 0;border-bottom:1px solid var(--ln)}
+.stats b{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums}
+.stats span{color:var(--mu);font-size:.85rem}
+.stats div.ct{background:color-mix(in srgb,var(--c) 13%,var(--sf));border-left:4px solid var(--c);padding-left:12px;padding-right:8px}.stats div.ct b{color:color-mix(in srgb,var(--c) 72%,var(--ink))}
+.stats div.hl{--hg:#1b6b34;background:#e3f3e8;border-left:4px solid #2e9e55;padding-left:12px;padding-right:8px}.stats div.hl b{color:var(--hg)}.stats div.hl span{color:#2f5d3d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stats div.hl{--hg:#7fdc9b;background:#1c3326;border-left-color:#4fbf75}:root:not([data-theme="light"]) .stats div.hl span{color:#a9d7b7}}
+:root[data-theme="dark"] .stats div.hl{--hg:#7fdc9b;background:#1c3326;border-left-color:#4fbf75}:root[data-theme="dark"] .stats div.hl span{color:#a9d7b7}
+.msg{color:var(--mu);font-size:.9rem;padding:8px 0}
+.warn{color:var(--rd)}
+.x{background:none;border:1px solid var(--ln);color:var(--mu);border-radius:5px;padding:3px 8px;font:inherit;font-size:.8rem;cursor:pointer}
+[hidden]{display:none!important}
+dialog{border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);padding:16px;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px - env(safe-area-inset-top,0px));overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.top{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;justify-content:space-between;padding:18px 20px;margin-bottom:16px;border-radius:14px;color:#fff;background:linear-gradient(135deg,#7d1a14 0%,#b3261e 100%);box-shadow:0 6px 18px rgba(179,38,30,.25)}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.logo{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:1.6rem;flex:none}
+.top h1{margin:0;font-size:1.35rem;color:#fff}
+.top .sub{margin:2px 0 0;color:rgba(255,255,255,.8);font-size:.88rem}
+.top #status{margin:6px 0 0;padding:0;font-size:.85rem;color:rgba(255,255,255,.9)}
+.top #status.warn{color:#ffd9d6;font-weight:600}
+.datef{margin:0;color:rgba(255,255,255,.85);font-size:.75rem;letter-spacing:.04em;text-transform:uppercase}
+.datef input{margin-top:4px;background:#fff;color:#1d2523;border:0;min-width:150px}
+@media (min-width:760px){
+  .main{padding:24px 32px}
+  .side{position:sticky;top:0;height:100vh;align-self:flex-start;transform:none;box-shadow:none;flex:none}
+  .side.collapsed{width:64px}
+  .side.collapsed nav,.side.collapsed .sidetop .lbl{display:none}
+  .side.collapsed .sidetop{justify-content:center}
+  #menuBtn,.mbar{display:none}
+  .scrim{display:none!important}
+  h1{font-size:1.6rem}
+  .stats{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));column-gap:24px}
+  section>label,section>.row2,.bar{max-width:520px}
+  .filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 16px;margin-bottom:6px}
+  .filters>label{flex:1 1 200px;max-width:300px}
+  .filters>.row2{display:contents}
+  section>.go{width:auto;min-width:240px}
+  th,td{padding:10px 14px}
+  dialog{width:min(640px,calc(100% - 48px));padding:24px}
+}
+@media (min-width:1100px){
+  .main{max-width:1280px}
+}
+button.fab.go{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;min-width:0;margin:0!important;padding:14px 22px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:5}
+.main{padding-bottom:96px}
+@media (min-width:760px){
+  .main{padding-bottom:110px}
+  button.fab.go{right:32px;bottom:32px}
+}
+tr.bad td{background:#fde2e0;color:#8a1c14}
+.crfloat{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:min(380px,calc(100vw - 32px));max-height:50vh;overflow:auto;font-size:13px}
+.crfloat summary{cursor:pointer;font-weight:600;padding:10px 14px}
+#crfbody{padding:0 14px 12px}
+#crfbody table{width:100%;border-collapse:collapse}
+#crfbody th{font-weight:500;color:var(--mu);text-align:right;padding:2px 0 4px 8px;vertical-align:bottom}
+#crfbody td{padding:3px 0 3px 8px;text-align:right;border-top:1px solid var(--ln);white-space:nowrap}
+#crfbody th:first-child,#crfbody td:first-child{text-align:left;padding-left:0;white-space:normal}
+#crfbody .neg{color:var(--rd);font-weight:600}
+@media (min-width:900px){.crfloat{right:32px;bottom:32px}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<div class="app">
+<aside class="side" id="side">
+<div class="sidetop"><button class="menu" id="sideBtn" type="button" aria-label="Collapse or expand the menu">☰</button><span class="lbl">Menu</span></div>
+<nav role="tablist" aria-label="Main menu">
+<button role="tab" data-t="sum" title="Summary" aria-selected="true"><span class="lbl">Summary</span></button>
+<div class="grp">Operations</div>
+<button role="tab" data-t="recv" title="Receiving" aria-selected="false"><span class="lbl">Receiving</span></button>
+<button role="tab" data-t="slau" title="Slaughter" aria-selected="false"><span class="lbl">Slaughter</span></button>
+<button role="tab" data-t="cold" title="Cold rooms" aria-selected="false"><span class="lbl">Cold rooms</span></button>
+<button role="tab" data-t="reg" title="Stock register" aria-selected="false"><span class="lbl">Stock register</span></button>
+<button role="tab" data-t="chk" title="Checklist" aria-selected="false"><span class="lbl">Checklist</span></button>
+<button role="tab" data-t="sups" title="Suppliers" aria-selected="false"><span class="lbl">Suppliers</span></button>
+<div class="grp">Sales</div>
+<button role="tab" data-t="sales" title="Sales" aria-selected="false"><span class="lbl">Sales</span></button>
+<button role="tab" data-t="paysec" title="Payments" aria-selected="false"><span class="lbl">Payments</span></button>
+<button role="tab" data-t="custsec" title="Customers" aria-selected="false"><span class="lbl">Customers</span></button>
+<button role="tab" data-t="repsec" title="Sales reps" aria-selected="false"><span class="lbl">Sales reps</span></button>
+<button role="tab" data-t="prices" title="Prices" aria-selected="false"><span class="lbl">Prices</span></button>
+<div class="grp">Finance</div>
+<button role="tab" data-t="exps" title="Expenses" aria-selected="false"><span class="lbl">Expenses</span></button>
+<button role="tab" data-t="expcat" title="Expense categories" aria-selected="false"><span class="lbl">Expense categories</span></button>
+<button role="tab" data-t="pnl" title="Profit and loss" aria-selected="false"><span class="lbl">Profit and loss</span></button>
+<div class="grp" id="grpAdm" hidden>Administration</div>
+<button role="tab" data-t="usr" id="navUsr" hidden title="Users" aria-selected="false"><span class="lbl">Users</span></button>
+<button role="tab" data-t="rol" id="navRol" hidden title="Roles" aria-selected="false"><span class="lbl">Roles</span></button>
+</nav>
+</aside>
+<div class="scrim" id="scrim" hidden></div>
+<main class="main">
+<div class="mbar"><button class="menu" id="menuBtn" type="button" aria-label="Open or close the menu" aria-expanded="false">☰</button></div>
+<header class="top">
+<div class="brand">
+<div class="logo" aria-hidden="true">🐐</div>
+<div>
+<h1>Butchery log</h1>
+<p class="sub">Receiving, slaughter, sales and payments</p>
+<div id="status" class="msg" role="status">Connecting…</div>
+</div>
+</div>
+<label class="datef">Working date<input type="date" id="date"></label>
+</header>
+<div class="crumbs" role="navigation" aria-label="Breadcrumb"><button type="button" class="crumbbtn" id="crHome">Home</button><span class="sep">›</span><span id="crSec" aria-current="page">Summary</span><span class="sep" id="crSep2">›</span><span id="crSub">Overview</span></div>
+
+<section id="recv" hidden>
+<button class="go" id="openR">Receive goats</button>
+<dialog id="rdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Receive goats</h2><button class="x" id="closeR" type="button">Close</button></div>
+<div id="ddate" class="msg"></div>
+<div id="dstat" class="msg" role="status"></div>
+<label>Supplier<select id="sup"></select></label>
+<label id="supnl" hidden>New supplier name<input id="supnew" autocomplete="off"></label>
+<div class="row2">
+<label>Goat tag<input id="gt" autocomplete="off"></label>
+<label>Live weight (kg)<input id="gw" type="number" inputmode="decimal" min="0" step="0.1"></label>
+</div>
+<label>Gender<select id="gg"><option value="M">Male</option><option value="F">Female</option></select></label>
+<label>Condition<select id="gc"><option value="fit">Fit to slaughter</option><option value="recovering">Recovering (hold)</option><option value="sick">Sick (do not slaughter)</option></select></label>
+<button class="x" id="addG" type="button" style="padding:9px 14px;margin-bottom:8px">Add goat</button>
+<div id="gl" class="msg">No goats added yet.</div>
+<label>Total price paid<input id="cost" type="number" inputmode="decimal" min="0"></label>
+<div id="avgp" class="msg"></div>
+<button class="go" id="saveR">Save delivery</button>
+</dialog>
+<div class="filters">
+<div class="row2">
+<label>From<input type="date" id="rfrom"></label>
+<label>To<input type="date" id="rto"></label>
+</div>
+<label>Goat condition<select id="rcond"><option value="">All</option><option value="fit">Fit to slaughter</option><option value="recovering">Recovering</option><option value="sick">Sick</option></select></label>
+<label>Supplier<select id="rsup"></select></label>
+<label>Search goat by tag (all dates)<input id="rtag" autocomplete="off" placeholder="Type the tag number"></label>
+</div>
+<div class="wrap" id="listR"></div>
+</section>
+
+<section id="slau" hidden>
+<div class="stats" id="slstats"></div>
+<button class="go" id="openS" style="margin-top:14px">Record slaughter</button>
+<dialog id="sdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Record slaughter</h2><button class="x" id="closeS" type="button">Close</button></div>
+<div id="sdate" class="msg"></div>
+<div id="sstat" class="msg" role="status"></div>
+<div class="msg">* Required. Carcass and tripe (Matumbo) weights are not needed for condemned goats. Carcass weight can be up to 60% of the live weight. Tripe (Matumbo) weight must be between 0 and 6 kg.</div>
+<label>Search goat by tag<input id="tagq" autocomplete="off" placeholder="Type the tag number"></label>
+<div id="tagres" class="msg"></div>
+<label>Delivery<select id="lotsel"></select></label>
+<label>Goat<select id="goatsel"></select></label>
+<label>Live weight (kg) *<input id="slk" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Carcass weight (kg) *<input id="ckg" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Tripe (Matumbo) weight (kg) *<input id="tkg" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Cold room (carcass and tripe (Matumbo)) *<select id="crsel"></select></label>
+<label class="chk"><input type="checkbox" id="cond"> Condemned or rejected</label>
+<button class="go" id="saveS2" style="margin-bottom:8px">Save and add next</button>
+<button class="go" id="saveS" style="background:none;color:var(--rd);border:1px solid var(--rd)">Save and close</button>
+</dialog>
+<div class="filters">
+<label>Supplier<select id="ssup"></select></label>
+<label>Yield check<select id="syld"><option value="">All goats</option><option value="bad">Carcass not 45% to 60% of live weight</option><option value="ok">Carcass within 45% to 60%</option></select></label>
+<label>Search goat by tag (all dates)<input id="ssearch" autocomplete="off" placeholder="Type the tag number"></label>
+<div class="row2">
+<label>From<input type="date" id="sfrom"></label>
+<label>To<input type="date" id="sto"></label>
+</div>
+</div>
+<div class="wrap" id="listS"></div>
+</section>
+
+<dialog id="sedlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Edit slaughter entry</h2><button class="x" id="closeSE" type="button">Close</button></div>
+<div id="seinfo" class="msg"></div>
+<div id="sestat" class="msg" role="status"></div>
+<label>Slaughter date *<input id="sedate" type="date"></label>
+<label>Live weight (kg) *<input id="sek" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Carcass weight (kg) *<input id="sec" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Tripe (Matumbo) weight (kg) *<input id="set" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Cold room *<select id="secr"></select></label>
+<label class="chk"><input type="checkbox" id="second"> Condemned or rejected</label>
+<button class="go" id="saveSE">Save changes</button>
+</dialog>
+
+<section id="sum">
+<div class="filters">
+<div class="row2">
+<label>From<input type="date" id="mfrom"></label>
+<label>To<input type="date" id="mto"></label>
+</div>
+</div>
+<div class="stats" id="stats"></div>
+<div class="charts" id="charts"></div>
+<details class="crfloat" id="crfloat" open><summary>Cold room balances</summary><div id="crfbody"></div></details>
+</section>
+
+<section id="sales" hidden>
+<div class="stats" id="lstats"></div>
+<button class="go" id="openL" style="margin-top:14px">Record sale</button>
+<dialog id="ldlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0" id="lttl">Record sale</h2><button class="x" id="closeL" type="button">Close</button></div>
+<div id="ldate" class="msg"></div>
+<label id="ldl" hidden>Sale date *<input id="ldin" type="date"></label>
+<div id="lstat" class="msg" role="status"></div>
+<label>Customer *<select id="lcust"></select></label>
+<div id="lcredit" class="msg"></div>
+<label id="lnewl" hidden>New customer name<input id="lnew" autocomplete="off"></label>
+<label>Sales rep *<select id="lrep"></select></label>
+<label>Item<select id="litem"><option>Carcass</option><option>Head</option><option>Skin</option><option value="Tripe">Tripe (Matumbo)</option><option>Other</option></select></label>
+<div id="lstock" class="msg"></div>
+<div class="row2">
+<label>Quantity *<input id="lqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Unit<select id="lunit"><option>kg</option><option>pcs</option></select></label>
+</div>
+<label>Price per unit (from the price list)<input id="lprice" type="number" inputmode="decimal" min="0" readonly></label>
+<div id="lpn" class="msg"></div>
+<div id="ltot" class="msg"></div>
+<label>Amount paid now (empty = nothing paid; walk-in customers pay in full)<input id="lpaid" type="number" inputmode="decimal" min="0"></label>
+<button class="go" id="saveL">Save sale</button>
+</dialog>
+<div class="filters">
+<label>Search by customer<input id="lcq" autocomplete="off" placeholder="Type a customer name"></label>
+<div class="row2">
+<label>From<input type="date" id="lfrom"></label>
+<label>To<input type="date" id="lto"></label>
+</div>
+</div>
+<div class="wrap" id="listL"></div>
+<h2>Credit and debit adjustments</h2>
+<div class="wrap" id="listAdj"></div>
+<dialog id="adjdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Adjust sale</h2><button class="x" id="closeAdj" type="button">Close</button></div>
+<div id="adjinfo" class="msg"></div>
+<div id="adjstat" class="msg" role="status"></div>
+<label>Date *<input id="adjdate" type="date"></label>
+<label>Type *<select id="adjtype"><option value="credit">Credit (reduces what the customer owes)</option><option value="debit">Debit (increases what the customer owes)</option></select></label>
+<label>Amount *<input id="adjamt" type="number" inputmode="decimal" min="0" step="0.01"></label>
+<label>Reason *<input id="adjwhy" autocomplete="off"></label>
+<div id="adjafter" class="msg"></div>
+<button class="go" id="saveAdj">Save adjustment</button>
+</dialog>
+</section>
+
+<section id="paysec" hidden>
+<div class="stats" id="pstats"></div>
+<button class="go" id="openP" style="margin-top:14px">Record payment</button>
+<dialog id="pdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0" id="pttl">Record payment</h2><button class="x" id="closeP" type="button">Close</button></div>
+<div id="pdate" class="msg"></div>
+<label id="pdl" hidden>Payment date *<input id="pdin" type="date"></label>
+<div id="pstat" class="msg" role="status"></div>
+<label>Customer<select id="pcust"></select></label>
+<div id="pinfo" class="msg"></div>
+<label>Amount received<input id="pamt" type="number" inputmode="decimal" min="0"></label>
+<label>Method<select id="pmeth"><option>Cash</option><option>Mobile money</option><option>Bank</option><option>Other</option></select></label>
+<label>Note (optional)<input id="pnote" autocomplete="off"></label>
+<button class="go" id="saveP">Save payment</button>
+</dialog>
+<div class="filters">
+<div class="row2">
+<label>From<input type="date" id="pfrom"></label>
+<label>To<input type="date" id="pto"></label>
+</div>
+</div>
+<div class="wrap" id="listP"></div>
+</section>
+
+<section id="custsec" hidden>
+<button class="go" id="openCu">Add customer</button>
+<dialog id="cudlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="cuttl" style="margin:0">Add customer</h2><button class="x" id="closeCu" type="button">Close</button></div>
+<div id="custat" class="msg" role="status"></div>
+<label>Customer name<input id="cuname" autocomplete="off"></label>
+<label>Phone (optional)<input id="cuphone" type="tel" autocomplete="off"></label>
+<label>Opening balance (amount the customer already owes, 0 if none) *<input id="cuob" type="number" inputmode="decimal" min="0" step="0.01"></label>
+<label>Credit limit (leave empty for no limit)<input id="cucl" type="number" inputmode="decimal" min="0"></label>
+<label>Sales rep *<select id="curep"></select></label>
+<label>Price list<select id="cupl"></select></label>
+<button class="go" id="saveCu">Save customer</button>
+</dialog>
+<div class="filters">
+<label>Search by name or phone<input id="cfq" autocomplete="off" placeholder="Type a name or phone number"></label>
+<label>Sales rep<select id="cfrep"></select></label>
+<label>Price list<select id="cfpl"></select></label>
+<label>Balance<select id="cfbal"><option value="">All customers</option><option value="owing">Owing money</option><option value="over">Over credit limit</option></select></label>
+</div>
+<div class="wrap" id="culist"></div>
+</section>
+
+<section id="repsec" hidden>
+<button class="go" id="openRep">Add sales rep</button>
+<dialog id="rpdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Add sales rep</h2><button class="x" id="closeRep" type="button">Close</button></div>
+<div id="repstat" class="msg" role="status"></div>
+<label>Sales rep name<input id="repadd" autocomplete="off"></label>
+<label>Cold room (this rep sells only from it) *<select id="repcr"></select></label>
+<button class="go" id="addRep">Save sales rep</button>
+</dialog>
+<dialog id="erdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Edit sales rep</h2><button class="x" id="closeEr" type="button">Close</button></div>
+<div id="erstat" class="msg" role="status"></div>
+<label>Sales rep name<input id="eradd" autocomplete="off"></label>
+<label>Cold room (this rep sells only from it) *<select id="ercr"></select></label>
+<button class="go" id="saveEr">Save changes</button>
+</dialog>
+<div class="filters">
+<label>Sales rep<select id="rpsel"></select></label>
+<div class="row2">
+<label>From<input type="date" id="rpfrom"></label>
+<label>To<input type="date" id="rpto"></label>
+</div>
+</div>
+<div class="msg">Dates filter by the date of the sale. Leave both empty to see all sales. Tap a sales rep to see their sales.</div>
+<div class="wrap" id="replist"></div>
+</section>
+
+<section id="prices" hidden>
+<div id="plmanage" hidden>
+<button class="go" id="addPl">Add price list</button>
+</div>
+<dialog id="npdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Add price list</h2><button class="x" id="closeNp" type="button">Close</button></div>
+<div id="npstat" class="msg" role="status"></div>
+<label>Price list name<input id="plnew" autocomplete="off" placeholder="For example Wholesale"></label>
+<div class="msg">Prices are optional now. You can edit them later.</div>
+<label>Carcass (per kg)<input id="np-Carcass" type="number" inputmode="decimal" min="0"></label>
+<label>Head (per piece)<input id="np-Head" type="number" inputmode="decimal" min="0"></label>
+<label>Skin (per piece)<input id="np-Skin" type="number" inputmode="decimal" min="0"></label>
+<label>Tripe (Matumbo) (per kg)<input id="np-Tripe" type="number" inputmode="decimal" min="0"></label>
+<label>Other (per piece)<input id="np-Other" type="number" inputmode="decimal" min="0"></label>
+<button class="go" id="saveNp">Save price list</button>
+</dialog>
+<div id="pllist"></div>
+<h2>Walk-in customers</h2>
+<label>Walk-in customers use this price list<select id="plwalk"></select></label>
+<div class="msg">Choose each customer’s price list in the Customers tab. Customers without one use the walk-in price list.</div>
+<dialog id="cdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="cname" style="margin:0">Prices</h2><button class="x" id="closeC" type="button">Close</button></div>
+<div id="cstat" class="msg" role="status"></div>
+<label>Carcass (per kg)<input id="pr-Carcass" type="number" inputmode="decimal" min="0"></label>
+<label>Head (per piece)<input id="pr-Head" type="number" inputmode="decimal" min="0"></label>
+<label>Skin (per piece)<input id="pr-Skin" type="number" inputmode="decimal" min="0"></label>
+<label>Tripe (Matumbo) (per kg)<input id="pr-Tripe" type="number" inputmode="decimal" min="0"></label>
+<label>Other (per piece)<input id="pr-Other" type="number" inputmode="decimal" min="0"></label>
+<button class="go" id="savePr">Save prices</button>
+</dialog>
+</section>
+
+<section id="cold" hidden>
+<button class="go" id="openCr">Add cold room</button>
+<dialog id="crdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="crttl" style="margin:0">Add cold room</h2><button class="x" id="closeCr" type="button">Close</button></div>
+<div id="crstat" class="msg" role="status"></div>
+<label>Cold room name<input id="cradd" autocomplete="off"></label>
+<div class="msg">Opening stock already in the room, and what it cost in total (0 if empty) *</div>
+<div class="row2">
+<label>Carcass (kg)<input id="crob1" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Carcass cost<input id="crc1" type="number" inputmode="decimal" min="0" step="0.01"></label>
+</div>
+<div class="row2">
+<label>Tripe (Matumbo) (kg)<input id="crob2" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Tripe (Matumbo) cost<input id="crc2" type="number" inputmode="decimal" min="0" step="0.01"></label>
+</div>
+<div class="row2">
+<label>Heads (pcs)<input id="crob3" type="number" inputmode="numeric" min="0" step="1"></label>
+<label>Heads cost<input id="crc3" type="number" inputmode="decimal" min="0" step="0.01"></label>
+</div>
+<button class="go" id="addCr">Save cold room</button>
+</dialog>
+<div class="msg">Stock in each cold room: what was stored at slaughter, less what the sales reps assigned to that room have sold.</div>
+<div id="crlist"></div>
+<h2>Stock adjustments</h2>
+<div class="wrap" id="listSA"></div>
+<h2>Stock transfers between cold rooms</h2>
+<div class="wrap" id="listTR"></div>
+<dialog id="trdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Transfer stock</h2><button class="x" id="closeTR" type="button">Close</button></div>
+<div id="trinfo" class="msg"></div>
+<div id="trstat" class="msg" role="status"></div>
+<label>Item *<select id="tritem"><option>Carcass</option><option value="Tripe">Tripe (Matumbo)</option><option>Head</option></select></label>
+<label>Move to *<select id="trto"></select></label>
+<label>Quantity *<input id="trqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Note (optional)<input id="trwhy" autocomplete="off"></label>
+<div id="trafter" class="msg"></div>
+<button class="go" id="saveTR">Transfer</button>
+</dialog>
+<dialog id="sadlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Adjust cold room stock</h2><button class="x" id="closeSA" type="button">Close</button></div>
+<div id="sainfo" class="msg"></div>
+<div id="sastat" class="msg" role="status"></div>
+<label>Date of adjustment *<input id="sadate" type="date"></label>
+<label>Item *<select id="saitem"><option>Carcass</option><option value="Tripe">Tripe (Matumbo)</option><option>Head</option></select></label>
+<label>Change *<select id="satype"><option value="out">Remove stock (loss, spoilage, count difference)</option><option value="in">Add stock (found, transferred in)</option></select></label>
+<label>Quantity *<input id="saqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label id="sacl" hidden>Cost of the stock added (0 if none)<input id="sacost" type="number" inputmode="decimal" min="0" step="0.01"></label>
+<label>Reason *<input id="sawhy" autocomplete="off"></label>
+<div id="saafter" class="msg"></div>
+<button class="go" id="saveSA">Save adjustment</button>
+</dialog>
+</section>
+
+<section id="custprof" hidden>
+<button class="x" id="pfBack" type="button">← Back to customers</button>
+<h2 id="pfname" style="margin:10px 0 2px"></h2>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<div id="pfinfo" class="msg" style="margin:0"></div>
+<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" id="pfOpenSg" style="width:auto;margin:0;flex:none">Generate statement</button>
+<button class="go" id="pfPay" style="width:auto;margin:0;flex:none">Record payment</button></span>
+</div>
+<div class="stats" id="pfstats"></div>
+<h2>Sales and payments</h2>
+<div id="pfsales"></div>
+<dialog id="sgdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Generate statement</h2><button class="x" id="closeSg" type="button">Close</button></div>
+<div class="row2">
+<label>From<input type="date" id="pffrom"></label>
+<label>To<input type="date" id="pfto"></label>
+</div>
+<div class="msg">Leave both dates empty for the full history.</div>
+<button class="go" id="pfStmt">Generate statement</button>
+</dialog>
+<dialog id="stdlg">
+<div class="noprint" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Statement</h2><span><button class="x" id="stPrint" type="button">Download PDF</button> <button class="x" id="stXlsx" type="button">Download Excel</button> <button class="x" id="stClose" type="button">Close</button></span></div>
+<div id="stmsg" class="msg noprint" role="status"></div>
+<div id="stbody"></div>
+</dialog>
+</section>
+
+<section id="exps" hidden>
+<div class="stats" id="exstats"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+<button class="go" id="openEx" style="width:auto;margin:0">Add expense</button>
+</div>
+<dialog id="exdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0" id="exttl">Add expense</h2><button class="x" id="closeEx" type="button">Close</button></div>
+<div id="exstat" class="msg" role="status"></div>
+<label>Date *<input type="date" id="exdt"></label>
+<label>Category *<select id="excat"></select></label>
+<label>Amount *<input id="examt" type="number" inputmode="decimal" min="0" step="0.01"></label>
+<label>Description (optional)<input id="exnote" autocomplete="off"></label>
+<button class="go" id="saveEx">Save expense</button>
+</dialog>
+<div class="filters">
+<label>Category<select id="exfcat"></select></label>
+<div class="row2">
+<label>From<input type="date" id="exfrom"></label>
+<label>To<input type="date" id="exto"></label>
+</div>
+</div>
+<div id="excharts" class="charts"></div>
+<div class="wrap" id="listEx"></div>
+</section>
+
+<section id="expcat" hidden>
+<button class="go" id="openEc">Add category</button>
+<dialog id="ecdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="ecttl" style="margin:0">Add category</h2><button class="x" id="closeEc" type="button">Close</button></div>
+<div id="ecstat" class="msg" role="status"></div>
+<label>Category name<input id="ecname" autocomplete="off"></label>
+<label>Parent category (optional)<select id="ecpar"></select></label>
+<label class="chk"><input type="checkbox" id="ecgrp"> Placeholder: only groups other categories, no expenses recorded directly</label>
+<button class="go" id="saveEc">Save category</button>
+</dialog>
+<div id="eclist"></div>
+</section>
+
+<section id="reg" hidden>
+<div class="filters"><div class="row2">
+<label>From<input type="date" id="rgfrom"></label>
+<label>To<input type="date" id="rgto"></label>
+</div>
+<label>Cold room<select id="rgcr"></select></label>
+<label class="chk"><input type="checkbox" id="rgall" style="width:auto;margin:0"> Show days with no stock movement</label>
+</div>
+<h2>Carcass (kg)</h2>
+<div class="stats" id="rgstats"></div>
+<div class="wrap" id="rgtab"></div>
+<h2>Tripe (Matumbo) (kg)</h2>
+<div class="stats" id="rgstatsT"></div>
+<div class="wrap" id="rgtabT"></div>
+<h2>Heads (pcs)</h2>
+<div class="stats" id="rgstatsH"></div>
+<div class="wrap" id="rgtabH"></div>
+<div class="msg">Balance b/f is the stock at the end of the previous day. New stock is carcass or tripe (Matumbo) (in kg), or heads (one per goat), from goats slaughtered that day. Total carcass is balance b/f plus new stock. Balance after sales is what is left at the end of the day. Adjustments are stock corrections and transfers (negative means stock taken out). Opening stock set on a cold room counts in the first balance b/f.</div>
+</section>
+
+<section id="chk" hidden>
+<div class="filters"><div class="row2"><label>Date<input type="date" id="ckdate"></label></div></div>
+<div class="stats" id="ckstats"></div>
+<button class="go" id="openCk" hidden>Add checklist item</button>
+<div id="cklist"></div>
+<dialog id="ckdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="ckttl" style="margin:0">Add checklist item</h2><button class="x" id="closeCk" type="button">Close</button></div>
+<div id="ckstat" class="msg" role="status"></div>
+<label>Task *<input id="ckname" autocomplete="off"></label>
+<label>When *<select id="ckwhen"><option>Morning</option><option>During the day</option><option>Closing</option><option>Anytime</option></select></label>
+<button class="go" id="saveCk">Save item</button>
+</dialog>
+</section>
+
+<section id="pnl" hidden>
+<div class="filters"><div class="row2">
+<label>From<input type="date" id="pnfrom"></label>
+<label>To<input type="date" id="pnto"></label>
+</div></div>
+<div class="stats" id="pnstats"></div>
+<div class="wrap"><table id="pntab"></table></div>
+<div id="pnnote" class="msg"></div>
+<h2>How goat cost is charged to sales</h2>
+<div class="msg">The purchase cost of each goat (delivery total paid ÷ goats in the delivery) is split between its carcass, tripe (Matumbo) and head using these shares. When a product is sold, it is charged at the average cost per kg (or per head) of that product in the sales rep's cold room, including the opening stock cost.</div>
+<div class="row2">
+<label>Carcass %<input id="alc" type="number" min="0" max="100" step="1"></label>
+<label>Tripe (Matumbo) %<input id="alt" type="number" min="0" max="100" step="1"></label>
+</div>
+<label>Head %<input id="alh" type="number" min="0" max="100" step="1"></label>
+<div id="alstat" class="msg" role="status"></div>
+<button class="go" id="alsave" style="width:auto">Save cost split</button>
+<h2>Data checks</h2>
+<div id="pnchk"></div>
+</section>
+
+<section id="sups" hidden>
+<button class="go" id="openSup">Add supplier</button>
+<dialog id="spdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Add supplier</h2><button class="x" id="closeSup" type="button">Close</button></div>
+<div id="spstat" class="msg" role="status"></div>
+<label>Supplier name<input id="supadd" autocomplete="off"></label>
+<button class="go" id="addSup">Save supplier</button>
+</dialog>
+<div id="suplist"></div>
+</section>
+<section id="usr" hidden>
+<div class="msg">People with no role assigned get no access until you give them a role here. Editors of this page always have full access. Create and edit roles on the Roles page.</div>
+<div class="msg warn">Roles control what each person sees and can do in this app. To be sure someone cannot change any records, also set their access to Viewer in this page's Share menu: the saved data itself only refuses changes from Viewers.</div>
+<button class="go" id="openUs">Add user</button>
+<dialog id="usdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Add user</h2><button class="x" id="closeUs" type="button">Close</button></div>
+<div id="usstat" class="msg" role="status"></div>
+<label>Search by name *<input id="usq" autocomplete="off" placeholder="Type a name to search"></label>
+<div id="usres"></div>
+<div id="uspick" class="msg">No one chosen yet.</div>
+<label>Role *<select id="usrole"></select></label>
+<button class="go" id="saveUs">Add user</button>
+</dialog>
+<div class="wrap" id="uslist"></div>
+</section>
+
+<section id="rol" hidden>
+<div class="msg">A role says which pages a person can see and add records on, and whether they can edit and remove records. Assign roles to people on the Users page.</div>
+<button class="go" id="openRl">Add role</button>
+<div class="wrap" id="rllist"></div>
+<dialog id="rldlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="rlttl" style="margin:0">Add role</h2><button class="x" id="closeRl" type="button">Close</button></div>
+<div id="rlstat" class="msg" role="status"></div>
+<label>Role name *<input id="rlname" autocomplete="off"></label>
+<div class="msg">For each page choose: no access, view only, or view and add records.</div>
+<div id="rlgrid"></div>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rlmanage" style="width:auto;margin:0"> Can also edit and remove records</label>
+<div class="msg">Changing prices and the cost split in profit and loss always needs an Editor of this page.</div>
+<button class="go" id="saveRl">Save role</button>
+</dialog>
+</section>
+</main>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const il=x=>x==='Tripe'?'Tripe (Matumbo)':x;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=v=>Number(v)||0, f1=v=>num(v).toFixed(1), fm=v=>num(v).toLocaleString(undefined,{maximumFractionDigits:2});
+const byNew=(a,b)=>a.date<b.date?1:a.date>b.date?-1:num(b.at)-num(a.at);
+const PS=20;
+const st={lots:[],sl:[],db:null,me:'Staff',edit:false,got:0,gws:[],gts:[],ggs:[],gcs:[],sups:[],cust:[],sales:[],pays:[],prices:[],pls:[],settings:[],reps:[],adjs:[],sadj:[],trs:[],chi:[],chd:[],staff:[],roles:[],seen:[],admin:false,meId:null,user:null,crs:[],ecs:[],exs:[],ecRen:null,crRen:null,plRen:null,plEdit:null,repRen:null,repOpen:new Set(),cuEdit:null,pg:{},ren:null,open:new Set()};
+const localDay=()=>today();
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+$('#date').value=today();
+$('#date').onchange=live;
+$('#mfrom').onchange=$('#mto').onchange=live;
+$('#rfrom').onchange=$('#rto').onchange=$('#rcond').onchange=live;
+$('#rtag').oninput=$('#rsup').onchange=live;
+$('#sfrom').onchange=$('#sto').onchange=live;
+$('#ssearch').oninput=$('#ssup').onchange=$('#syld').onchange=live;
+const SUB={sum:'Overview',recv:'Deliveries',slau:'Slaughtered goats',sales:'Sales list',paysec:'Payments list',custsec:'Customer list',prices:'Price lists',repsec:'Sales rep list',sups:'Supplier list',cold:'Cold rooms',exps:'Expense list',expcat:'Category list',pnl:'Matched to goat cost',usr:'User list',rol:'Role list',chk:'Daily tasks',reg:'Daily carcass stock'};
+function setCrumb(b){
+  $('#crSec').textContent=b.title;
+  const s=SUB[b.dataset.t]||'';
+  $('#crSub').textContent=s;$('#crSub').hidden=!s;$('#crSep2').hidden=!s;
+}
+$('#crHome').onclick=()=>document.querySelector('nav button[data-t="sum"]').click();
+const wide=()=>window.matchMedia('(min-width:760px)').matches;
+function closeMenu(){$('#side').classList.remove('open');$('#scrim').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false')}
+const toggleMenu=()=>{
+  const s=$('#side');
+  if(wide()){
+    const c=s.classList.toggle('collapsed');
+    try{localStorage.setItem('sideCollapsed',c?'1':'0')}catch(e){}
+    $('#menuBtn').setAttribute('aria-expanded',String(!c));
+  }else{
+    const o=s.classList.toggle('open');
+    $('#scrim').hidden=!o;
+    $('#menuBtn').setAttribute('aria-expanded',String(o));
+  }
+};
+$('#menuBtn').onclick=$('#sideBtn').onclick=toggleMenu;
+$('#scrim').onclick=closeMenu;
+try{if(localStorage.getItem('sideCollapsed')==='1')$('#side').classList.add('collapsed')}catch(e){}
+$('#menuBtn').setAttribute('aria-expanded',String(wide()&&!$('#side').classList.contains('collapsed')));
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','custprof','exps','expcat','pnl','usr','rol','chk','reg'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
+  if(b.dataset.t==='usr'||b.dataset.t==='rol')usrTab();
+  setCrumb(b);
+  if(b.dataset.t==='pnl')pnlTab();
+  if(!wide())closeMenu();
+  window.scrollTo(0,0);
+});
+const say=(t,w)=>{if(w&&st.denyAt>Date.now()-2000)t=st.denyMsg;if(st.noAccess){t='Your account has no access to any page. Ask an administrator for a role.';w=1}const e=$('#status');e.textContent=t;e.className='msg'+(w?' warn':'');const d=$('#dstat');d.textContent=$('#rdlg').open?t:'';d.className='msg'+(w?' warn':'');const s2=$('#sstat');s2.textContent=$('#sdlg').open?t:'';s2.className='msg'+(w?' warn':'');[['lstat','ldlg'],['pstat','pdlg'],['cstat','cdlg'],['npstat','npdlg'],['repstat','rpdlg'],['custat','cudlg'],['spstat','spdlg'],['crstat','crdlg'],['erstat','erdlg'],['exstat','exdlg'],['adjstat','adjdlg'],['sastat','sadlg'],['ckstat','ckdlg'],['rlstat','rldlg'],['usstat','usdlg'],['trstat','trdlg'],['ecstat','ecdlg']].forEach(x=>{const n=$('#'+x[0]);n.textContent=$('#'+x[1]).open?t:'';n.className='msg'+(w?' warn':'')})};
+function left(l){return num(l.count)-st.sl.filter(s=>s.lot===l.id).length}
+function lotOf(id){return st.lots.find(l=>l.id===id)}
+function yieldOf(s){const l=lotOf(s.lot);const lv=num(s.liveKg)||(l&&num(l.count)?num(l.liveKg)/num(l.count):0);return lv?num(s.carcassKg)/lv*100:0}
+const lotUsed=id=>st.sl.some(s=>s.lot===id);
+// Why a record cannot be removed yet, or '' when it can.
+function delBlock(path){
+  const [c,id]=path.split('/');
+  if(c==='lots'&&lotUsed(id))return 'This delivery cannot be removed because some of its goats were already slaughtered. Remove those slaughter records first.';
+  if(c==='sales'&&st.adjs.some(a=>a.sale===id))return 'This sale has credit or debit adjustments. Remove those adjustments first.';
+  if(c==='slaughters'){
+    const s=st.sl.find(x=>x.id===id);
+    if(s&&!s.condemned&&s.cr){
+      const need=[['Carcass',num(s.carcassKg)],['Tripe',num(s.tripeKg)],['Head',1]];
+      if(need.some(([it,q])=>q>0&&stockOf(it,s.cr)-q<-1e-9))return 'Some of this goat’s meat has already been sold or moved from its cold room, so the record cannot be removed. Correct it with Edit instead.';
+    }
+  }
+  if(c==='coldrooms'){
+    const r=crOf(id);
+    if(st.sl.some(s=>!s.condemned&&s.cr===id)||st.reps.some(x=>x.cr===id)||st.sales.some(x=>x.cr===id)||st.sadj.some(x=>x.cr===id)||st.trs.some(x=>x.from===id||x.to===id)||(r&&(num(r.obC)||num(r.obT)||num(r.obH))))return 'This cold room has stock records (goats, sales, adjustments, transfers, opening stock) or sales reps, so it cannot be removed.';
+  }
+  return '';
+}
+function del(path){return e=>{const b=e.target;const why=delBlock(path);if(why)return say(why,1);if(!b.dataset.a){b.dataset.a=1;b.textContent='Tap again';setTimeout(()=>{delete b.dataset.a;b.textContent='Remove'},3000);return}
+  const s=path.startsWith('slaughters/')?st.sl.find(x=>x.id===path.slice(11)):null;
+  st.db.doc(path).delete().then(()=>{if(s&&st.raw)st.raw.doc(claimPath(s.lot,s.idx)).delete().catch(()=>{})}).catch(()=>say('Could not remove. Try again.',1))}}
+function rm(path){const b=document.createElement('button');b.className='x';b.textContent='Remove';b.onclick=del(path);return b}
+function pageOf(key,total){
+  const max=Math.max(1,Math.ceil(total/PS));
+  let p=st.pg[key]||1;
+  if(p>max)p=max;
+  st.pg[key]=p;
+  return p;
+}
+function pager(el,key,total,redraw){
+  if(total<=PS)return;
+  const p=pageOf(key,total),max=Math.ceil(total/PS),d=document.createElement('div');
+  d.style.cssText='display:flex;gap:14px;align-items:center;justify-content:center;padding:14px 0';
+  const info=document.createElement('span');
+  info.className='msg';info.style.cssText='padding:0;text-align:center;min-width:150px';
+  info.textContent='Page '+p+' of '+max+' ('+total+' rows)';
+  const prev=mkb('Previous',()=>{st.pg[key]=p-1;redraw()}),next=mkb('Next',()=>{st.pg[key]=p+1;redraw()});
+  prev.disabled=p<=1;next.disabled=p>=max;
+  d.append(prev,info,next);
+  el.append(d);
+}
+function fill(el,head,rows,path,det,act,cls){
+  el.innerHTML='';
+  if(!rows.length){el.innerHTML='<div class="msg">Nothing found for this selection.</div>';return}
+  const t=document.createElement('table');
+  t.innerHTML='<tr>'+head.map(h=>'<th>'+h+'</th>').join('')+(act?'<th></th>':'')+(st.edit?'<th></th>':'')+'</tr>';
+  const pg=pageOf(el.id,rows.length);
+  rows.map((r,i)=>i).slice((pg-1)*PS,pg*PS).forEach(i=>{const r=rows[i],tr=document.createElement('tr');tr.innerHTML=r.map(c=>'<td>'+c+'</td>').join('');
+    if(cls&&cls(i))tr.className='bad';
+    const key=path&&path[i],isOpen=det&&(st.q||st.open.has(key));
+    if(det){tr.style.cursor='pointer';const f=tr.firstElementChild;f.innerHTML=(isOpen?'▾ ':'▸ ')+f.innerHTML;tr.setAttribute('aria-expanded',!!isOpen);tr.tabIndex=0;
+      const tg=()=>{st.open.has(key)?st.open.delete(key):st.open.add(key);live()};
+      tr.onclick=e=>{if(e.target.tagName!=='BUTTON')tg()};tr.onkeydown=e=>{if(e.key==='Enter')tg()}}
+    if(act){const td=document.createElement('td'),b=act(i);if(b)td.append(b);tr.append(td)}
+    if(st.edit&&path){const td=document.createElement('td');td.append(rm(path[i]));tr.append(td)}t.append(tr);
+    if(isOpen){const d=document.createElement('tr'),c=document.createElement('td');c.colSpan=99;c.innerHTML=det[i];d.append(c);t.append(d)}});
+  el.append(t);
+  pager(el,el.id,rows.length,live);
+}
+function cnd(l,i){return (l.conds||[])[i]||'fit'}
+function cn(c){return {fit:'Fit to slaughter',recovering:'Recovering',sick:'Sick'}[c]||'Fit to slaughter'}
+function ready(l){const used=new Set(st.sl.filter(s=>s.lot===l.id).map(s=>s.idx));return (l.weights||[]).map((w,i)=>i).filter(i=>!used.has(i)&&cnd(l,i)==='fit')}
+function condCell(l,i){
+  const c=cnd(l,i);
+  if(!st.edit)return c==='fit'?'Ready':cn(c);
+  return '<select data-lot="'+l.id+'" data-i="'+i+'" style="margin:0;padding:4px;width:auto">'+['fit','recovering','sick'].map(v=>'<option value="'+v+'"'+(v===c?' selected':'')+'>'+cn(v)+'</option>').join('')+'</select>';
+}
+function gtxt(l,i){return {M:'Male',F:'Female'}[(l.genders||[])[i]]||'–'}
+function gname(l,i){const g=(l.genders||[])[i];return g==='F'?'Female · ':g==='M'?'Male · ':''}
+function goatRows(l){
+  const w=l.weights||[],tg=l.tags||[];
+  if(!w.length)return '<div class="msg">No individual goat records for this delivery.</div>';
+  const rc=$('#rcond').value;
+  const rows=w.map((x,i)=>{
+    if(rc&&cnd(l,i)!==rc)return '';
+    if(st.q&&!String(tg[i]||l.code+'-'+(i+1)).toLowerCase().includes(st.q))return '';
+    const s=st.sl.find(z=>z.lot===l.id&&z.idx===i);
+    return '<tr><td>'+esc(tg[i]||l.code+'-'+(i+1))+'</td><td>'+gtxt(l,i)+'</td><td>'+f1(x)+' kg</td><td>'+(s?(s.condemned?'Condemned':'Slaughtered '+esc(s.date)):condCell(l,i))+'</td><td>'+(s&&!s.condemned?f1(s.carcassKg)+' kg · '+f1(yieldOf(s))+'%':'–')+'</td></tr>';
+  }).join('');
+  return '<table><tr><th>Tag</th><th>Gender</th><th>Live</th><th>Status</th><th>Carcass · Yield</th></tr>'+rows+'</table>';
+}
+function supFilters(){
+  const names=[...new Set([...st.sups.map(x=>x.name),...st.lots.map(l=>l.supplier)].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  ['rsup','ssup'].forEach(id=>{
+    const s=$('#'+id),keep=s.value;
+    s.innerHTML='<option value="">All suppliers</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+    if(names.includes(keep))s.value=keep;
+  });
+}
+const oddY=s=>{if(s.condemned)return false;const y=Math.round(yieldOf(s)*10)/10;return y>0&&(y<45||y>60)};
+function live(){
+  supFilters();
+  const d=$('#date').value;
+  const xf=$('#mfrom').value,xt=$('#mto').value,inM=x=>(!xf||x>=xf)&&(!xt||x<=xt);
+  const ls=st.lots.filter(l=>inM(l.date)), ss=st.sl.filter(s=>inM(s.date));
+  const rf=$('#rfrom').value,rt=$('#rto').value,rc=$('#rcond').value,rq=$('#rtag').value.trim().toLowerCase(),rs=$('#rsup').value;st.q=rq;
+  const sf=$('#sfrom').value,stt=$('#sto').value;
+  const sq=$('#ssearch').value.trim().toLowerCase(),sv=$('#ssup').value;
+  const sr=st.sl.filter(s=>(!sv||(lotOf(s.lot)||{}).supplier===sv)&&(sq?String(s.tag).toLowerCase().includes(sq):((!sf||s.date>=sf)&&(!stt||s.date<=stt)))&&(!$('#syld').value||($('#syld').value==='bad'?oddY(s):!s.condemned&&!oddY(s)))).sort((a,b)=>num(b.at)-num(a.at));
+  const lr=st.lots.filter(l=>(rq||((!rf||l.date>=rf)&&(!rt||l.date<=rt)))&&(!rc||(l.weights||[]).some((w,i)=>cnd(l,i)===rc))&&(!rs||l.supplier===rs)&&(!rq||(l.tags||[]).some(t=>String(t).toLowerCase().includes(rq)))).sort(byNew);
+  fill($('#listR'),['Code','Date','Supplier','Goats','Live kg','Paid','Per goat','By'],
+    lr.map(l=>[esc(l.code),esc(l.date),esc(l.supplier),l.count,f1(l.liveKg),esc(l.cost),num(l.count)?fm(num(l.cost)/num(l.count)):'–',esc(l.by)]),lr.map(l=>'lots/'+l.id),lr.map(goatRows));
+  fill($('#listS'),['Tag','Date','Delivery','Supplier','Carcass kg','Tripe (Matumbo) kg','Yield','Status','By'],
+    sr.map(s=>[esc(s.tag),esc(s.date),esc(lotOf(s.lot)?.code||'?'),esc(lotOf(s.lot)?.supplier||'–'),f1(s.carcassKg),s.tripeKg?f1(s.tripeKg):'–',s.condemned?'–':f1(yieldOf(s))+'%',s.condemned?'Condemned':'OK',esc(s.by)]),sr.map(s=>'slaughters/'+s.id),null,st.edit?i=>{const b=document.createElement('button');b.className='x';b.textContent='Edit';b.onclick=()=>openSlEdit(sr[i]);return b}:null,i=>oddY(sr[i]));
+  const sel=$('#lotsel'),keep=sel.value;
+  const open=st.lots.filter(l=>ready(l).length>0).sort(byNew);
+  sel.innerHTML=open.length?open.map(l=>`<option value="${l.id}">${esc(l.code)} · ${esc(l.supplier)} · ${ready(l).length} ready</option>`).join(''):'<option value="">No goats cleared for slaughter</option>';
+  if(open.some(l=>l.id===keep))sel.value=keep;goats();supplierList();supTab();coldTab();profTab();chartsTab();expTab();pnlTab();salesTab();plTab();repTab();custTab();payTab();chkTab();regTab();
+  const ok=ss.filter(s=>!s.condemned),ck=ok.reduce((a,s)=>a+num(s.carcassKg),0),tr=ok.reduce((a,s)=>a+num(s.tripeKg),0);
+  const ys=ok.map(yieldOf).filter(Boolean),ay=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;
+  const rec=ls.reduce((a,l)=>a+num(l.count),0),paid=ls.reduce((a,l)=>a+num(l.cost),0);
+  const waiting=st.lots.reduce((a,l)=>a+Math.max(0,left(l)),0);
+  const GP=pnlCalc($('#mfrom').value,$('#mto').value);
+  const sok=sr.filter(s=>!s.condemned);
+  $('#slstats').innerHTML=[[sr.length,'Heads slaughtered'],[sr.filter(s=>s.condemned).length,'Condemned'],[f1(sok.reduce((a,s)=>a+num(s.carcassKg),0))+' kg','Carcass total'],[f1(sok.reduce((a,s)=>a+num(s.tripeKg),0))+' kg','Tripe (Matumbo) total']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  crFloat();
+  $('#stats').innerHTML=[[rec,'Goats received'],[ss.length,'Heads slaughtered'],[ss.length-ok.length,'Condemned'],[f1(ck)+' kg','Carcass weight'],[f1(tr)+' kg','Tripe (Matumbo) weight'],[ys.length?f1(ay)+'%':'–','Average yield'],[waiting,'Goats still waiting'],[fm(GP.gp),'Gross profit',1],[ok.length?fm(GP.gp/ok.length):'–','Gross profit per goat',1]].map((x,i)=>`<div${x[2]?' class="hl"':` class="ct" style="--c:${TILEC[i%TILEC.length]}"`}><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')+`<div class="ct" style="--c:#c0587a"><b>${fm(paid)}</b><span>Paid for goats received</span></div><div class="ct" style="--c:#3a7ca5"><b>${rec?fm(paid/rec):'–'}</b><span>Average price per goat</span></div>`;
+}
+async function save(col,data,btn){
+  if(!st.db)return say('Saving is not available here. Open the shared link and sign in.',1);
+  if(data.date&&data.date>today()){say('The date cannot be in the future. Check the working date at the top of the page.',1);return false}
+  btn.disabled=true;
+  let ok=false;
+  try{await st.db.collection(col).add({...data,by:st.me,at:Date.now()});say('Saved.');ok=true}
+  catch(e){say('Could not save. Check your connection and try again.',1)}
+  btn.disabled=false;
+  return ok;
+}
+function goats(){
+  const l=lotOf($('#lotsel').value),g=$('#goatsel'),keep=g.value;
+  if(!l){g.innerHTML='<option value="">–</option>';return}
+  const used=new Set(st.sl.filter(s=>s.lot===l.id).map(s=>s.idx));
+  g.innerHTML=(l.weights||[]).map((w,i)=>used.has(i)||cnd(l,i)!=='fit'?'':`<option value="${i}">${esc((l.tags||[])[i]||l.code+'-'+(i+1))} · ${gname(l,i)}${f1(w)} kg live</option>`).join('')||'<option value="">No goats cleared</option>';
+  if([...g.options].some(o=>o.value===keep))g.value=keep;
+  fillLive();
+}
+function avgp(){
+  const c=num($('#cost').value),n=st.gws.length;
+  $('#avgp').textContent=n&&c?'Average price per goat: '+fm(c/n)+' ('+n+' goats)':'';
+}
+$('#cost').oninput=avgp;
+function chips(){
+  avgp();
+  const g=$('#gl');
+  if(!st.gws.length){g.className='msg';g.textContent='No goats added yet.';return}
+  g.className='';
+  g.innerHTML='<div class="msg">'+st.gws.length+' goats · '+f1(st.gws.reduce((a,b)=>a+b,0))+' kg total</div><div class="wrap"><table><tr>'+st.gws.map((w,i)=>'<td>'+esc(st.gts[i])+' · '+(st.ggs[i]==='F'?'Female':'Male')+' · '+f1(w)+' kg'+(st.gcs[i]==='fit'?'':' · '+cn(st.gcs[i]))+'</td>').join('')+'</tr></table></div>';
+  const b=document.createElement('button');b.className='x';b.textContent='Remove last';b.onclick=()=>{st.gws.pop();st.gts.pop();st.ggs.pop();st.gcs.pop();chips()};g.append(b);
+}
+function tagUsed(t){return st.lots.some(l=>(l.tags||[]).some(x=>String(x).toLowerCase()===t.toLowerCase()))}
+function addG(){
+  const w=num($('#gw').value),t=$('#gt').value.trim();
+  if(!t)return say('Enter the goat’s tag.',1);
+  if(st.gts.some(x=>x.toLowerCase()===t.toLowerCase()))return say('That tag is already in this delivery.',1);
+  if(tagUsed(t))return say('That tag is already used by another goat. Tags must be unique.',1);
+  if(w<=0)return say('Enter the goat’s live weight in kg.',1);
+  st.gws.push(w);st.gts.push(t);st.ggs.push($('#gg').value);st.gcs.push($('#gc').value);$('#gc').value='fit';$('#gw').value='';$('#gt').value='';chips();$('#gt').focus();
+}
+const crOf=id=>st.crs.find(c=>c.id===id);
+function crSel(){
+  const a=$('#crsel'),k=a.value;
+  a.innerHTML='<option value="">Choose a cold room</option>'+st.crs.slice().sort((x,y)=>x.name.localeCompare(y.name)).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+  if(st.crs.some(c=>c.id===k))a.value=k;
+  const b=$('#repcr'),k2=b.value;
+  b.innerHTML='<option value="">Choose a cold room</option>'+st.crs.slice().sort((x,y)=>x.name.localeCompare(y.name)).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+  if(st.crs.some(c=>c.id===k2))b.value=k2;
+  const e=$('#ercr'),k3=e.value;e.innerHTML=b.innerHTML;if(st.crs.some(c=>c.id===k3))e.value=k3;
+}
+function trList(){
+  const rows=st.trs.slice().sort(byNew),nm=id=>{const c=crOf(id);return esc(c?c.name:'–')};
+  fill($('#listTR'),['Date','From','To','Item','Quantity','Note'],rows.map(a=>[esc(a.date),nm(a.from),nm(a.to),esc(il(a.item)),fm(a.qty)+(a.item==='Head'?' pcs':' kg'),esc(a.reason||'')]),rows.map(a=>'transfers/'+a.id));
+}
+function openTR(c){
+  st.trFrom=c.id;
+  $('#trinfo').textContent='Moving stock out of cold room: '+c.name+'.';
+  $('#trstat').textContent='';$('#tritem').value='Carcass';$('#trqty').value='';$('#trwhy').value='';
+  $('#trto').innerHTML='<option value="">Choose a cold room</option>'+st.crs.filter(x=>x.id!==c.id).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
+  trAfter();$('#trdlg').showModal();
+}
+function trAfter(){
+  const it=$('#tritem').value,q=num($('#trqty').value),u=it==='Head'?'pcs':'kg',e=$('#trafter'),to=$('#trto').value;
+  if(!st.trFrom)return;
+  const s=stockOf(it,st.trFrom),r=s-q;
+  e.className='msg'+(r<-1e-9?' warn':'');
+  let x='In stock here: '+fm(s)+' '+u+(q?'. After the transfer: '+fm(r)+' '+u+'.':'.');
+  if(to)x+=' In the other room now: '+fm(stockOf(it,to))+' '+u+(q?' → '+fm(stockOf(it,to)+q):'')+'.';
+  e.textContent=x;
+}
+$('#tritem').onchange=$('#trto').onchange=$('#trqty').oninput=trAfter;
+$('#closeTR').onclick=()=>$('#trdlg').close();
+$('#saveTR').onclick=async e=>{
+  const from=st.trFrom,to=$('#trto').value,it=$('#tritem').value,q=num($('#trqty').value);
+  if(!to)return say('Choose the cold room to move the stock to.',1);
+  if(q<=0)return say('Enter the quantity.',1);
+  if(it==='Head'&&Math.abs(q-Math.round(q))>1e-9)return say('Heads must be a whole number.',1);
+  if(q>stockOf(it,from)+1e-9)return say('You cannot move more than is in stock ('+fm(stockOf(it,from))+').',1);
+  const ok=await save('transfers',{from,to,item:it,qty:q,date:$('#date').value,reason:$('#trwhy').value.trim()},e.target);
+  if(ok)$('#trdlg').close();
+};
+function saList(){
+  const rows=st.sadj.slice().sort(byNew);
+  fill($('#listSA'),['Date','Cold room','Item','Change','Cost added','Reason'],rows.map(a=>{const c=crOf(a.cr);return [esc(a.date),esc(c?c.name:'–'),esc(il(a.item)),fs(num(a.qty))+(a.item==='Head'?' pcs':' kg'),num(a.qty)>0?fm(a.cost):'–',esc(a.reason||'')]}),rows.map(a=>'stockadj/'+a.id));
+}
+function coldTab(){
+  crSel();saList();trList();
+  const el=$('#crlist');el.innerHTML='';
+  const rooms=st.crs.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>({id:c.id,name:c.name,c}));
+  const loose=st.sl.filter(s=>!s.condemned&&!crOf(s.cr));
+  if(loose.length)rooms.push({id:'',name:'Not assigned (older records)',c:null});
+  if(!rooms.length){el.innerHTML='<div class="msg">No cold rooms yet. Add one, then choose it when recording a slaughter.</div>';return}
+  const btn=(t,f)=>{const b=document.createElement('button');b.className='x';b.textContent=t;b.onclick=f;return b};
+  rooms.forEach(m=>{
+    const gs=st.sl.filter(s=>!s.condemned&&(m.c?s.cr===m.id:!crOf(s.cr))),ss=m.c?st.sales.filter(x=>x.cr===m.id):[];
+    const so=it=>ss.filter(x=>x.item===it).reduce((a,x)=>a+num(x.qty),0),ad=it=>m.c?saQty(m.id,it):0;
+    const o=m.c||{},row=[['Carcass (kg)',gs.reduce((a,x)=>a+num(x.carcassKg),0)+num(o.obC),so('Carcass')],['Tripe (Matumbo) (kg)',gs.reduce((a,x)=>a+num(x.tripeKg),0)+num(o.obT),so('Tripe')],['Heads (pcs)',gs.length+num(o.obH),so('Head')]];
+    const reps=m.c?st.reps.filter(x=>x.cr===m.id).map(x=>x.name).sort():[];
+    const d=document.createElement('details');d.style.cssText='border-bottom:1px solid var(--ln);padding:8px 0';
+    const sm=document.createElement('summary');sm.style.cssText='cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+    sm.innerHTML='<b style="flex:1;min-width:140px">'+esc(m.name)+'</b><span>'+fm(row[0][1]+ad('Carcass')-row[0][2])+' kg carcass</span><span>'+fm(row[1][1]+ad('Tripe')-row[1][2])+' kg tripe (Matumbo)</span><span>'+fm(row[2][1]+ad('Head')-row[2][2])+' heads</span>';
+    d.append(sm);
+    if(m.c){const n=document.createElement('div');n.className='msg';n.textContent='Sales reps selling from this room: '+(reps.length?reps.join(', '):'none yet')+'. Opening stock cost: '+fm(num(o.obCc)+num(o.obTc)+num(o.obHc))+'.';d.append(n)}
+    if(m.c){const rb=document.createElement('div');rb.style.cssText='display:flex;gap:6px;margin:8px 0';rb.append(btn('Adjust stock',e=>{e.preventDefault();openSA(m.c)}),btn('Transfer stock',e=>{e.preventDefault();openTR(m.c)}));d.append(rb)}
+    if(m.c&&st.edit){
+      const rw=document.createElement('div');rw.style.cssText='display:flex;gap:6px;margin:8px 0';
+      rw.append(btn('Edit',e=>{e.preventDefault();openCr(m.c)}),btn('Remove',e=>{if(gs.length||reps.length)return say('This cold room is still used by goats or sales reps, so it cannot be removed.',1);del('coldrooms/'+m.id)(e)}));
+      d.append(rw);
+    }
+    const t=document.createElement('table');
+    t.innerHTML='<thead><tr><th>Item</th><th>Stored</th><th>Adjusted</th><th>Sold</th><th>In stock</th></tr></thead><tbody>'+row.map((x,i)=>{const a=ad(['Carcass','Tripe','Head'][i]);return '<tr><td>'+x[0]+'</td><td>'+fm(x[1])+'</td><td>'+(a?fs(a):'–')+'</td><td>'+fm(x[2])+'</td><td><b>'+fm(x[1]+a-x[2])+'</b></td></tr>'}).join('')+'</tbody>';
+    d.append(t);
+    el.append(d);
+  });
+}
+function openSA(c){
+  st.saCr=c.id;
+  $('#sainfo').textContent='Cold room: '+c.name+'. Use this to correct what the system shows against what is really in the room.';
+  $('#sastat').textContent='';$('#saitem').value='Carcass';$('#satype').value='out';$('#saqty').value='';$('#sacost').value='';$('#sawhy').value='';$('#sadate').value=today();
+  saAfter();$('#sadlg').showModal();$('#saqty').focus();
+}
+function saAfter(){
+  const it=$('#saitem').value,out=$('#satype').value==='out',q=num($('#saqty').value),u=it==='Head'?'pcs':'kg',e=$('#saafter');
+  $('#sacl').hidden=out;
+  if(!st.saCr)return;
+  const s=stockOf(it,st.saCr),r=s+(out?-q:q);
+  e.className='msg'+(r<-1e-9?' warn':'');
+  let txt='In stock now: '+fm(s)+' '+u+(q?'. After this adjustment: '+fm(r)+' '+u+'.':'.');
+  if(out&&q){const M=costModel(),v=q*M.avg(st.saCr,it);txt+=' Estimated cost written off in profit and loss: '+fm(v)+'.'}
+  e.textContent=txt;
+}
+$('#saitem').onchange=$('#satype').onchange=$('#saqty').oninput=saAfter;
+$('#closeSA').onclick=()=>$('#sadlg').close();
+$('#saveSA').onclick=async e=>{
+  const cr=st.saCr,it=$('#saitem').value,out=$('#satype').value==='out',q=num($('#saqty').value),why=$('#sawhy').value.trim();
+  const sd=$('#sadate').value;
+  if(!sd)return say('Pick the date of the adjustment.',1);
+  if(sd>today())return say('The date cannot be in the future.',1);
+  if(q<=0)return say('Enter the quantity.',1);
+  if(it==='Head'&&Math.abs(q-Math.round(q))>1e-9)return say('Heads must be a whole number.',1);
+  if(!why)return say('Enter the reason for the adjustment.',1);
+  if(out&&q>stockOf(it,cr)+1e-9)return say('You cannot remove more than is in stock ('+fm(stockOf(it,cr))+').',1);
+  const cost=out?0:num($('#sacost').value);
+  if(cost<0)return say('The cost cannot be less than zero.',1);
+  const ok=await save('stockadj',{cr,item:it,qty:out?-q:q,cost,date:sd,reason:why},e.target);
+  if(ok)$('#sadlg').close();
+};
+function openCr(c){
+  st.crEd=c?c.id:null;
+  $('#crttl').textContent=c?'Edit cold room':'Add cold room';
+  $('#crstat').textContent='';
+  $('#cradd').value=c?c.name:'';
+  $('#crob1').value=c&&c.obC!=null?c.obC:'';$('#crob2').value=c&&c.obT!=null?c.obT:'';$('#crob3').value=c&&c.obH!=null?c.obH:'';
+  $('#crc1').value=c&&c.obCc!=null?c.obCc:'';$('#crc2').value=c&&c.obTc!=null?c.obTc:'';$('#crc3').value=c&&c.obHc!=null?c.obHc:'';
+  $('#crdlg').showModal();$('#cradd').focus();
+}
+$('#openCr').onclick=()=>openCr(null);
+$('#closeCr').onclick=()=>$('#crdlg').close();
+$('#addCr').onclick=async()=>{
+  const n=$('#cradd').value.trim(),ed=st.crEd;
+  if(!n)return say('Enter the cold room name.',1);
+  if(st.crs.some(x=>x.id!==ed&&x.name.toLowerCase()===n.toLowerCase()))return say('A cold room with that name already exists.',1);
+  const v=['crob1','crob2','crob3','crc1','crc2','crc3'].map(i=>$('#'+i).value);
+  if(v.some(x=>x===''))return say('Enter the opening stock and its cost for carcass, tripe (Matumbo) and heads (0 if none).',1);
+  if(v.some(x=>num(x)<0))return say('Opening stock cannot be less than zero.',1);
+  if(!st.db)return say('Saving is not available here.',1);
+  const data={name:n,obC:num(v[0]),obT:num(v[1]),obH:Math.round(num(v[2])),obCc:num(v[3]),obTc:num(v[4]),obHc:num(v[5])};
+  try{
+    if(ed)await st.db.doc('coldrooms/'+ed).update(data);else await st.db.collection('coldrooms').add({...data,at:Date.now()});
+    $('#crdlg').close();say(ed?'Cold room updated.':'Cold room added.');
+  }catch(e){say('Could not save. Try again.',1)}
+};
+
+// ---- users and roles ----
+const SECS=[['sum','Summary'],['recv','Receiving'],['slau','Slaughter'],['cold','Cold rooms'],['sups','Suppliers'],['reg','Stock register'],['chk','Checklist'],['sales','Sales'],['paysec','Payments'],['custsec','Customers'],['repsec','Sales reps'],['prices','Prices'],['exps','Expenses'],['expcat','Expense categories'],['pnl','Profit and loss']];
+const allP=l=>Object.fromEntries(SECS.map(s=>[s[0],l]));
+const BUILT=[
+ {id:'b-contributor',name:'Contributor',perms:allP('add'),manage:false,built:1},
+ {id:'b-manager',name:'Manager',perms:allP('add'),manage:true,built:1},
+ {id:'b-viewer',name:'Viewer',perms:allP('view'),manage:false,built:1},
+ {id:'b-none',name:'No access (default)',perms:allP('none'),manage:false,built:1}];
+const DEFROLE='b-none';
+// Until the owner has opened the page once (and the move below has run), keep the old default.
+const curDefRole=()=>st.settings.some(x=>x.id==='roledefault')?DEFROLE:'b-contributor';
+const allRoles=()=>BUILT.concat(st.roles.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')));
+const roleById=id=>allRoles().find(r=>r.id===id);
+function myRole(){
+  if(st.admin)return {perms:allP('add'),manage:true};
+  const rec=st.staff.find(x=>x.id===st.meId);
+  if(!st.staffGot)return BUILT[3];
+  return (rec&&roleById(rec.role))||roleById(curDefRole());
+}
+// One-time move to "No access" as the default: people who already used the app
+// without an assigned role keep the Contributor access they had.
+async function migrateDefaultRole(){
+  if(!st.admin||st.migrating||!st.staffGot||!st.seenGot||!st.settingsGot)return;
+  if(st.settings.some(x=>x.id==='roledefault'))return;
+  st.migrating=1;
+  try{
+    for(const p of st.seen)if(p.id&&!st.staff.some(x=>x.id===p.id))await st.raw.doc('staff/'+p.id).set({role:'b-contributor',at:Date.now()});
+    await st.raw.doc('settings/roledefault').set({role:DEFROLE,at:Date.now()});
+  }catch(e){st.migrating=0}
+}
+const perm=s=>{const r=myRole();return st.admin?'add':((r.perms||{})[s]||'none')};
+const COLMAP={lots:'recv',slaughters:'slau',suppliers:'sups',customers:'custsec',sales:'sales',adjustments:'sales',payments:'paysec',pricelists:'prices',settings:'pnl',reps:'repsec',coldrooms:'cold',stockadj:'cold',transfers:'cold',expcats:'expcat',expenses:'exps',checkitems:'chk'};
+function guardDb(db){
+  const deny=m=>{st.denyAt=Date.now();st.denyMsg=m;return Promise.reject(new Error('perm'))};
+  const chk=(col,edit)=>{const s=COLMAP[col];if(!s)return null;if(perm(s)!=='add')return 'Your role cannot add or change records on this page.';if(edit&&!(st.admin||myRole().manage))return 'Your role cannot edit or remove records.';return null};
+  return {
+    collection:c=>{const r=db.collection(c);return {add:d=>{const m=chk(c,false);return m?deny(m):r.add(d)},onSnapshot:(...a)=>r.onSnapshot(...a)}},
+    doc:path=>{const c=path.split('/')[0],r=db.doc(path);return {update:d=>{const m=chk(c,true);return m?deny(m):r.update(d)},set:d=>{const m=chk(c,true);return m?deny(m):r.set(d)},delete:()=>{const m=chk(c,true)||delBlock(path)||null;return m?deny(m):r.delete()}}}
+  };
+}
+function applyRole(){
+  const r=myRole();st.edit=!!(st.admin||r.manage);
+  $('#navUsr').hidden=!st.admin;$('#navRol').hidden=!st.admin;$('#grpAdm').hidden=!st.admin;
+  let first=null,cur=null;
+  document.querySelectorAll('nav button').forEach(b=>{
+    const s=b.dataset.t;if(s==='usr'||s==='rol'){if(b.getAttribute('aria-selected')==='true')cur=b;return}
+    const lv=perm(s);b.hidden=lv==='none';
+    if(!b.hidden&&!first)first=b;
+    if(b.getAttribute('aria-selected')==='true')cur=b;
+    const sec=$('#'+s);if(sec)sec.classList.toggle('ro',lv==='view');
+  });
+  const cp=$('#custprof');if(cp)cp.classList.toggle('ro',perm('custsec')==='view');
+  st.noAccess=!first&&!st.admin&&st.staffGot&&st.settingsGot;
+  // Hide every page (Summary is visible by default) for people with no access, and for everyone until their role is known.
+  if(!first&&!st.admin)document.querySelectorAll('main section').forEach(s=>s.hidden=true);
+  if(st.noAccess){$('#status').textContent='Your account has no access to any page. Ask an administrator for a role.';$('#status').className='msg warn'}
+  if(cur&&cur.hidden&&first)first.click();
+  else if(!cur&&first)first.click();
+  else if(cur&&!cur.hidden&&$('#custprof').hidden&&$('#'+cur.dataset.t).hidden)cur.click();
+  if(!$('#usr').hidden||!$('#rol').hidden)usrTab();
+}
+async function usrTab(){
+  if(!st.admin||($('#usr').hidden&&$('#rol').hidden))return;
+  const ids=[...new Set(st.seen.map(x=>x.id).concat(st.staff.map(x=>x.id)).filter(Boolean))];
+  let ps={};try{ps=st.user?await st.user.profiles(ids):{}}catch(e){}
+  const roles=allRoles(),el=$('#uslist');el.innerHTML='';
+  if(!ids.length){el.innerHTML='<div class="msg">Nobody has opened this page yet. Use the search above to add people.</div>'}
+  else{
+    const tb=document.createElement('table');tb.innerHTML='<tr><th>Person</th><th>Role</th><th>Last seen</th></tr>';
+    ids.sort((a,b)=>((ps[a]&&ps[a].name)||'~').localeCompare((ps[b]&&ps[b].name)||'~')).forEach(id=>{
+      const tr=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td'),c=document.createElement('td');
+      a.textContent=((ps[id]&&ps[id].name)||'Someone')+(id===st.meId?' (you)':'');
+      const rec=st.staff.find(x=>x.id===id),sel=document.createElement('select');sel.style.margin='0';
+      sel.innerHTML=roles.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>').join('');
+      sel.value=rec&&roleById(rec.role)?rec.role:curDefRole();
+      sel.onchange=async()=>{try{await st.raw.doc('staff/'+id).set({role:sel.value,at:Date.now()});say('Role saved.')}catch(e){say('Could not save the role. Try again.',1)}};
+      b.append(sel);
+      const sn=st.seen.find(x=>x.id===id);c.textContent=sn&&sn.at?new Date(sn.at).toLocaleDateString():'Not yet';
+      tr.append(a,b,c);tb.append(tr);
+    });
+    el.append(tb);
+  }
+  // roles list
+  const rl=$('#rllist');rl.innerHTML='';
+  const btn=(tx,f)=>{const b=document.createElement('button');b.className='x';b.textContent=tx;b.onclick=f;return b};
+  roles.forEach(r=>{
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--ln)';
+    const n=document.createElement('b');n.style.cssText='flex:1;min-width:140px';n.textContent=r.name;
+    const sm=document.createElement('span');sm.className='msg';sm.style.margin='0';
+    const v=SECS.filter(s=>(r.perms||{})[s[0]]==='add').length,w=SECS.filter(s=>(r.perms||{})[s[0]]==='view').length;
+    sm.textContent=v+' pages can add · '+w+' view only'+(r.manage?' · can edit and remove':'');
+    const used=st.staff.filter(x=>x.role===r.id).length;
+    const u=document.createElement('span');u.className='msg';u.style.margin='0';u.textContent=used+' '+(used===1?'person':'people');
+    row.append(n,sm,u);
+    if(!r.built){row.append(btn('Edit',()=>openRl(r)),btn('Remove',e=>{if(used)return say('This role is assigned to people, so it cannot be removed.',1);del('roles/'+r.id)(e)}))}
+    rl.append(row);
+  });
+}
+$('#openUs').onclick=()=>{
+  st.usPick=null;$('#usq').value='';$('#usres').innerHTML='';$('#usstat').textContent='';$('#uspick').textContent='No one chosen yet.';
+  $('#usrole').innerHTML=allRoles().map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>').join('');$('#usrole').value='b-contributor';
+  $('#usdlg').showModal();$('#usq').focus();
+};
+$('#closeUs').onclick=()=>$('#usdlg').close();
+$('#usq').oninput=async()=>{
+  const q=$('#usq').value.trim(),el=$('#usres');el.innerHTML='';
+  if(!q||!st.user)return;
+  let hits=[];try{hits=await st.user.search(q)}catch(e){}
+  if(!hits.length){el.innerHTML='<div class="msg">No one found.</div>';return}
+  hits.forEach(h=>{const b=document.createElement('button');b.className='x';b.style.margin='4px 6px 4px 0';b.textContent=h.name;
+    b.onclick=()=>{st.usPick=h.id;$('#uspick').textContent='Chosen: '+h.name;el.innerHTML=''};el.append(b)});
+};
+$('#saveUs').onclick=async()=>{
+  if(!st.usPick)return say('Search for a person and choose them.',1);
+  try{await st.raw.doc('staff/'+st.usPick).set({role:$('#usrole').value,at:Date.now()});$('#usdlg').close();say('User added.')}catch(e){say('Could not add. Try again.',1)}
+};
+function openRl(r){
+  st.rlEd=r?r.id:null;$('#rlttl').textContent=r?'Edit role':'Add role';$('#rlstat').textContent='';$('#rlname').value=r?r.name:'';
+  $('#rlmanage').checked=!!(r&&r.manage);
+  $('#rlgrid').innerHTML='<div class="rg">'+SECS.map(s=>'<span>'+s[1]+'</span><select id="rlp-'+s[0]+'"><option value="none">No access</option><option value="view">View only</option><option value="add">View and add</option></select>').join('')+'</div>';
+  SECS.forEach(s=>$('#rlp-'+s[0]).value=(r&&r.perms&&r.perms[s[0]])||(r?'none':'view'));
+  $('#rldlg').showModal();$('#rlname').focus();
+}
+$('#openRl').onclick=()=>openRl(null);$('#closeRl').onclick=()=>$('#rldlg').close();
+$('#saveRl').onclick=async()=>{
+  const n=$('#rlname').value.trim();
+  if(!n)return say('Enter the role name.',1);
+  if(allRoles().some(r=>r.id!==st.rlEd&&r.name.toLowerCase()===n.toLowerCase()))return say('A role with that name already exists.',1);
+  const perms=Object.fromEntries(SECS.map(s=>[s[0],$('#rlp-'+s[0]).value])),data={name:n,perms,manage:$('#rlmanage').checked};
+  try{
+    if(st.rlEd)await st.raw.doc('roles/'+st.rlEd).update(data);else await st.raw.collection('roles').add({...data,at:Date.now()});
+    $('#rldlg').close();say('Role saved.');
+  }catch(e){say('Could not save. Try again.',1)}
+};
+
+// ---- checklist ----
+const CKW=['Morning','During the day','Closing','Anytime'];
+const ckKey=(d,i)=>d+'_'+i;
+function chkTab(){
+  const dEl=$('#ckdate');if(!dEl)return;
+  if(!dEl.value)dEl.value=$('#date')?$('#date').value:new Date().toISOString().slice(0,10);
+  const d=dEl.value,items=st.chi.slice().sort((a,b)=>(CKW.indexOf(a.when)-CKW.indexOf(b.when))||num(a.at)-num(b.at));
+  const done=new Map(st.chd.filter(x=>x.date===d).map(x=>[x.item,x]));
+  const nd=items.filter(i=>done.has(i.id)).length;
+  $('#openCk').hidden=!(st.edit&&perm('chk')==='add');
+  $('#ckstats').innerHTML=[[nd,'Done','#2a78d6'],[items.length-nd,'Still to do','#eb6834'],[items.length?Math.round(nd*100/items.length)+'%':'–','Complete','#7c5cd6']].map(x=>`<div class="ct" style="--c:${x[2]}"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  const el=$('#cklist');el.innerHTML='';
+  if(!items.length){el.innerHTML='<div class="msg">No checklist items yet.'+(st.edit?' Use Add checklist item.':' Ask an editor to add some.')+'</div>';return}
+  let cur=null;
+  items.forEach(it=>{
+    if(it.when!==cur){cur=it.when;const h=document.createElement('div');h.className='ckh';h.textContent=cur||'Anytime';el.append(h)}
+    const dn=done.get(it.id),row=document.createElement('div');row.className='ckrow'+(dn?' done':'');
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!dn;cb.setAttribute('aria-label',it.name);
+    cb.onchange=async()=>{
+      if(perm('chk')!=='add'){cb.checked=!!dn;return say('Your role cannot tick checklist items.',1)}
+      cb.disabled=true;
+      try{
+        const ref=st.raw.doc('checkdone/'+ckKey(d,it.id));
+        if(cb.checked)await ref.set({date:d,item:it.id,by:st.me||'Staff',at:Date.now()});else await ref.delete();
+      }catch(e){cb.checked=!cb.checked;say('Could not save. Try again.',1)}
+      cb.disabled=false;
+    };
+    const tx=document.createElement('div');tx.className='ckt';
+    const n=document.createElement('span');n.className='ckn';n.textContent=it.name;tx.append(n);
+    if(dn){const s=document.createElement('span');s.className='cks';s.textContent='Done by '+(dn.by||'Staff')+(dn.at?' at '+new Date(dn.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'');tx.append(s)}
+    row.append(cb,tx);
+    if(st.edit){
+      const mk=(l,f)=>{const b=document.createElement('button');b.className='x';b.textContent=l;b.onclick=f;return b};
+      row.append(mk('Edit',()=>openCk(it)),mk('Remove',e=>del('checkitems/'+it.id)(e)));
+    }
+    el.append(row);
+  });
+}
+function openCk(it){
+  st.ckEd=it?it.id:null;$('#ckttl').textContent=it?'Edit checklist item':'Add checklist item';$('#ckstat').textContent='';
+  $('#ckname').value=it?it.name:'';$('#ckwhen').value=it?(it.when||'Anytime'):'Morning';$('#ckdlg').showModal();$('#ckname').focus();
+}
+$('#ckdate').onchange=chkTab;
+$('#openCk').onclick=()=>openCk(null);$('#closeCk').onclick=()=>$('#ckdlg').close();
+$('#saveCk').onclick=async e=>{
+  const n=$('#ckname').value.trim();
+  if(!n)return say('Enter the task.',1);
+  const data={name:n,when:$('#ckwhen').value};
+  e.target.disabled=true;
+  try{
+    if(st.ckEd)await st.db.doc('checkitems/'+st.ckEd).update(data);else await st.db.collection('checkitems').add({...data,at:Date.now()});
+    $('#ckdlg').close();say('Checklist item saved.');
+  }catch(err){say('Could not save. Try again.',1)}
+  e.target.disabled=false;
+};
+
+// ---- stock register ----
+function regTab(){
+  const sel=$('#rgcr');if(!sel)return;
+  const k=sel.value;
+  sel.innerHTML='<option value="">All cold rooms</option>'+st.crs.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+  if(k&&st.crs.some(c=>c.id===k))sel.value=k;
+  const rooms=sel.value?[sel.value]:st.crs.map(c=>c.id);
+  const f=$('#rgfrom').value,t=$('#rgto').value,showAll=$('#rgall').checked;
+  regOne({item:'Carcass',kg:'carcassKg',ob:'obC',stats:'#rgstats',tab:'#rgtab',word:'carcass'},rooms,f,t,showAll);
+  regOne({item:'Tripe',kg:'tripeKg',ob:'obT',stats:'#rgstatsT',tab:'#rgtabT',word:'tripe (Matumbo)'},rooms,f,t,showAll);
+  regOne({item:'Head',kg:null,ob:'obH',stats:'#rgstatsH',tab:'#rgtabH',word:'heads',unit:'pcs'},rooms,f,t,showAll);
+}
+function regOne(c,rooms,f,t,showAll){
+  const inS=id=>rooms.includes(id),u=c.unit||'kg',nf=c.unit?fm:f1;
+  const ev={};const add=(d,key,v)=>{if(!d)return;(ev[d]=ev[d]||{nw:0,sold:0,adj:0})[key]+=v};
+  st.sl.filter(s=>!s.condemned&&inS(s.cr)).forEach(s=>add(s.date,'nw',c.kg?num(s[c.kg]):1));
+  st.sales.filter(s=>s.item===c.item&&inS(s.cr)).forEach(s=>add(s.date,'sold',num(s.qty)));
+  st.sadj.filter(a=>a.item===c.item&&inS(a.cr)).forEach(a=>add(a.date,'adj',num(a.qty)));
+  st.trs.filter(x=>x.item===c.item).forEach(x=>{const i=inS(x.to),o=inS(x.from);if(i&&!o)add(x.date,'adj',num(x.qty));if(o&&!i)add(x.date,'adj',-num(x.qty))});
+  const opening=rooms.reduce((s,id)=>s+num((crOf(id)||{})[c.ob]),0);
+  const days=Object.keys(ev).sort(),today=localDay();
+  const stEl=$(c.stats),tb=$(c.tab);
+  if(!days.length&&!opening){stEl.innerHTML='';tb.innerHTML='<div class="msg">No '+c.word+' stock movement yet.</div>';return}
+  const first=[days[0],f].filter(Boolean).sort()[0]||today,last=t||[days[days.length-1],today].sort().pop();
+  const rows=[];let bal=opening,openR=null,nwT=0,soldT=0,adjT=0,guard=0;
+  for(let d=new Date(first+'T00:00:00Z');guard<4000;d=new Date(d.getTime()+864e5),guard++){
+    const ds=d.toISOString().slice(0,10);if(ds>last)break;
+    const e=ev[ds]||{nw:0,sold:0,adj:0},bf=bal,total=bf+e.nw;bal=total-e.sold+e.adj;
+    if(f&&ds<f)continue;
+    if(openR===null)openR=bf;
+    nwT+=e.nw;soldT+=e.sold;adjT+=e.adj;
+    if(showAll||e.nw||e.sold||e.adj)rows.push([ds,bf,e.nw,total,bal,e.sold,e.adj]);
+  }
+  stEl.innerHTML=[[openR===null?bal:openR,'Balance b/f at start','#2a78d6'],[nwT,'New stock','#7c5cd6'],[soldT,'Sold','#eb6834'],[adjT,'Adjustments','#5f7089'],[bal,'Balance at end','#1f9e98']].map(x=>`<div class="ct" style="--c:${x[2]}"><b>${x[1]==='Adjustments'?fs(x[0]):nf(x[0])+' '+u}</b><span>${x[1]}</span></div>`).join('');
+  rows.reverse();
+  fill(tb,['Date','Balance b/f','New stock','Total '+c.word,'Balance after sales','Sold '+c.word,'Adjustments'],rows.map(r=>[esc(r[0]),nf(r[1]),r[2]?nf(r[2]):'–',nf(r[3]),'<b>'+nf(r[4])+'</b>',r[5]?nf(r[5]):'–',r[6]?fs(r[6]):'–']));
+}
+$('#rgcr').onchange=$('#rgall').onchange=()=>{st.pg={};regTab()};
+$('#rgfrom').onchange=$('#rgto').onchange=regTab;
+const SV='http://www.w3.org/2000/svg';
+function svgEl(n,a,txt){const e=document.createElementNS(SV,n);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
+function niceMax(v){if(v<=0)return 1;const e=Math.pow(10,Math.floor(Math.log10(v))),m=v/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e}
+const tipEl=()=>{let t=$('#vtip');if(!t){t=document.createElement('div');t.id='vtip';t.className='vtip';t.hidden=true;document.body.append(t)}return t};
+function showTip(ev,title,rows){
+  const t=tipEl();t.innerHTML='';
+  const h=document.createElement('div');h.style.color='var(--mu)';h.textContent=title;t.append(h);
+  rows.forEach(r=>{const d=document.createElement('div');if(r.c){const k=document.createElement('span');k.className='k';k.style.borderColor=r.c;d.append(k)}const b=document.createElement('b');b.textContent=r.v;d.append(b);if(r.n){const n=document.createElement('span');n.style.color='var(--mu)';n.textContent=' '+r.n;d.append(n)}t.append(d)});
+  t.hidden=false;
+  const w=t.offsetWidth,x=Math.min(ev.clientX+14,innerWidth-w-8);t.style.left=Math.max(8,x)+'px';t.style.top=Math.max(8,ev.clientY-t.offsetHeight-10)+'px';
+}
+const hideTip=()=>{const t=$('#vtip');if(t)t.hidden=true};
+function vcard(title,sub,legend){
+  const c=document.createElement('div');c.className='viz';
+  const h=document.createElement('h3');h.textContent=title;const s=document.createElement('div');s.className='vs';s.textContent=sub;c.append(h,s);
+  if(legend){const l=document.createElement('div');l.className='lg';legend.forEach(x=>{const sp=document.createElement('span'),i=document.createElement('i');i.style.borderColor=x[1];sp.append(i,document.createTextNode(x[0]));l.append(sp)});c.append(l)}
+  return c;
+}
+function vtable(c,head,rows){
+  const d=document.createElement('details'),sm=document.createElement('summary');sm.textContent='Show as table';d.append(sm);
+  const t=document.createElement('table'),tr=document.createElement('tr');head.forEach(x=>{const th=document.createElement('th');th.textContent=x;tr.append(th)});t.append(tr);
+  rows.forEach(r=>{const tr=document.createElement('tr');r.forEach(x=>{const td=document.createElement('td');td.textContent=x;tr.append(td)});t.append(tr)});
+  d.append(t);c.append(d);
+}
+function buckets(from,to,dates){
+  const ds=dates.slice().sort();if(!ds.length)return null;
+  const a=from||ds[0],b=to||ds[ds.length-1],D=x=>new Date(x+'T00:00:00'),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const span=Math.round((D(b)-D(a))/864e5)+1,weekly=span>45,keys=[];
+  const keyOf=x=>{if(!weekly)return x;const d=D(x);d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)};
+  const cur=D(keyOf(a)),end=D(b);
+  while(cur<=end){keys.push(iso(cur));cur.setDate(cur.getDate()+(weekly?7:1))}
+  return {keys,keyOf,weekly,lab:k=>weekly?'Week of '+k:k};
+}
+const showLab=(i,n)=>{if(n<=12)return true;const st=Math.ceil(n/8);return i===n-1||(i%st===0&&n-1-i>=st*0.7)};
+function colChart(c,keys,vals,lab,unit){
+  const W=600,H=190,L=34,R=8,T=10,B=24,mx=niceMax(Math.max(...vals,1)),pw=W-L-R,ph=H-T-B;
+  const sv=svgEl('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Column chart'});
+  for(let i=0;i<=4;i++){const y=T+ph-ph*i/4;sv.append(svgEl('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:i?'var(--gr)':'var(--ln)','stroke-width':1}));sv.append(svgEl('text',{x:L-6,y:y+4,'text-anchor':'end',fill:'var(--tx)'},fm(mx*i/4)))}
+  const n=keys.length,band=pw/n,bw=Math.min(24,band-2),mi=vals.indexOf(Math.max(...vals));
+  keys.forEach((k,i)=>{
+    const h=vals[i]/mx*ph,x=L+band*i+(band-bw)/2,y=T+ph-h;
+    if(vals[i]>0){const r=Math.min(4,h,bw/2);sv.append(svgEl('path',{d:`M${x},${T+ph}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${T+ph}Z`,fill:'var(--v1)',class:'bar'}))}
+    if(i===mi&&vals[i]>0)sv.append(svgEl('text',{x:x+bw/2,y:y-5,'text-anchor':'middle',fill:'var(--ink)','font-weight':600},fm(vals[i])));
+    if(showLab(i,n))sv.append(svgEl('text',{x:x+bw/2,y:H-6,'text-anchor':'middle',fill:'var(--tx)'},k.slice(5)));
+    const hit=svgEl('rect',{x:L+band*i,y:T,width:band,height:ph,fill:'transparent',tabindex:0,'aria-label':lab(k)+': '+vals[i]+' '+unit});
+    hit.onpointermove=ev=>showTip(ev,lab(k),[{v:fm(vals[i]),n:unit,c:'var(--v1)'}]);hit.onpointerleave=hideTip;hit.onfocus=()=>{};
+    sv.append(hit);
+  });
+  c.append(sv);
+}
+function lineChart(c,keys,series,lab){
+  const W=600,H=190,L=44,R=12,T=10,B=24,mx=niceMax(Math.max(...series.flatMap(x=>x.v),1)),pw=W-L-R,ph=H-T-B,n=keys.length;
+  const X=i=>L+(n>1?pw*i/(n-1):pw/2),Y=v=>T+ph-v/mx*ph;
+  const sv=svgEl('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Line chart'});
+  for(let i=0;i<=4;i++){const y=T+ph-ph*i/4;sv.append(svgEl('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:i?'var(--gr)':'var(--ln)','stroke-width':1}));sv.append(svgEl('text',{x:L-6,y:y+4,'text-anchor':'end',fill:'var(--tx)'},mx>=10000?(mx*i/4/1000)+'K':fm(mx*i/4)))}
+  keys.forEach((k,i)=>{if(showLab(i,n))sv.append(svgEl('text',{x:X(i),y:H-6,'text-anchor':n>1&&i===n-1?'end':'middle',fill:'var(--tx)'},k.slice(5)))});
+  series.forEach(se=>{
+    const d=se.v.map((v,i)=>(i?'L':'M')+X(i)+','+Y(v)).join('');
+    sv.append(svgEl('path',{d:d+'L'+X(n-1)+','+(T+ph)+'L'+X(0)+','+(T+ph)+'Z',fill:se.c,'fill-opacity':.1}));
+    sv.append(svgEl('path',{d,fill:'none',stroke:se.c,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+    const e=se.v.length-1;sv.append(svgEl('circle',{cx:X(e),cy:Y(se.v[e]),r:4,fill:se.c,stroke:'var(--sf)','stroke-width':2}));
+  });
+  const cross=svgEl('line',{y1:T,y2:T+ph,stroke:'var(--tx)','stroke-width':1,visibility:'hidden'}),dots=series.map(se=>svgEl('circle',{r:4,fill:se.c,stroke:'var(--sf)','stroke-width':2,visibility:'hidden'}));
+  sv.append(cross,...dots);
+  const ov=svgEl('rect',{x:L,y:T,width:pw,height:ph,fill:'transparent'});
+  ov.onpointermove=ev=>{
+    const bb=sv.getBoundingClientRect(),px=(ev.clientX-bb.left)/bb.width*W,i=Math.max(0,Math.min(n-1,Math.round(n>1?(px-L)/pw*(n-1):0)));
+    cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('visibility','visible');
+    dots.forEach((d,j)=>{d.setAttribute('cx',X(i));d.setAttribute('cy',Y(series[j].v[i]));d.setAttribute('visibility','visible')});
+    showTip(ev,lab(keys[i]),series.map(se=>({v:fm(se.v[i]),n:se.n,c:se.c})));
+  };
+  ov.onpointerleave=()=>{cross.setAttribute('visibility','hidden');dots.forEach(d=>d.setAttribute('visibility','hidden'));hideTip()};
+  sv.append(ov);c.append(sv);
+}
+function hbarChart(c,items,unit){
+  const rowH=30,W=600,L=130,R=60,T=4,H=T+items.length*rowH+4,mx=Math.max(...items.map(x=>x.v),1);
+  const sv=svgEl('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Bar chart'});
+  items.forEach((it,i)=>{
+    const y=T+i*rowH,w=Math.max(0,it.v)/mx*(W-L-R),bh=18,by=y+(rowH-bh)/2;
+    sv.append(svgEl('text',{x:L-8,y:y+rowH/2+4,'text-anchor':'end',fill:'var(--ink)'},it.n.length>18?it.n.slice(0,17)+'…':it.n));
+    if(w>0){const r=Math.min(4,w);sv.append(svgEl('path',{d:`M${L},${by}H${L+w-r}Q${L+w},${by} ${L+w},${by+r}V${by+bh-r}Q${L+w},${by+bh} ${L+w-r},${by+bh}H${L}Z`,fill:'var(--v1)'}))}
+    sv.append(svgEl('text',{x:L+w+6,y:y+rowH/2+4,fill:'var(--ink)','font-weight':600},fm(it.v)));
+    const hit=svgEl('rect',{x:0,y,width:W,height:rowH,fill:'transparent'});
+    hit.onpointermove=ev=>showTip(ev,it.n,[{v:fm(it.v),n:unit,c:'var(--v1)'}]);hit.onpointerleave=hideTip;sv.append(hit);
+  });
+  c.append(sv);
+}
+const TILEC=['#2a78d6','#eb6834','#7c5cd6','#1f9e98','#d6447f','#d49a10','#5f7089','#2493c9','#a0703f'];
+function chartsTab(){
+  const el=$('#charts');if(!el)return;
+  el.innerHTML='';
+  const f=$('#mfrom').value,t=$('#mto').value,inM=x=>x&&(!f||x>=f)&&(!t||x<=t);
+  const sl=st.sl.filter(x=>inM(x.date)),sa=st.sales.filter(x=>inM(x.date)),pa=st.pays.filter(x=>inM(x.date));
+  const per=(f||t)?(f||'start')+' to '+(t||'today'):'All records';
+  const bk=buckets(f,t,[...sl,...sa,...pa].map(x=>x.date));
+  // 1 heads slaughtered
+  let c=vcard('Heads slaughtered',per+(bk&&bk.weekly?' · by week':' · by day'));
+  if(!bk||!sl.length)c.append(Object.assign(document.createElement('div'),{className:'empty',textContent:'No slaughter records in this period.'}));
+  else{
+    const v=bk.keys.map(k=>sl.filter(x=>bk.keyOf(x.date)===k).length);
+    colChart(c,bk.keys,v,bk.lab,'heads');
+    vtable(c,[bk.weekly?'Week of':'Date','Heads'],bk.keys.map((k,i)=>[k,v[i]]));
+  }
+  el.append(c);
+  // 2 sales vs received
+  c=vcard('Sales and money received',per+(bk&&bk.weekly?' · by week':' · by day'),[['Sales','var(--v1)'],['Money received','var(--v2)']]);
+  if(!bk||(!sa.length&&!pa.length))c.append(Object.assign(document.createElement('div'),{className:'empty',textContent:'No sales or payments in this period.'}));
+  else{
+    const sv=bk.keys.map(k=>sa.filter(x=>bk.keyOf(x.date)===k).reduce((a,x)=>a+num(x.total),0));
+    const rv=bk.keys.map(k=>sa.filter(x=>bk.keyOf(x.date)===k).reduce((a,x)=>a+num(x.paid),0)+pa.filter(x=>bk.keyOf(x.date)===k).reduce((a,x)=>a+num(x.amount),0));
+    lineChart(c,bk.keys,[{n:'sales',v:sv,c:'var(--v1)'},{n:'received',v:rv,c:'var(--v2)'}],bk.lab);
+    vtable(c,[bk.weekly?'Week of':'Date','Sales','Received'],bk.keys.map((k,i)=>[k,fm(sv[i]),fm(rv[i])]));
+  }
+  el.append(c);
+  // 3 stock by cold room
+  c=vcard('Carcass stock by cold room','kg in stock now');
+  if(!st.crs.length)c.append(Object.assign(document.createElement('div'),{className:'empty',textContent:'No cold rooms yet.'}));
+  else{
+    const it=st.crs.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>({n:r.name,v:Math.round(stockOf('Carcass',r.id)*10)/10}));
+    hbarChart(c,it,'kg');
+    vtable(c,['Cold room','Carcass kg','Tripe (Matumbo) kg','Heads'],st.crs.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>[r.name,fm(stockOf('Carcass',r.id)),fm(stockOf('Tripe',r.id)),fm(stockOf('Head',r.id))]));
+  }
+  el.append(c);
+  // 4 sales by item
+  c=vcard('Sales by item',per+' · value sold');
+  if(!sa.length)c.append(Object.assign(document.createElement('div'),{className:'empty',textContent:'No sales in this period.'}));
+  else{
+    const m={};sa.forEach(x=>m[il(x.item)]=(m[il(x.item)]||0)+num(x.total));
+    const it=Object.keys(m).map(k=>({n:k,v:Math.round(m[k]*100)/100})).sort((a,b)=>b.v-a.v);
+    hbarChart(c,it,'sold');
+    vtable(c,['Item','Value sold'],it.map(x=>[x.n,fm(x.v)]));
+  }
+  el.append(c);
+  const empty=(c,m)=>c.append(Object.assign(document.createElement('div'),{className:'empty',textContent:m}));
+  // 5 where the money went (profit and loss)
+  const P=pnlCalc(f,t);
+  c=vcard('Sales, costs and profit',per+' · net profit '+fm(P.net));
+  if(!P.revT&&!P.expT&&!P.cogsT)empty(c,'No sales or expenses in this period.');
+  else{
+    const it=[{n:'Sales',v:P.revT},{n:'Cost of goats sold',v:P.cogsT},{n:'Written off',v:P.condCost+P.woT},{n:'Expenses',v:P.expT}].map(x=>({n:x.n,v:Math.round(x.v*100)/100}));
+    hbarChart(c,it,'amount');
+    vtable(c,['Line','Amount'],it.map(x=>[x.n,fm(x.v)]).concat([['Gross profit',fm(P.gp)],['Net profit',fm(P.net)]]));
+  }
+  el.append(c);
+  // 6 expenses by category
+  c=vcard('Expenses by category',per);
+  const ex=st.exs.filter(x=>inM(x.date));
+  if(!ex.length)empty(c,'No expenses in this period.');
+  else{
+    const m={};ex.forEach(x=>{const k=ecPath(x.cat);m[k]=(m[k]||0)+num(x.amount)});
+    const it=Object.keys(m).map(k=>({n:k,v:Math.round(m[k]*100)/100})).sort((a,b)=>b.v-a.v).slice(0,10);
+    hbarChart(c,it,'spent');
+    vtable(c,['Category','Spent'],it.map(x=>[x.n,fm(x.v)]));
+  }
+  el.append(c);
+  // 7 sales by sales rep
+  c=vcard('Sales by sales rep',per+' · value sold');
+  if(!sa.length)empty(c,'No sales in this period.');
+  else{
+    const m={};sa.forEach(x=>{const k=repName(x.rep)||'No sales rep';m[k]=(m[k]||0)+num(x.total)});
+    const it=Object.keys(m).map(k=>({n:k,v:Math.round(m[k]*100)/100})).sort((a,b)=>b.v-a.v).slice(0,10);
+    hbarChart(c,it,'sold');
+    vtable(c,['Sales rep','Value sold'],it.map(x=>[x.n,fm(x.v)]));
+  }
+  el.append(c);
+  // 8 customers owing most
+  c=vcard('Customers owing most','balance owed now');
+  const ow=balances().map(b=>({n:b.name,v:Math.round((b.sold-b.paid)*100)/100})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,10);
+  if(!ow.length)empty(c,'No customer owes money.');
+  else{hbarChart(c,ow,'owed');vtable(c,['Customer','Owed'],ow.map(x=>[x.n,fm(x.v)]))}
+  el.append(c);
+}
+const ecById=id=>st.ecs.find(c=>c.id===id);
+function ecPath(id){const out=[];let c=ecById(id),n=0;while(c&&n++<10){out.unshift(c.name);c=c.parent?ecById(c.parent):null}return out.length?out.join(' › '):'Unknown'}
+const ecKids=id=>st.ecs.filter(c=>(c.parent||'')===(id||''));
+function ecDesc(id){const out=[id],q=[id];while(q.length){const x=q.pop();ecKids(x).forEach(k=>{if(!out.includes(k.id)){out.push(k.id);q.push(k.id)}})}return out}
+function ecTree(){const out=[];const walk=(pid,d)=>ecKids(pid).sort((a,b)=>a.name.localeCompare(b.name)).forEach(c=>{out.push({c,d});walk(c.id,d+1)});walk('',0);
+  st.ecs.filter(c=>c.parent&&!ecById(c.parent)).forEach(c=>out.push({c,d:0}));return out}
+const ecName=ecPath;
+function expTab(){
+  const sel=$('#excat'),k1=sel.value,fs=$('#exfcat'),k2=fs.value,tr=ecTree();
+  sel.innerHTML='<option value="">Choose a category</option>'+tr.filter(x=>!x.c.group).map(x=>'<option value="'+x.c.id+'">'+esc(ecPath(x.c.id))+'</option>').join('');
+  if(tr.some(x=>x.c.id===k1&&!x.c.group))sel.value=k1;
+  fs.innerHTML='<option value="">All categories</option>'+tr.map(x=>'<option value="'+x.c.id+'">'+'\u00a0\u00a0'.repeat(x.d)+esc(x.c.name)+'</option>').join('');
+  if(tr.some(x=>x.c.id===k2))fs.value=k2;
+  const f=$('#exfrom').value,t=$('#exto').value,fc=fs.value,fids=fc?ecDesc(fc):null;
+  const xs=st.exs.filter(x=>(!f||x.date>=f)&&(!t||x.date<=t)&&(!fids||fids.includes(x.cat))).sort(byNew);
+  const tot=xs.reduce((a,x)=>a+num(x.amount),0),m={};xs.forEach(x=>m[x.cat]=(m[x.cat]||0)+num(x.amount));
+  const top=Object.keys(m).sort((a,b)=>m[b]-m[a])[0];
+  $('#exstats').innerHTML=[[fm(tot),'Total expenses'],[xs.length,'Expenses'],[top?ecName(top):'–','Biggest category']].map(x=>`<div><b>${esc(String(x[0]))}</b><span>${x[1]}</span></div>`).join('');
+  const el=$('#excharts');el.innerHTML='';
+  const c=vcard('Expenses by category',(f||t)?(f||'start')+' to '+(t||'today'):'All records');
+  if(!xs.length)c.append(Object.assign(document.createElement('div'),{className:'empty',textContent:'No expenses in this selection.'}));
+  else{
+    const it=Object.keys(m).map(k=>({n:ecName(k),v:Math.round(m[k]*100)/100})).sort((a,b)=>b.v-a.v);
+    hbarChart(c,it,'spent');vtable(c,['Category','Spent'],it.map(x=>[x.n,fm(x.v)]));
+  }
+  el.append(c);
+  fill($('#listEx'),['Date','Category','Description','Amount'],xs.map(x=>[esc(x.date),esc(ecName(x.cat)),esc(x.note||'–'),fm(x.amount)]),xs.map(x=>'expenses/'+x.id),null,st.edit?i=>{const b=document.createElement('button');b.className='x';b.textContent='Edit';b.onclick=()=>openEx(xs[i]);return b}:null);
+  ecList();
+}
+function ecList(){
+  const el=$('#eclist');el.innerHTML='';
+  const tr=ecTree();
+  if(!tr.length){el.innerHTML='<div class="msg">No categories yet. Add one, for example Feed, Transport or Wages. Mark a category as a placeholder to group others under it.</div>';return}
+  const btn=(t,f)=>{const b=document.createElement('button');b.className='x';b.textContent=t;b.onclick=f;return b};
+  tr.forEach(({c,d})=>{
+    const r=document.createElement('div');r.style.cssText='display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln);padding-left:'+(d*20)+'px';
+    const ids=ecDesc(c.id),used=st.exs.filter(x=>x.cat===c.id),all=st.exs.filter(x=>ids.includes(x.cat)),tot=all.reduce((a,x)=>a+num(x.amount),0),kids=ecKids(c.id);
+    const n=document.createElement('span');n.style.flex='1';n.textContent=c.name+(c.group?' (placeholder)':'');if(c.group)n.style.fontWeight='700';
+    const m=document.createElement('span');m.style.cssText='color:var(--mu);font-size:.85rem';m.textContent=all.length+' expenses · '+fm(tot);
+    r.append(n,m);
+    if(st.edit)r.append(btn('Edit',()=>openEc(c)),btn('Remove',e=>{if(used.length)return say('This category has expenses, so it cannot be removed.',1);if(kids.length)return say('This category has sub-categories, so it cannot be removed.',1);del('expcats/'+c.id)(e)}));
+    el.append(r);
+  });
+}
+function openEc(c){
+  st.ecEd=c?c.id:null;
+  const bad=c?ecDesc(c.id):[],opts=ecTree().filter(x=>x.c.group&&!bad.includes(x.c.id));
+  $('#ecpar').innerHTML='<option value="">No parent</option>'+opts.map(x=>'<option value="'+x.c.id+'">'+esc(ecPath(x.c.id))+'</option>').join('');
+  $('#ecpar').value=c&&c.parent&&opts.some(x=>x.c.id===c.parent)?c.parent:'';
+  $('#ecgrp').checked=!!(c&&c.group);
+$('#ecttl').textContent=c?'Edit category':'Add category';$('#ecstat').textContent='';$('#ecname').value=c?c.name:'';$('#ecdlg').showModal();$('#ecname').focus()}
+['exfcat','exfrom','exto'].forEach(i=>$('#'+i).onchange=expTab);
+function openEx(x){
+  st.exEd=x||null;
+  $('#exttl').textContent=x?'Edit expense':'Add expense';$('#saveEx').textContent=x?'Save changes':'Save expense';
+  $('#exstat').textContent='';$('#exdt').value=x?x.date:$('#date').value;
+  $('#excat').value=x?x.cat:$('#excat').value;$('#examt').value=x?x.amount:'';$('#exnote').value=x?(x.note||''):'';
+  $('#exdlg').showModal();$('#examt').focus();
+}
+$('#openEx').onclick=()=>openEx(null);
+$('#closeEx').onclick=()=>$('#exdlg').close();
+$('#openEc').onclick=()=>openEc(null);
+$('#closeEc').onclick=()=>$('#ecdlg').close();
+$('#saveEx').onclick=async e=>{
+  const cat=$('#excat').value,a=num($('#examt').value);
+  if(!cat)return say(st.ecs.length?'Choose the category.':'Add a category first on the Expense categories page.',1);
+  if(!$('#exdt').value)return say('Choose the date.',1);
+  if(a<=0)return say('Enter the amount.',1);
+  if(st.exEd){
+    if(!st.db)return say('Saving is not available here.',1);
+    e.target.disabled=true;
+    try{await st.db.doc('expenses/'+st.exEd.id).update({date:$('#exdt').value,cat,amount:a,note:$('#exnote').value.trim()});$('#exdlg').close();say('Expense updated.')}
+    catch(x){say('Could not save. Check your connection and try again.',1)}
+    e.target.disabled=false;return;
+  }
+  const ok=await save('expenses',{date:$('#exdt').value,cat,amount:a,note:$('#exnote').value.trim()},e.target);
+  if(!ok)return;
+  $('#examt').value='';$('#exnote').value='';$('#exdlg').close();
+};
+$('#saveEc').onclick=async()=>{
+  const n=$('#ecname').value.trim(),ed=st.ecEd,par=$('#ecpar').value,grp=$('#ecgrp').checked;
+  if(!n)return say('Enter the category name.',1);
+  if(st.ecs.some(x=>x.id!==ed&&(x.parent||'')===par&&x.name.toLowerCase()===n.toLowerCase()))return say('That category already exists under the same parent.',1);
+  if(grp&&ed&&st.exs.some(x=>x.cat===ed))return say('This category already has expenses, so it cannot be a placeholder.',1);
+  if(!st.db)return say('Saving is not available here.',1);
+  const data={name:n,parent:par,group:grp};
+  try{
+    if(ed)await st.db.doc('expcats/'+ed).update(data);else await st.db.collection('expcats').add({...data,at:Date.now()});
+    $('#ecdlg').close();say(ed?'Category updated.':'Category added.');
+  }catch(e){say('Could not save. Try again.',1)}
+};
+function allocOf(){const a=st.settings.find(x=>x.id==='costalloc');return a&&a.c!=null?{c:num(a.c),t:num(a.t),h:num(a.h)}:{c:100,t:0,h:0}}
+// Moving weighted-average cost, worked through every stock movement in date order.
+// Each sale, write-off and transfer is charged at the average cost in its cold room
+// on the day it happened, so later deliveries never change the cost of earlier sales.
+function costModel(){
+  const al=allocOf(),L={};
+  const lay=(cr,it)=>{const k=(cr||'')+'|'+it;return L[k]||(L[k]={qty:0,cost:0,last:0})};
+  const avgNow=l=>l.qty>1e-9?l.cost/l.qty:l.last;
+  const put=(cr,it,q,c)=>{const l=lay(cr,it);l.qty+=q;l.cost+=c;if(l.qty>1e-9)l.last=l.cost/l.qty};
+  const take=(cr,it,q)=>{const l=lay(cr,it),a=avgNow(l),v=q*a;l.last=a;l.qty-=q;l.cost-=v;if(l.qty<=1e-9)l.cost=Math.min(0,l.qty)*a;return v};
+  const gc=s=>{const l=lotOf(s.lot);return l&&num(l.count)?num(l.cost)/num(l.count):0};
+  let noCost=0;
+  // k: 0 = stock coming in, 1 = transfers, 2 = stock going out (same-day order)
+  const ev=[];
+  st.crs.forEach(c=>ev.push({d:'',k:0,at:0,f:()=>{put(c.id,'Carcass',num(c.obC),num(c.obCc));put(c.id,'Tripe',num(c.obT),num(c.obTc));put(c.id,'Head',num(c.obH),num(c.obHc))}}));
+  st.sl.filter(s=>!s.condemned).forEach(s=>{
+    const g=gc(s);if(!g)noCost++;
+    ev.push({d:s.date||'',k:0,at:num(s.at),f:()=>{put(s.cr,'Carcass',num(s.carcassKg),g*al.c/100);put(s.cr,'Tripe',num(s.tripeKg),g*al.t/100);put(s.cr,'Head',1,g*al.h/100)}});
+  });
+  const wo=[],saleCost={};
+  st.sadj.forEach(a=>{const q=num(a.qty);
+    if(q>0)ev.push({d:a.date||'',k:0,at:num(a.at),f:()=>put(a.cr,a.item,q,num(a.cost))});
+    else if(q<0)ev.push({d:a.date||'',k:2,at:num(a.at),f:()=>wo.push({a,v:take(a.cr,a.item,-q)})});
+  });
+  st.trs.forEach(r=>ev.push({d:r.date||'',k:1,at:num(r.at),f:()=>{const q=num(r.qty);put(r.to,r.item,q,take(r.from,r.item,q))}}));
+  st.sales.filter(x=>['Carcass','Tripe','Head'].includes(x.item)).forEach(x=>ev.push({d:x.date||'',k:2,at:num(x.at),f:()=>{saleCost[x.id]=take(x.cr,x.item,num(x.qty))}}));
+  ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.k-b.k||a.at-b.at).forEach(e=>e.f());
+  const avg=(cr,it)=>{const x=L[(cr||'')+'|'+it];return x?avgNow(x):0};
+  let stockVal=0;Object.keys(L).forEach(k=>{const x=L[k];if(x.qty>1e-9)stockVal+=x.cost});
+  return {L,avg,gc,al,noCost,lay,wo,saleCost,stockVal};
+}
+function pnlCalc(f,t){
+  const M=costModel(),inR=d=>d&&(!f||d>=f)&&(!t||d<=t);
+  const rev={},cogs={};let revT=0,cogsT=0,cash=0,adjC=0,adjD=0;
+  const sa=st.sales.filter(x=>inR(x.date));
+  sa.forEach(x=>{
+    rev[x.item]=(rev[x.item]||0)+num(x.total);revT+=num(x.total);cash+=num(x.paid);
+    if(['Carcass','Tripe','Head'].includes(x.item)){const c=M.saleCost[x.id]||0;cogs[x.item]=(cogs[x.item]||0)+c;cogsT+=c}
+  });
+  st.pays.filter(x=>inR(x.date)).forEach(x=>cash+=num(x.amount));
+  adjsOk().filter(a=>inR(a.date)).forEach(a=>{if(a.type==='debit')adjD+=num(a.amount);else adjC+=num(a.amount)});
+  revT+=adjD-adjC;
+  const cond=st.sl.filter(s=>s.condemned&&inR(s.date)),condCost=cond.reduce((a,s)=>a+M.gc(s),0);
+  const woL=M.wo.filter(w=>inR(w.a.date)),woT=woL.reduce((s,w)=>s+w.v,0);
+  const exp={};let expT=0;
+  st.exs.filter(x=>inR(x.date)).forEach(x=>{const k=ecPath(x.cat);exp[k]=(exp[k]||0)+num(x.amount);expT+=num(x.amount)});
+  // stock on hand value (all time)
+  const stockVal=M.stockVal;
+  const bought=st.lots.filter(l=>inR(l.date)).reduce((a,l)=>a+num(l.cost),0);
+  return {adjC,adjD,M,rev,revT,cogs,cogsT,gp:revT-cogsT,cond:cond.length,condCost,exp,expT,woT,woN:woL.length,net:revT-cogsT-condCost-woT-expT,cash,stockVal,bought};
+}
+function pnlTab(){
+  if($('#pnl').hidden)return;
+  const al=allocOf();
+  [['alc',al.c],['alt',al.t],['alh',al.h]].forEach(x=>{const e=$('#'+x[0]);if(document.activeElement!==e)e.value=x[1];e.disabled=!st.edit});
+  $('#alsave').hidden=!st.edit;
+  const f=$('#pnfrom').value,t=$('#pnto').value,P=pnlCalc(f,t);
+  $('#pnstats').innerHTML=[[fm(P.revT),'Sales'],[fm(P.gp),'Gross profit'],[fm(P.net),'Net profit'],[P.revT?Math.round(P.net/P.revT*1000)/10+'%':'–','Net margin']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  const tb=$('#pntab');tb.innerHTML='';
+  const row=(label,val,o)=>{o=o||{};const tr=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td');a.textContent=label;b.textContent=val===''?'':fm(val);b.style.textAlign='right';
+    a.style.paddingLeft=(o.ind||0)*18+8+'px';if(o.b){a.style.fontWeight=b.style.fontWeight='700';tr.style.borderTop='1px solid var(--ln)'}if(o.h){a.style.cssText+=';font-weight:700;color:var(--mu);font-size:.8rem;text-transform:uppercase;padding-top:14px'}
+    tr.append(a,b);tb.append(tr)};
+  row('Sales','',{h:1});
+  Object.keys(P.rev).sort().forEach(k=>row(il(k),P.rev[k],{ind:1}));
+  if(P.adjD)row('Debit adjustments',P.adjD,{ind:1});
+  if(P.adjC)row('Credit adjustments',-P.adjC,{ind:1});
+  row('Total sales',P.revT,{b:1});
+  row('Cost of sales (goat cost charged to products sold)','',{h:1});
+  ['Carcass','Tripe','Head'].forEach(k=>{if(P.cogs[k]!=null)row(il(k),-P.cogs[k],{ind:1})});
+  row('Total cost of sales',-P.cogsT,{b:1});
+  row('Gross profit',P.gp,{b:1});
+  row('Other costs','',{h:1});
+  row('Condemned goats written off ('+P.cond+')',-P.condCost,{ind:1});
+  if(P.woN)row('Cold room stock written off ('+P.woN+' adjustment'+(P.woN>1?'s':'')+')',-P.woT,{ind:1});
+  row('Expenses','',{h:1});
+  Object.keys(P.exp).sort().forEach(k=>row(k,-P.exp[k],{ind:1}));
+  row('Total expenses',-P.expT,{b:1});
+  row('Net profit',P.net,{b:1});
+  $('#pnnote').textContent='Cash received in this period: '+fm(P.cash)+'. Goats bought in this period (not charged until sold): '+fm(P.bought)+'. Value of stock on hand now: '+fm(P.stockVal)+'.';
+  const ck=[];
+  if(P.M.noCost)ck.push(P.M.noCost+' slaughtered goat(s) belong to deliveries with no cost recorded, so their cost is 0.');
+  st.crs.forEach(c=>{if((num(c.obC)||num(c.obT)||num(c.obH))&&!(num(c.obCc)||num(c.obTc)||num(c.obHc)))ck.push('Cold room '+c.name+' has opening stock but no opening cost.');if(c.obCc==null)ck.push('Cold room '+c.name+' has no opening cost entered yet (edit it).')});
+  if(st.sales.some(x=>['Carcass','Tripe','Head'].includes(x.item)&&!crOfId(x.cr)))ck.push('Some sales are not linked to a cold room, so no cost is charged for them.');
+  if(Math.abs(al.c+al.t+al.h-100)>0.01)ck.push('The cost split does not add up to 100%.');
+  const sk=st.sales.filter(x=>x.item==='Skin'||x.item==='Other').length;if(sk)ck.push(sk+' sale(s) of Skin or Other have no cost charged (no stock is tracked for them).');
+  const el=$('#pnchk');el.innerHTML='';
+  if(!ck.length)el.innerHTML='<div class="msg">No problems found.</div>';
+  ck.forEach(x=>{const d=document.createElement('div');d.className='msg warn';d.textContent=x;el.append(d)});
+}
+const crOfId=id=>st.crs.find(c=>c.id===id);
+$('#pnfrom').onchange=$('#pnto').onchange=pnlTab;
+$('#alsave').onclick=async()=>{
+  const c=num($('#alc').value),t=num($('#alt').value),h=num($('#alh').value),m=$('#alstat');
+  if(c<0||t<0||h<0||Math.abs(c+t+h-100)>0.01){m.className='msg warn';m.textContent='The three shares must be zero or more and add up to 100.';return}
+  if(!st.db){m.className='msg warn';m.textContent='Saving is not available here.';return}
+  try{await st.db.doc('settings/costalloc').set({c,t,h});m.className='msg';m.textContent='Saved.'}catch(e){m.className='msg warn';m.textContent='Could not save. Try again.'}
+};
+function supTab(){
+  const el=$('#suplist');el.innerHTML='';
+  if(!st.sups.length){el.innerHTML='<div class="msg">No suppliers yet.</div>';return}
+  const btn=(t,f)=>{const b=document.createElement('button');b.className='x';b.textContent=t;b.onclick=f;return b};
+  const sl=st.sups.slice().sort((a,b)=>a.name.localeCompare(b.name)),sp=pageOf('suplist',sl.length);
+  sl.slice((sp-1)*PS,sp*PS).forEach(s=>{
+    const r=document.createElement('div');
+    r.style.cssText='display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln)';
+    if(st.ren===s.id){
+      const i=document.createElement('input');i.value=s.name;i.style.margin='0';
+      r.append(i,btn('Save',()=>renameSup(s,i.value)),btn('Cancel',()=>{st.ren=null;supTab()}));
+    }else{
+      const n=document.createElement('span');n.style.flex='1';n.textContent=s.name;r.append(n);
+      if(st.edit)r.append(btn('Rename',()=>{st.ren=s.id;supTab()}),btn('Remove',e=>removeSup(e,s)));
+    }
+    el.append(r);
+  });
+  pager(el,'suplist',sl.length,live);
+}
+async function renameSup(s,val){
+  const nn=val.trim();
+  if(!nn||nn===s.name){st.ren=null;return supTab()}
+  if(st.sups.some(x=>x.id!==s.id&&x.name.toLowerCase()===nn.toLowerCase()))return say('That supplier is already in the list.',1);
+  try{
+    // Deliveries first, the supplier last: if the connection drops, the supplier keeps its old
+    // name and trying again renames only the deliveries that were missed.
+    for(const l of st.lots.filter(l=>l.supplier===s.name))await st.db.doc('lots/'+l.id).update({supplier:nn});
+    await st.db.doc('suppliers/'+s.id).update({name:nn});
+    say('Supplier renamed, including past deliveries.');
+  }catch(e){say('Could not finish renaming. Try again: deliveries already renamed are kept.',1)}
+  st.ren=null;supTab();
+}
+function removeSup(e,s){
+  const b=e.target;
+  if(!b.dataset.a){b.dataset.a=1;b.textContent='Tap again';setTimeout(()=>{delete b.dataset.a;b.textContent='Remove'},3000);return}
+  st.db.doc('suppliers/'+s.id).delete().catch(()=>say('Could not remove. Try again.',1));
+}
+$('#listR').onchange=async e=>{
+  const s=e.target;
+  if(!s.dataset||!s.dataset.lot)return;
+  const l=lotOf(s.dataset.lot);
+  if(!l||!st.db)return;
+  const arr=(l.weights||[]).map((w,i)=>cnd(l,i));
+  arr[Number(s.dataset.i)]=s.value;
+  try{await st.db.doc('lots/'+l.id).update({conds:arr});say('Condition updated.')}
+  catch(err){say('Could not update. Try again.',1)}
+};
+$('#openSup').onclick=()=>{$('#spstat').textContent='';$('#spdlg').showModal();$('#supadd').focus()};
+$('#closeSup').onclick=()=>$('#spdlg').close();
+$('#addSup').onclick=async()=>{
+  const n=$('#supadd').value.trim();
+  if(!n)return say('Enter the supplier name.',1);
+  if(st.sups.some(x=>x.name.toLowerCase()===n.toLowerCase()))return say('That supplier is already in the list.',1);
+  if(!st.db)return say('Saving is not available here.',1);
+  try{await st.db.collection('suppliers').add({name:n,at:Date.now()});$('#supadd').value='';$('#spdlg').close();say('Supplier added.')}
+  catch(e){say('Could not save. Try again.',1)}
+};
+function supplierList(){
+  const s=$('#sup'),keep=s.value;
+  const names=[...new Set(st.sups.map(x=>x.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  s.innerHTML='<option value="">Choose supplier</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('')+'<option value="__new">+ Add new supplier</option>';
+  if([...s.options].some(o=>o.value===keep))s.value=keep;
+  $('#supnl').hidden=s.value!=='__new';
+}
+$('#sup').onchange=()=>{$('#supnl').hidden=$('#sup').value!=='__new'};
+$('#addG').onclick=addG;
+$('#openR').onclick=()=>{$('#dstat').textContent='';$('#ddate').textContent='Delivery date: '+$('#date').value;$('#rdlg').showModal()};
+$('#closeR').onclick=()=>$('#rdlg').close();
+$('#openS').onclick=()=>{$('#sstat').textContent='';$('#sdate').textContent='Slaughter date: '+$('#date').value;$('#sdlg').showModal();$('#tagq').focus()};
+$('#closeS').onclick=()=>$('#sdlg').close();
+$('#gw').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addG()}};
+function fillLive(){
+  const l=lotOf($('#lotsel').value),i=$('#goatsel').value;
+  const key=l&&i!==''?l.id+':'+i:'';
+  if(key===st.lwk)return;
+  st.lwk=key;
+  const w=l&&i!==''?(l.weights||[])[i]:null;
+  $('#slk').value=w!=null?w:'';
+}
+function whyNot(h){
+  const s=st.sl.find(z=>z.lot===h.l.id&&z.idx===h.i),c=cnd(h.l,h.i);
+  return s?(s.condemned?'condemned':'already slaughtered'):c!=='fit'?cn(c).toLowerCase():'';
+}
+function pick(l,i){
+  $('#lotsel').value=l.id;goats();$('#goatsel').value=String(i);fillLive();
+  $('#tagres').textContent='Selected '+((l.tags||[])[i]||l.code+'-'+(i+1))+'. Enter the carcass weight.';
+  $('#ckg').focus();
+}
+function findTag(){
+  const q=$('#tagq').value.trim().toLowerCase(),res=$('#tagres');
+  res.textContent='';
+  if(!q)return;
+  const hits=[];
+  st.lots.forEach(l=>(l.tags||[]).forEach((t,i)=>{if(String(t).toLowerCase().includes(q))hits.push({l,i,t})}));
+  if(!hits.length){res.textContent='No goat found with that tag.';return}
+  const exact=hits.filter(h=>String(h.t).toLowerCase()===q);
+  const list=(exact.length?exact:hits).slice(0,6);
+  const ok=list.filter(h=>!whyNot(h));
+  if(list.length===1&&ok.length===1)return pick(ok[0].l,ok[0].i);
+  list.forEach(h=>{
+    const why=whyNot(h),b=document.createElement('button');
+    b.className='x';b.type='button';b.style.margin='0 6px 6px 0';
+    b.textContent=h.t+' · '+gtxt(h.l,h.i)+' · '+f1(h.l.weights[h.i])+' kg'+(why?' · '+why:'');
+    if(why)b.disabled=true;else b.onclick=()=>pick(h.l,h.i);
+    res.append(b);
+  });
+}
+$('#tagq').oninput=findTag;
+$('#lotsel').onchange=goats;
+$('#goatsel').onchange=fillLive;
+$('#saveR').onclick=async e=>{
+  const isNew=$('#sup').value==='__new',sup=(isNew?$('#supnew').value:$('#sup').value).trim(),cnt=st.gws.length;
+  if(!sup||cnt<1)return say('Enter the supplier and add at least one goat weight.',1);
+  const dup=st.gts.find(tagUsed);
+  if(dup)return say('Tag '+dup+' was just used in another delivery. Remove the goats and enter them again with a new tag.',1);
+  if(isNew&&st.db&&!st.sups.some(x=>x.name.toLowerCase()===sup.toLowerCase())){try{await st.db.collection('suppliers').add({name:sup,at:Date.now()})}catch(e){}}
+  const d=$('#date').value,k=st.lots.filter(l=>l.date===d).reduce((m,l)=>Math.max(m,parseInt(String(l.code||'').split('-').pop(),10)||0),0)+1;
+  const okS=await save('lots',{date:d,supplier:sup,count:cnt,weights:st.gws.slice(),tags:st.gts.slice(),genders:st.ggs.slice(),conds:st.gcs.slice(),liveKg:st.gws.reduce((a,b)=>a+b,0),cost:num($('#cost').value),code:'L'+d.slice(5).replace('-','')+'-'+k},e.target);
+  if(!okS)return;
+  ['supnew','cost','gw','gt'].forEach(i=>$('#'+i).value='');$('#sup').value='';$('#supnl').hidden=true;st.gws=[];st.gts=[];st.ggs=[];st.gcs=[];chips();$('#rdlg').close();
+};
+// Stops two devices recording the same goat at the same moment: each goat gets one claim document.
+const claimPath=(lot,i)=>'goatclaims/'+lot+'_'+i;
+const TAB=Math.random().toString(36).slice(2);
+async function claimGoat(lot,i){
+  if(!st.raw||perm('slau')!=='add')return 'ok';
+  try{
+    const ref=st.raw.doc(claimPath(lot,i));
+    const r=await ref.acquire({holder:(st.meId||'staff')+'-'+TAB,ttlMs:15000});
+    if(!r.acquired)return 'Someone else is recording this goat right now. Check the slaughter list in a moment.';
+    const g=await ref.get(),d=g.exists?g.data()||{}:{};
+    // A claim older than a minute with no slaughter record behind it is left over from a failed save.
+    if(d.claimed&&Date.now()-num(d.at)<60000)return 'This goat has just been recorded on another device.';
+    if(d.claimed&&st.sl.some(z=>z.lot===lot&&z.idx===i))return 'This goat has already been recorded as slaughtered.';
+    await ref.set({claimed:true,by:st.me,at:Date.now()});
+  }catch(e){}
+  return 'ok';
+}
+async function saveSl(e,more){
+  const lot=$('#lotsel').value,gi=$('#goatsel').value,c=num($('#ckg').value);
+  if(!lot||gi==='')return say('Choose a delivery and a goat first.',1);
+  const lw=num($('#slk').value),tw=num($('#tkg').value);
+  if(lw<=0)return say('Enter the live weight.',1);
+  if(!$('#cond').checked){
+    if(c<0)return say('Carcass weight cannot be less than zero.',1);
+    if($('#ckg').value===''||c===0)return say('Enter the carcass weight.',1);
+    if(c>lw*0.6)return say('Carcass weight cannot be more than 60% of the live weight ('+f1(lw*0.6)+' kg).',1);
+    if($('#tkg').value==='')return say('Enter the tripe (Matumbo) weight.',1);
+    if(!$('#crsel').value)return say('Choose the cold room.',1);
+    if(tw<0||tw>6)return say('Tripe (Matumbo) weight must be between 0 and 6 kg.',1);
+  }
+  const l=lotOf(lot),i=Number(gi);
+  if(cnd(l,i)!=='fit')return say('This goat is not cleared for slaughter.',1);
+  if(st.sl.some(z=>z.lot===lot&&z.idx===i))return say('This goat has already been recorded as slaughtered.',1);
+  const claim=await claimGoat(lot,i);
+  if(claim!=='ok')return say(claim,1);
+  const okS=await save('slaughters',{date:$('#date').value,lot,idx:i,tag:(l.tags||[])[i]||l.code+'-'+(i+1),liveKg:num($('#slk').value)||num((l.weights||[])[i]),carcassKg:c,tripeKg:num($('#tkg').value),condemned:$('#cond').checked,cr:$('#cond').checked?'':$('#crsel').value},e.target);
+  if(!okS){if(st.raw)st.raw.doc(claimPath(lot,i)).delete().catch(()=>{});return}
+  ['ckg','tkg','slk','tagq'].forEach(i=>$('#'+i).value='');st.lwk='';$('#tagres').textContent='';$('#cond').checked=false;
+  if(more){$('#tagq').focus();say('Saved. Enter the next goat.')}else $('#sdlg').close();
+}
+
+function openSlEdit(r){
+  st.slEd=r;
+  const l=lotOf(r.lot);
+  $('#seinfo').textContent='Goat '+r.tag+' · delivery '+(l?l.code:'?')+(l&&l.supplier?' · '+l.supplier:'');
+  $('#sestat').textContent='';
+  $('#sedate').value=r.date||today();$('#sek').value=r.liveKg||'';$('#sec').value=r.condemned?'':(r.carcassKg??'');$('#set').value=r.condemned?'':(r.tripeKg??'');
+  $('#secr').innerHTML='<option value="">Choose a cold room</option>'+st.crs.slice().sort((x,y)=>x.name.localeCompare(y.name)).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+  $('#secr').value=r.cr||'';$('#second').checked=!!r.condemned;
+  $('#sedlg').showModal();$('#sek').focus();
+}
+$('#closeSE').onclick=()=>$('#sedlg').close();
+$('#saveSE').onclick=async e=>{
+  const r=st.slEd;if(!r)return;
+  const m=(t,w)=>{const x=$('#sestat');x.textContent=t;x.className='msg'+(w?' warn':'')};
+  const d=$('#sedate').value,lw=num($('#sek').value),c=num($('#sec').value),tw=num($('#set').value),cond=$('#second').checked,cr=$('#secr').value;
+  if(!d)return m('Pick the slaughter date.',1);
+  if(d>today())return m('The date cannot be in the future.',1);
+  if(lw<=0)return m('Enter the live weight.',1);
+  if(!cond){
+    if($('#sec').value===''||c<=0)return m('Enter the carcass weight.',1);
+    if(c>lw*0.6)return m('Carcass weight cannot be more than 60% of the live weight ('+f1(lw*0.6)+' kg).',1);
+    if($('#set').value==='')return m('Enter the tripe (Matumbo) weight.',1);
+    if(tw<0||tw>6)return m('Tripe (Matumbo) weight must be between 0 and 6 kg.',1);
+    if(!cr)return m('Choose the cold room.',1);
+    const oc=r.condemned?0:num(r.carcassKg),ot=r.condemned?0:num(r.tripeKg),orr=r.condemned?'':r.cr;
+    for(const [it,nv,ov] of [['Carcass',c,oc],['Tripe',tw,ot]]){
+      const here=stockOf(it,cr);
+      if(here!==null&&here-(orr===cr?ov:0)+nv<-1e-9)return m('That would leave the cold room with less than zero '+il(it)+' in stock.',1);
+      if(orr&&orr!==cr){const old=stockOf(it,orr);if(old!==null&&old-ov<-1e-9)return m('The old cold room has already sold some of this stock, so it cannot be moved.',1)}
+    }
+  }else if(!r.condemned&&r.cr){
+    for(const [it,ov] of [['Carcass',num(r.carcassKg)],['Tripe',num(r.tripeKg)]]){const old=stockOf(it,r.cr);if(old!==null&&old-ov<-1e-9)return m('Some of this stock has already been sold, so it cannot be marked condemned.',1)}
+  }
+  if(!st.db)return m('Saving is not available here.',1);
+  e.target.disabled=true;
+  try{await st.db.doc('slaughters/'+r.id).update({date:d,liveKg:lw,carcassKg:cond?0:c,tripeKg:cond?0:tw,condemned:cond,cr:cond?'':cr});$('#sedlg').close();say('Slaughter entry updated.')}
+  catch(x){m('Could not save. Check your connection and try again.',1)}
+  e.target.disabled=false;
+};
+$('#saveS').onclick=e=>saveSl(e,false);
+$('#saveS2').onclick=e=>saveSl(e,true);
+const custName=id=>id?((st.cust.find(c=>c.id===id)||{}).name||'Unknown'):'Walk-in';
+function custList(){
+  const names=st.cust.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const opts=names.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+  const a=$('#lcust'),ka=a.value,p=$('#pcust'),kp=p.value;
+  a.innerHTML='<option value="__none">Choose a customer</option><option value="">Walk-in customer (pays now)</option>'+opts+'<option value="__new">+ Add new customer</option>';
+  p.innerHTML=names.length?opts:'<option value="">No customers yet</option>';
+  a.value=[...a.options].some(o=>o.value===ka)?ka:'__none';
+  if([...p.options].some(o=>o.value===kp))p.value=kp;
+  $('#lnewl').hidden=a.value!=='__new';
+}
+function balances(){
+  const m={};
+  st.cust.forEach(c=>m[c.id]={id:c.id,name:c.name,sold:num(c.ob),paid:0});
+  st.sales.forEach(s=>{if(s.cust&&m[s.cust]){m[s.cust].sold+=num(s.total);m[s.cust].paid+=num(s.paid)}});
+  st.pays.forEach(p=>{if(m[p.cust])m[p.cust].paid+=num(p.amount)});
+  adjsOk().forEach(a=>{if(m[a.cust])m[a.cust].sold+=a.type==='debit'?num(a.amount):-num(a.amount)});
+  return Object.values(m);
+}
+function salesTab(){
+  custList();repList();syncRep();lstockInfo();creditInfo();
+  const f=$('#lfrom').value,t=$('#lto').value,inR=d=>(!f||d>=f)&&(!t||d<=t);
+  const cq=$('#lcq').value.trim().toLowerCase();
+  const ls=st.sales.filter(s=>inR(s.date)&&(!cq||custName(s.cust).toLowerCase().includes(cq))).sort(byNew),ps=st.pays.filter(p=>inR(p.date)&&(!cq||custName(p.cust).toLowerCase().includes(cq))).sort(byNew);
+  const sold=ls.reduce((a,s)=>a+num(s.total),0);
+  const got=ls.reduce((a,s)=>a+num(s.paid),0)+ps.reduce((a,p)=>a+num(p.amount),0);
+  const bal=balances(),owed=bal.reduce((a,b)=>a+Math.max(0,b.sold-b.paid),0);
+  $('#lstats').innerHTML=[[fm(sold),'Sales'],[fm(got),'Money received'],[fm(owed),'Owed by customers'],[fm(ls.filter(s=>s.item==='Carcass').reduce((a,s)=>a+num(s.qty),0))+' kg','Carcass sold'],[fm(ls.filter(s=>s.item==='Tripe').reduce((a,s)=>a+num(s.qty),0))+' kg','Tripe (Matumbo) sold']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  const ab=adjBySale(),btn=(t,f)=>{const b=document.createElement('button');b.className='x';b.textContent=t;b.onclick=f;return b};
+  fill($('#listL'),['Date','Customer','Sales rep','Item','Qty','Price','Total','Paid','Adjusted'],ls.map(s=>[esc(s.date),esc(custName(s.cust)),esc(repName(s.rep)),esc(il(s.item)),fm(s.qty)+' '+esc(s.unit),fm(s.price),fm(s.total),fm(s.paid),ab[s.id]?fs(ab[s.id]):'–']),ls.map(s=>'sales/'+s.id),null,i=>{const w=document.createElement('span');w.style.cssText='display:inline-flex;gap:6px';w.append(btn('Adjust',()=>openAdj(ls[i])));if(st.edit)w.append(btn('Edit',()=>openSaleEdit(ls[i])));return w});
+  const as=st.adjs.filter(a=>inR(a.date)&&(!cq||custName(a.cust).toLowerCase().includes(cq))).sort(byNew);
+  fill($('#listAdj'),['Date','Customer','Sales rep','Sale','Type','Amount','Reason'],as.map(a=>{const sl=st.sales.find(x=>x.id===a.sale);return [esc(a.date),esc(custName(a.cust)),esc(repName(a.rep)),sl?esc(sl.date+' '+il(sl.item)):'<span class="warn">Sale removed (not counted)</span>',a.type==='debit'?'Debit':'Credit',fm(a.amount),esc(a.reason||'')]}),as.map(a=>'adjustments/'+a.id),null,st.edit?i=>{if(!st.sales.some(x=>x.id===as[i].sale))return null;const b=document.createElement('button');b.className='x';b.textContent='Edit';b.onclick=()=>openAdjEdit(as[i]);return b}:null);
+}
+function lunits(){
+  const it=$('#litem').value,u=it==='Head'?'pcs':(it==='Carcass'||it==='Tripe')?'kg':null,s=$('#lunit');
+  if(u){s.value=u;s.disabled=true}else{s.disabled=false;s.value='pcs'}
+}
+const trQty=(cr,item)=>st.trs.filter(a=>a.item===item).reduce((s,a)=>s+(a.to===cr?num(a.qty):0)-(a.from===cr?num(a.qty):0),0);
+const saQty=(cr,item)=>st.sadj.filter(a=>a.cr===cr&&a.item===item).reduce((s,a)=>s+num(a.qty),0)+trQty(cr,item);
+function crFloat(){
+  const b=$('#crfbody'),d=$('#crfloat');if(!b)return;
+  if(!st.crs.length){d.hidden=true;return}
+  d.hidden=false;
+  const cell=v=>'<td'+(v<-1e-9?' class="neg"':'')+'>'+fm(v)+'</td>';
+  const rows=st.crs.slice().sort((x,y)=>x.name.localeCompare(y.name));
+  const tot=[0,0,0];
+  b.innerHTML='<table><tr><th>Room</th><th>Carcass kg</th><th>Tripe (Matumbo) kg</th><th>Heads</th></tr>'+rows.map(c=>{const v=['Carcass','Tripe','Head'].map(it=>stockOf(it,c.id)||0);v.forEach((x,i)=>tot[i]+=x);return '<tr><td>'+esc(c.name)+'</td>'+v.map(cell).join('')+'</tr>'}).join('')+(rows.length>1?'<tr><td><b>Total</b></td>'+tot.map(cell).join('')+'</tr>':'')+'</table>';
+}
+function stockOf(item,cr){
+  const ok=st.sl.filter(s=>!s.condemned&&s.cr===cr),sold=st.sales.filter(s=>s.item===item&&s.cr===cr).reduce((a,s)=>a+num(s.qty),0);
+  const o=crOf(cr)||{};
+  if(item==='Carcass')return ok.reduce((a,s)=>a+num(s.carcassKg),0)+num(o.obC)+saQty(cr,item)-sold;
+  if(item==='Tripe')return ok.reduce((a,s)=>a+num(s.tripeKg),0)+num(o.obT)+saQty(cr,item)-sold;
+  if(item==='Head')return ok.length+num(o.obH)+saQty(cr,item)-sold;
+  return null;
+}
+const stockAvail=(it,cr)=>{const s=stockOf(it,cr);if(s===null)return null;const e=st.editSale;return s+(e&&e.item===it&&e.cr===cr?num(e.qty):0)};
+function custBalEx(id){const e=st.editSale;let b=custBal(id);if(e&&e.cust===id)b-=num(e.total)+(adjBySale()[e.id]||0)-num(e.paid);return b}
+function lstockInfo(){
+  const it=$('#litem').value,rp=st.reps.find(x=>x.id===$('#lrep').value),e=$('#lstock');
+  if(!rp){e.className='msg';e.textContent='Choose a sales rep to see the stock in their cold room.';return}
+  const rm=crOf(rp.cr);
+  if(!rm){e.className='msg warn';e.textContent='This sales rep has no cold room. Set one on the Sales reps page.';return}
+  const s=stockAvail(it,rp.cr);
+  if(s===null){e.textContent='Cold room: '+rm.name;e.className='msg';return}
+  const u=it==='Head'?'pcs':'kg',q=num($('#lqty').value),r=s-q;
+  e.className='msg'+(r<-1e-9?' warn':'');
+  e.textContent='Cold room '+rm.name+'. In stock: '+fm(s)+' '+u+(q?(r<-1e-9?'. Not enough stock: short by '+fm(-r)+' '+u+'.':'. After this sale: '+fm(r)+' '+u+' remaining.'):'');
+}
+$('#litem').onchange=()=>{lunits();lstockInfo();autoPrice()};
+function ltot(){const q=num($('#lqty').value),p=num($('#lprice').value);$('#ltot').textContent=q&&p?'Total: '+fm(q*p):'';lstockInfo();creditInfo()}
+$('#lqty').oninput=$('#lprice').oninput=ltot;
+$('#lcust').onchange=()=>{$('#lnewl').hidden=$('#lcust').value!=='__new';syncRep();lstockInfo();autoPrice()};
+$('#lfrom').onchange=$('#lto').onchange=$('#lcq').oninput=salesTab;
+$('#openL').onclick=()=>{st.editSale=null;$('#lttl').textContent='Record sale';$('#saveL').textContent='Save sale';$('#ldl').hidden=true;$('#ldate').hidden=false;$('#lnewl').hidden=true;$('#lstat').textContent='';$('#ldate').textContent='Sale date: '+$('#date').value;$('#lcust').value='__none';$('#lnewl').hidden=true;$('#ldlg').showModal();lunits();syncRep();lstockInfo();autoPrice();$('#lqty').focus()};
+$('#closeL').onclick=()=>$('#ldlg').close();
+function openSaleEdit(s){
+  st.editSale=s;
+  $('#lttl').textContent='Edit sale';$('#saveL').textContent='Save changes';$('#lstat').textContent='';
+  $('#ldate').hidden=true;$('#ldl').hidden=false;$('#ldin').value=s.date;$('#lnewl').hidden=true;
+  $('#lcust').value=s.cust||'';
+  $('#lrep').disabled=false;$('#lrep').value=s.rep||'';
+  $('#litem').value=s.item;lunits();$('#lunit').value=s.unit;
+  syncRep();if(!$('#lrep').disabled)$('#lrep').value=s.rep||'';
+  $('#lqty').value=s.qty;$('#lpaid').value=s.paid||s.paid===0?s.paid:'';
+  $('#ldlg').showModal();lstockInfo();autoPrice();
+}
+document.body.appendChild($('#pdlg'));
+$('#openP').onclick=()=>{$('#pcust').disabled=false;$('#pstat').textContent='';$('#pdate').textContent='Payment date: '+$('#date').value;$('#pdlg').showModal();payInfo();$('#pamt').focus()};
+$('#closeP').onclick=()=>$('#pdlg').close();
+$('#saveL').onclick=async e=>{
+  let cid=$('#lcust').value;
+  if(cid==='__none')return say('Choose the customer.',1);
+  const isNew=cid==='__new',q=num($('#lqty').value),pl=salePrice(cid,$('#litem').value),p=num(pl);
+  if(isNew&&!$('#lnew').value.trim())return say('Enter the new customer name.',1);
+  const rp0=st.reps.find(x=>x.id===$('#lrep').value);
+  if(!rp0)return say('Choose the sales rep.',1);
+  if(!crOf(rp0.cr))return say('This sales rep has no cold room. Set one on the Sales reps page first.',1);
+  if(q<=0)return say('Enter the quantity.',1);
+  if(pl===null)return say('No price is set for '+$('#litem').value.toLowerCase()+' for this customer. Ask an editor to add it in the Prices tab.',1);
+  const sk=stockAvail($('#litem').value,rp0.cr);
+  if(sk!==null&&q>sk+1e-9)return say('Not enough stock. Only '+fm(sk)+' '+($('#litem').value==='Head'?'pcs':'kg')+' of '+$('#litem').value.toLowerCase()+' left in '+crOf(rp0.cr).name+'.',1);
+  const total=Math.round(q*p*100)/100;
+  const paid=$('#lpaid').value===''?(cid===''?total:0):num($('#lpaid').value);
+  if(paid<0)return say('Amount paid cannot be less than zero.',1);
+  if(cid===''&&paid<total-1e-9)return say('Walk-in customers pay in full at the sale. To sell on credit, choose or add a named customer.',1);
+  const sd=st.editSale?$('#ldin').value:$('#date').value;
+  if(sd&&sd>today())return say('The sale date cannot be in the future.',1);
+  if(paid>total)return say('Amount paid cannot be more than the sale total ('+fm(total)+'). Record extra money as a payment.',1);
+  const cc=cid&&cid!=='__new'?st.cust.find(x=>x.id===cid):null;
+  if(cc&&cc.climit!=null){
+    const nb=custBalEx(cid)+(total-paid);
+    if(nb>cc.climit+1e-9)return say('This sale would take '+cc.name+'’s balance to '+fm(nb)+', above the credit limit of '+fm(cc.climit)+'. Reduce the sale or record a payment first.',1);
+  }
+  if(!st.db)return say('Saving is not available here.',1);
+  if(isNew){
+    const nm=$('#lnew').value.trim(),ex=st.cust.find(c=>c.name.toLowerCase()===nm.toLowerCase());
+    if(ex)cid=ex.id;
+    else{try{cid=(await st.db.collection('customers').add({name:nm,at:Date.now()})).id}catch(err){return say('Could not save the customer. Try again.',1)}}
+  }
+  const rid=rp0.id,es=st.editSale;
+  if(es){
+    if(isNew)return say('Choose an existing customer.',1);
+    const d=$('#ldin').value;
+    if(!d)return say('Choose the sale date.',1);
+    const net=adjBySale()[es.id]||0;
+    if(total+net<-1e-9)return say('The sale total cannot be lower than the credits already given on it ('+fm(-net)+').',1);
+    e.target.disabled=true;
+    try{
+      await st.db.doc('sales/'+es.id).update({date:d,cust:cid,rep:rid,cr:rp0.cr,item:$('#litem').value,qty:q,unit:$('#lunit').value,price:p,total,paid});
+      for(const a of st.adjs.filter(x=>x.sale===es.id&&(x.cust!==cid||(x.rep||'')!==rid)))await st.db.doc('adjustments/'+a.id).update({cust:cid,rep:rid});
+      $('#ldlg').close();say('Sale updated.');
+    }catch(err){say('Could not update the sale. Try again.',1)}
+    e.target.disabled=false;return;
+  }
+  const ok=await save('sales',{date:$('#date').value,cust:cid,rep:rid,cr:rp0.cr,item:$('#litem').value,qty:q,unit:$('#lunit').value,price:p,total,paid},e.target);
+  if(!ok)return;
+  ['lqty','lprice','lpaid','lnew'].forEach(i=>$('#'+i).value='');
+  $('#ltot').textContent='';$('#ldlg').close();
+};
+$('#pdlg').addEventListener('close',()=>{st.editPay=null;$('#pttl').textContent='Record payment';$('#saveP').textContent='Save payment';$('#pdl').hidden=true;$('#pdate').hidden=false});
+function openPayEdit(x){
+  st.editPay=x;$('#pttl').textContent='Edit payment';$('#saveP').textContent='Save changes';$('#pstat').textContent='';
+  $('#pdate').hidden=true;$('#pdl').hidden=false;$('#pdin').value=x.date;
+  $('#pcust').disabled=false;$('#pcust').value=x.cust;$('#pamt').value=x.amount;$('#pmeth').value=x.method||'Cash';$('#pnote').value=x.note||'';
+  $('#pdlg').showModal();payInfo();$('#pamt').focus();
+}
+$('#saveP').onclick=async e=>{
+  const cid=$('#pcust').value,a=num($('#pamt').value),ep=st.editPay;
+  if(!cid)return say('Choose a customer. Add customers when you record a sale.',1);
+  if(a<=0)return say('Enter the amount received.',1);
+  if(ep){
+    const d=$('#pdin').value;if(!d)return say('Choose the payment date.',1);
+    if(d>today())return say('The payment date cannot be in the future.',1);
+    e.target.disabled=true;
+    try{await st.db.doc('payments/'+ep.id).update({date:d,cust:cid,amount:a,method:$('#pmeth').value,note:$('#pnote').value.trim()});$('#pdlg').close();say('Payment updated.')}
+    catch(err){say('Could not update the payment. Try again.',1)}
+    e.target.disabled=false;return;
+  }
+  const ok=await save('payments',{date:$('#date').value,cust:cid,amount:a,method:$('#pmeth').value,note:$('#pnote').value.trim()},e.target);
+  if(!ok)return;
+  ['pamt','pnote'].forEach(i=>$('#'+i).value='');
+  $('#pdlg').close();
+};
+const PI=['Carcass','Head','Skin','Tripe','Other'];
+function priceFor(cid,item){
+  if(cid==='__none')return null;
+  const c=cid&&cid!=='__new'?st.cust.find(x=>x.id===cid):null;
+  const w=(st.settings.find(x=>x.id==='walkin')||{}).pl;
+  const pl=st.pls.find(x=>x.id===((c&&c.pl)||w));
+  return pl&&pl[item]!=null&&pl[item]!==''?num(pl[item]):null;
+}
+function salePrice(cid,item){const es=st.editSale;return es&&es.cust===cid&&es.item===item?num(es.price):priceFor(cid,item)}
+function autoPrice(){
+  const p=salePrice($('#lcust').value,$('#litem').value);
+  $('#lprice').value=p!=null?p:'';
+  $('#lpn').textContent=$('#lcust').value==='__none'?'':p!=null?'Price taken from the price list.':'No price is set for this item. Ask an editor to add it in the Prices tab.';
+  ltot();
+}
+$('#closeC').onclick=()=>$('#cdlg').close();
+$('#savePr').onclick=async e=>{
+  const id=st.plEdit,p=st.pls.find(x=>x.id===id);
+  if(!p)return say('Choose a price list.',1);
+  const data={};
+  for(const i of PI){
+    const v=$('#pr-'+i).value;
+    if(v!==''){const n=num(v);if(n<0)return say(i+' price cannot be less than zero.',1);data[i]=n}
+  }
+  if(!st.db)return say('Saving is not available here.',1);
+  e.target.disabled=true;
+  try{await st.db.doc('pricelists/'+id).set({...data,name:p.name,at:p.at||Date.now()});say('Prices saved.');$('#cdlg').close()}
+  catch(err){say('Could not save prices. Try again.',1)}
+  e.target.disabled=false;
+};
+const repName=id=>id?((st.reps.find(r=>r.id===id)||{}).name||'Unknown'):'–';
+function repList(){
+  const a=$('#lrep'),k=a.dataset.pick||a.value;
+  a.dataset.pick='';
+  a.innerHTML='<option value="">Choose a sales rep</option>'+st.reps.slice().sort((x,y)=>x.name.localeCompare(y.name)).map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('');
+  if([...a.options].some(o=>o.value===k))a.value=k;
+}
+$('#lrep').onchange=lstockInfo;
+function plTab(){
+  $('#plmanage').hidden=!st.edit;
+  const byName=(a,b)=>a.name.localeCompare(b.name),pls=st.pls.slice().sort(byName);
+  const btn=(t,f)=>{const b=document.createElement('button');b.className='x';b.textContent=t;b.onclick=f;return b};
+  const row=()=>{const r=document.createElement('div');r.style.cssText='display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln)';return r};
+  const el=$('#pllist');el.innerHTML='';
+  if(!pls.length)el.innerHTML='<div class="msg">No price lists yet.</div>';
+  pls.forEach(p=>{
+    const r=row();
+    if(st.plRen===p.id){
+      const i=document.createElement('input');i.value=p.name;i.style.margin='0';
+      r.append(i,btn('Save',()=>renamePl(p,i.value)),btn('Cancel',()=>{st.plRen=null;plTab()}));
+    }else{
+      const n=document.createElement('span');n.style.flex='1';n.textContent=p.name;r.append(n);
+      if(st.edit)r.append(btn('Edit prices',()=>openPl(p)),btn('Rename',()=>{st.plRen=p.id;plTab()}));
+      else r.append(btn('View prices',()=>openPl(p)));
+    }
+    el.append(r);
+  });
+  const opts='<option value="">No price list</option>'+pls.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
+  const w=$('#plwalk');w.innerHTML=opts;w.value=(st.settings.find(x=>x.id==='walkin')||{}).pl||'';w.disabled=!st.edit;
+}
+async function renamePl(p,val){
+  const nn=val.trim();
+  if(!nn||nn===p.name){st.plRen=null;return plTab()}
+  if(st.pls.some(x=>x.id!==p.id&&x.name.toLowerCase()===nn.toLowerCase()))return say('A price list with that name already exists.',1);
+  try{await st.db.doc('pricelists/'+p.id).update({name:nn});say('Price list renamed.')}
+  catch(e){say('Could not rename. Try again.',1)}
+  st.plRen=null;plTab();
+}
+function openPl(p){
+  st.plEdit=p.id;
+  $('#cname').textContent=(st.edit?'Edit prices: ':'Prices: ')+p.name;
+  $('#cstat').textContent='';
+  PI.forEach(i=>{const e=$('#pr-'+i);e.value=p[i]!=null?p[i]:'';e.disabled=!st.edit});
+  $('#savePr').hidden=!st.edit;
+  $('#cdlg').showModal();
+}
+$('#addPl').onclick=()=>{$('#npstat').textContent='';$('#npdlg').showModal();$('#plnew').focus()};
+$('#closeNp').onclick=()=>$('#npdlg').close();
+$('#saveNp').onclick=async()=>{
+  const n=$('#plnew').value.trim();
+  if(!n)return say('Enter a name for the price list.',1);
+  if(st.pls.some(x=>x.name.toLowerCase()===n.toLowerCase()))return say('A price list with that name already exists.',1);
+  if(!st.db)return say('Saving is not available here.',1);
+  const data={name:n,at:Date.now()};
+  for(const i of PI){const v=$('#np-'+i).value;if(v!==''){const x=num(v);if(x<0)return say(i+' price cannot be less than zero.',1);data[i]=x}}
+  try{await st.db.collection('pricelists').add(data);['plnew',...PI.map(i=>'np-'+i)].forEach(id=>$('#'+id).value='');$('#npdlg').close();say('Price list added.')}
+  catch(e){say('Could not save. Try again.',1)}
+};
+$('#plwalk').onchange=()=>{if(st.db)st.db.doc('settings/walkin').set({pl:$('#plwalk').value}).catch(()=>say('Could not save. Try again.',1))};
+const mkb=(t,f)=>{const b=document.createElement('button');b.className='x';b.textContent=t;b.onclick=f;return b};
+const adjSigned=a=>a.type==='debit'?num(a.amount):-num(a.amount);
+// Adjustments whose sale still exists. Ones left behind by a removed sale no longer count in balances or profit.
+function adjsOk(){const ids=new Set(st.sales.map(s=>s.id));return st.adjs.filter(a=>ids.has(a.sale))}
+function adjBySale(){const m={};st.adjs.forEach(a=>m[a.sale]=(m[a.sale]||0)+adjSigned(a));return m}
+const fs=v=>(v>0?'+':v<0?'−':'')+fm(Math.abs(v));
+function openAdjEdit(a){const sale=st.sales.find(x=>x.id===a.sale);if(!sale)return say('The sale for this adjustment no longer exists.',1);openAdj(sale,a)}
+function netEx(){const sale=st.sales.find(x=>x.id===st.adjSale);if(!sale)return 0;return (adjBySale()[sale.id]||0)-(st.adjEd?adjSigned(st.adjEd):0)}
+function openAdj(sale,ed){
+  st.adjSale=sale.id;st.adjEd=ed||null;
+  $('#adjdlg').querySelector('h2').textContent=ed?'Edit adjustment':'Adjust sale';$('#saveAdj').textContent=ed?'Save changes':'Save adjustment';
+  const net=netEx();
+  $('#adjinfo').textContent='Sale of '+sale.date+' · '+custName(sale.cust)+' · '+il(sale.item)+' '+fm(sale.qty)+' '+sale.unit+' · total '+fm(sale.total)+(net?' · adjusted '+fs(net):'')+' · current value '+fm(num(sale.total)+net);
+  $('#adjstat').textContent='';$('#adjtype').value=ed?ed.type:'credit';$('#adjamt').value=ed?ed.amount:'';$('#adjwhy').value=ed?(ed.reason||''):'';$('#adjdate').value=ed?ed.date:$('#date').value;$('#adjafter').textContent='';
+  $('#adjdlg').showModal();$('#adjamt').focus();
+}
+function adjAfter(){
+  const sale=st.sales.find(x=>x.id===st.adjSale);if(!sale)return;
+  const net=netEx(),a=num($('#adjamt').value),v=num(sale.total)+net+($('#adjtype').value==='debit'?a:-a);
+  $('#adjafter').textContent=a>0?'Sale value after this adjustment: '+fm(v)+'.':'';
+}
+$('#adjtype').onchange=$('#adjamt').oninput=adjAfter;
+$('#closeAdj').onclick=()=>$('#adjdlg').close();
+$('#saveAdj').onclick=async e=>{
+  const sale=st.sales.find(x=>x.id===st.adjSale);if(!sale)return;
+  const type=$('#adjtype').value,a=num($('#adjamt').value),why=$('#adjwhy').value.trim(),net=netEx(),dt=$('#adjdate').value;
+  if(!dt)return say('Pick the date.',1);
+  if(a<=0)return say('Enter the amount.',1);
+  if(!why)return say('Enter the reason for the adjustment.',1);
+  if(type==='credit'&&a>num(sale.total)+net+1e-9)return say('A credit cannot be more than the current value of the sale ('+fm(num(sale.total)+net)+').',1);
+  if(st.adjEd){
+    if(!st.db)return say('Saving is not available here.',1);
+    e.target.disabled=true;
+    try{await st.db.doc('adjustments/'+st.adjEd.id).update({date:dt,type,amount:a,reason:why});$('#adjdlg').close();say('Adjustment updated.')}
+    catch(x){say('Could not save. Check your connection and try again.',1)}
+    e.target.disabled=false;return;
+  }
+  const ok=await save('adjustments',{sale:sale.id,cust:sale.cust,rep:sale.rep||'',date:dt,type,amount:a,reason:why},e.target);
+  if(ok)$('#adjdlg').close();
+};
+function unpaidBySale(){
+  const un={},pool={},adj=adjBySale();
+  st.pays.forEach(p=>{pool[p.cust]=(pool[p.cust]||0)+num(p.amount)});
+  // A customer's opening balance is their oldest debt, so payments clear it before any sale.
+  st.cust.forEach(c=>{if(pool[c.id]>0)pool[c.id]=Math.max(0,pool[c.id]-num(c.ob))});
+  st.sales.slice().sort((a,b)=>byNew(b,a)).forEach(s=>{
+    let due=Math.max(0,num(s.total)+(adj[s.id]||0)-num(s.paid));
+    if(s.cust&&pool[s.cust]>0){const a=Math.min(due,pool[s.cust]);pool[s.cust]-=a;due-=a}
+    un[s.id]=due;
+  });
+  return un;
+}
+function repTab(){
+  const f=$('#rpfrom').value,t=$('#rpto').value,inR=d=>(!f||d>=f)&&(!t||d<=t);
+  const sel=$('#rpsel'),keep=sel.value;
+  sel.innerHTML='<option value="">All sales reps</option>'+st.reps.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('');
+  if([...sel.options].some(o=>o.value===keep))sel.value=keep;
+  const pick=sel.value;
+  const un=unpaidBySale(),m={};
+  st.reps.forEach(r=>m[r.id]={r,list:[],sold:0,bal:0,dr:0,cr:0,adjN:0});
+  const ab=adjBySale();
+  st.sales.filter(s=>s.rep&&m[s.rep]&&inR(s.date)).forEach(s=>{const x=m[s.rep];x.list.push(s);x.sold+=num(s.total);x.bal+=un[s.id]||0;x.adjN+=ab[s.id]||0});
+  adjsOk().filter(a=>a.rep&&m[a.rep]&&inR(a.date)).forEach(a=>{if(a.type==='debit')m[a.rep].dr+=num(a.amount);else m[a.rep].cr+=num(a.amount)});
+  const el=$('#replist');el.innerHTML='';
+  const rows=Object.values(m).filter(x=>!pick||x.r.id===pick).sort((a,b)=>b.sold-a.sold||a.r.name.localeCompare(b.r.name));
+  if(!rows.length){el.innerHTML='<div class="msg">No sales reps yet.</div>';return}
+  const tb=document.createElement('table');
+  tb.innerHTML='<tr><th>Sales rep</th><th>Sales</th><th>Total sales</th><th>Debits</th><th>Credits</th><th>Received</th><th>Balance</th><th></th></tr>';
+  const rp=pageOf('replist',rows.length);
+  rows.slice((rp-1)*PS,rp*PS).forEach(x=>{
+    const id=x.r.id,open=st.repOpen.has(id)||pick===id,tr=document.createElement('tr');
+    {
+      tr.innerHTML='<td>'+(open?'▾ ':'▸ ')+esc(x.r.name)+'<br><small>Cold room: '+esc((crOf(x.r.cr)||{}).name||'not set')+'</small></td><td>'+x.list.length+'</td><td>'+fm(x.sold)+'</td><td>'+fm(x.dr)+'</td><td>'+fm(x.cr)+'</td><td>'+fm(x.sold+x.adjN-x.bal)+'</td><td>'+fm(x.bal)+'</td>';
+      tr.style.cursor='pointer';
+      tr.onclick=e=>{if(e.target.tagName==='BUTTON')return;st.repOpen.has(id)?st.repOpen.delete(id):st.repOpen.add(id);repTab()};
+      const a=document.createElement('td');
+      if(st.edit){
+        a.append(mkb('Edit',()=>openEr(x.r)));
+        if(!st.sales.some(s=>s.rep===id))a.append(mkb('Remove',e=>removeRep(e,x.r)));
+      }
+      tr.append(a);
+    }
+    tb.append(tr);
+    if(open){
+      const d=document.createElement('tr'),c=document.createElement('td'),box=document.createElement('div');
+      c.colSpan=8;box.className='wrap';box.id='repbox-'+id;
+      const ls=x.list.slice().sort(byNew);
+      fill(box,['Date','Customer','Item','Qty','Price','Total','Paid','Balance'],ls.map(s=>[esc(s.date),esc(custName(s.cust)),esc(il(s.item)),fm(s.qty)+' '+esc(s.unit),fm(s.price),fm(s.total),fm(s.paid),fm(un[s.id]||0)]),ls.map(s=>'sales/'+s.id));
+      c.append(box);
+      const ra=adjsOk().filter(a=>a.rep===id&&inR(a.date)).sort(byNew);
+      if(ra.length){const h=document.createElement('h3');h.textContent='Credits and debits affecting this sales rep';h.style.cssText='font-size:.95rem;margin:12px 0 4px';const b2=document.createElement('div');b2.className='wrap';b2.id='repadj-'+id;c.append(h,b2);
+        fill(b2,['Date','Customer','Sale','Type','Amount','Reason'],ra.map(a=>{const sl=st.sales.find(z=>z.id===a.sale);return [esc(a.date),esc(custName(a.cust)),sl?esc(sl.date+' '+il(sl.item)):'–',a.type==='debit'?'Debit':'Credit',fm(a.amount),esc(a.reason||'')]}));}
+      d.append(c);tb.append(d);
+    }
+  });
+  el.append(tb);
+  pager(el,'replist',rows.length,live);
+}
+async function renameRep(r,val,cr){
+  const nn=val.trim();
+  if(!nn)return say('Enter the sales rep name.',1);
+  if(!cr)return say('Choose the cold room for this sales rep.',1);
+  if(nn===r.name&&cr===(r.cr||'')){$('#erdlg').close();return}
+  if(st.reps.some(x=>x.id!==r.id&&x.name.toLowerCase()===nn.toLowerCase()))return say('A sales rep with that name already exists.',1);
+  try{await st.db.doc('reps/'+r.id).update({name:nn,cr});$('#erdlg').close();say('Sales rep saved.')}
+  catch(e){say('Could not save. Try again.',1)}
+}
+function openEr(r){
+  st.repEd=r.id;$('#erstat').textContent='';$('#eradd').value=r.name;$('#ercr').value=r.cr||'';
+  $('#erdlg').showModal();$('#eradd').focus();
+}
+$('#closeEr').onclick=()=>$('#erdlg').close();
+$('#saveEr').onclick=async()=>{
+  const r=st.reps.find(x=>x.id===st.repEd);if(!r)return $('#erdlg').close();
+  await renameRep(r,$('#eradd').value,$('#ercr').value);
+};
+function removeRep(e,r){
+  const b=e.target;
+  if(!b.dataset.a){b.dataset.a=1;b.textContent='Tap again';setTimeout(()=>{delete b.dataset.a;b.textContent='Remove'},3000);return}
+  st.db.doc('reps/'+r.id).delete().catch(()=>say('Could not remove. Try again.',1));
+}
+$('#addRep').onclick=async()=>{
+  const n=$('#repadd').value.trim();
+  if(!n)return say('Enter the sales rep name.',1);
+  if(st.reps.some(x=>x.name.toLowerCase()===n.toLowerCase()))return say('That sales rep is already in the list.',1);
+  if(!$('#repcr').value)return say('Choose the cold room for this sales rep.',1);
+  if(!st.db)return say('Saving is not available here.',1);
+  try{await st.db.collection('reps').add({name:n,cr:$('#repcr').value,at:Date.now()});$('#repadd').value='';$('#rpdlg').close();say('Sales rep added.')}
+  catch(e){say('Could not save. Try again.',1)}
+};
+$('#openRep').onclick=()=>{$('#repstat').textContent='';$('#rpdlg').showModal();$('#repadd').focus()};
+$('#closeRep').onclick=()=>$('#rpdlg').close();
+$('#rpfrom').onchange=$('#rpto').onchange=$('#rpsel').onchange=repTab;
+function custTab(){
+  const el=$('#culist');el.innerHTML='';
+  const bal={};
+  balances().forEach(b=>bal[b.id]=b);
+  const fillSel=(id,first,items)=>{const s=$('#'+id),k=s.value;s.innerHTML='<option value="">'+first+'</option>'+items.map(i=>'<option value="'+i.id+'">'+esc(i.name)+'</option>').join('');if(items.some(i=>i.id===k))s.value=k};
+  fillSel('cfrep','All sales reps',st.reps.slice().sort((a,b)=>a.name.localeCompare(b.name)));
+  fillSel('cfpl','All price lists',st.pls.slice().sort((a,b)=>a.name.localeCompare(b.name)));
+  const q=$('#cfq').value.trim().toLowerCase(),frep=$('#cfrep').value,fpl=$('#cfpl').value,fb=$('#cfbal').value;
+  const keep=c=>{
+    const b=bal[c.id]||{sold:0,paid:0},owe=b.sold-b.paid;
+    return (!q||c.name.toLowerCase().includes(q)||String(c.phone||'').toLowerCase().includes(q))&&(!frep||c.rep===frep)&&(!fpl||(c.pl||'')===fpl)&&(!fb||(fb==='owing'&&owe>0)||(fb==='over'&&c.climit!=null&&owe>c.climit));
+  };
+  const wb=st.sales.filter(s=>!s.cust).reduce((a,s)=>a+Math.max(0,num(s.total)-num(s.paid)),0),wpl=(st.settings.find(x=>x.id==='walkin')||{}).pl||'';
+  const walkShow=false;
+  const tb=document.createElement('table');
+  tb.innerHTML='<tr><th>Customer</th><th>Phone</th><th>Sales rep</th><th>Price list</th><th>Balance</th><th>Credit limit</th><th></th></tr>';
+  const wid=(st.settings.find(x=>x.id==='walkin')||{}).pl,wp=st.pls.find(x=>x.id===wid);
+  const wtr=document.createElement('tr'),wa=document.createElement('td');
+  wtr.innerHTML='<td>Walk-in customer (default)</td><td>–</td><td>–</td><td>'+esc(wp?wp.name:'No price list')+'</td><td>'+fm(st.sales.filter(s=>!s.cust).reduce((a,s)=>a+Math.max(0,num(s.total)-num(s.paid)),0))+'</td><td>No limit</td>';
+  if(st.edit)wa.append(mkb('Edit',()=>openCu(null,true)));
+  wtr.append(wa);if(walkShow)tb.append(wtr);
+  const clist=st.cust.filter(keep).sort((a,b)=>a.name.localeCompare(b.name)),cp=pageOf('culist',clist.length);
+  clist.slice((cp-1)*PS,cp*PS).forEach(c=>{
+    const b=bal[c.id]||{sold:0,paid:0},p=st.pls.find(x=>x.id===c.pl),tr=document.createElement('tr');
+    tr.innerHTML='<td>'+esc(c.name)+'</td><td>'+esc(c.phone||'–')+'</td><td>'+esc(repName(c.rep))+'</td><td>'+esc(p?p.name:'Walk-in price list')+'</td><td>'+fm(b.sold-b.paid)+'</td><td>'+(c.climit!=null?fm(c.climit):'No limit')+'</td>';
+    const a=document.createElement('td');
+    a.append(mkb('View',()=>openProf(c.id)));
+    a.append(mkb('Pay',()=>{$('#pstat').textContent='';$('#pdate').textContent='Payment date: '+$('#date').value;$('#pcust').value=c.id;$('#pcust').disabled=true;$('#pdlg').showModal();payInfo();$('#pamt').focus()}));
+    if(st.edit)a.append(mkb('Edit',()=>openCu(c)));
+    tr.append(a);tb.append(tr);
+  });
+  if(tb.rows.length<2)el.innerHTML='<div class="msg">'+(st.cust.length?'No customers match these filters.':'No customers yet. Use the Add customer button to add one.')+'</div>';
+  else{el.append(tb);pager(el,'culist',clist.length,live)}
+}
+function openProf(id){
+  st.prof=id;
+  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','exps','expcat','pnl','usr','rol','chk','reg'].forEach(x=>$('#'+x).hidden=true);
+  $('#custprof').hidden=false;
+  $('#crSec').textContent='Customers';
+  const c=st.cust.find(x=>x.id===id);
+  $('#crSub').textContent=c?c.name:'';$('#crSub').hidden=false;$('#crSep2').hidden=false;
+  window.scrollTo(0,0);profTab();
+}
+$('#pfBack').onclick=()=>document.querySelector('nav button[data-t="custsec"]').click();
+function openPay(id){$('#pstat').textContent='';$('#pdate').textContent='Payment date: '+$('#date').value;$('#pcust').value=id;$('#pcust').disabled=true;$('#pdlg').showModal();payInfo();$('#pamt').focus()}
+$('#pfPay').onclick=()=>{if(st.prof)openPay(st.prof)};
+function profTab(){
+  if($('#custprof').hidden)return;
+  const c=st.cust.find(x=>x.id===st.prof);
+  if(!c){$('#pfname').textContent='Customer not found';return}
+  const ss=st.sales.filter(x=>x.cust===c.id).sort(byNew),pp=st.pays.filter(x=>x.cust===c.id).sort(byNew);
+  const ob=num(c.ob),sold=ss.reduce((a,x)=>a+num(x.total),0),paid=ss.reduce((a,x)=>a+num(x.paid),0)+pp.reduce((a,x)=>a+num(x.amount),0),adjN=adjsOk().filter(a=>a.cust===c.id).reduce((a,x)=>a+adjSigned(x),0),bal=ob+sold+adjN-paid;
+  const pl=st.pls.find(x=>x.id===c.pl);
+  $('#pfname').textContent=c.name;
+  $('#pfinfo').textContent=[c.phone?'Phone: '+c.phone:'','Sales rep: '+repName(c.rep),'Price list: '+(pl?pl.name:'default'),'Credit limit: '+(c.climit!=null?fm(c.climit):'none')].filter(Boolean).join(' · ');
+  $('#pfstats').innerHTML=[[fm(ob),'Opening balance'],[fm(sold),'Total sold'],[adjN?fs(adjN):'0','Adjustments'],[fm(paid),'Total paid'],[fm(bal),'Balance owed']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  let run=ob;
+  const all=evOf(c).map(e=>{run+=e.dr-e.cr;return [esc(e.d),esc(e.desc),e.dr?fm(e.dr):'',e.cr?fm(e.cr):'',fm(run)]}).reverse();
+  all.push(['','Opening balance','','',fm(ob)]);
+  fill($('#pfsales'),['Date','Description','Charges','Payments','Balance'],all);
+}
+function evOf(c){
+  const ev=[];
+  st.sales.filter(x=>x.cust===c.id).forEach(x=>{
+    ev.push({d:x.date,at:num(x.at),k:0,desc:'Sale: '+il(x.item)+' '+fm(x.qty)+' '+x.unit+' @ '+fm(x.price),dr:num(x.total),cr:0});
+    if(num(x.paid)>0)ev.push({d:x.date,at:num(x.at),k:1,desc:'Paid at sale',dr:0,cr:num(x.paid)});
+  });
+  st.pays.filter(x=>x.cust===c.id).forEach(x=>ev.push({d:x.date,at:num(x.at),k:1,desc:'Payment'+(x.method?' ('+x.method+')':'')+(x.note?' – '+x.note:''),dr:0,cr:num(x.amount)}));
+  adjsOk().filter(a=>a.cust===c.id).forEach(a=>{const sl=st.sales.find(x=>x.id===a.sale);ev.push({d:a.date,at:num(a.at),k:a.type==='debit'?0:1,desc:(a.type==='debit'?'Debit note':'Credit note')+(sl?' (sale '+sl.date+' '+il(sl.item)+')':'')+(a.reason?' – '+a.reason:''),dr:a.type==='debit'?num(a.amount):0,cr:a.type==='debit'?0:num(a.amount)})});
+  ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.at-b.at||a.k-b.k);
+  return ev;
+}
+function stmtData(){
+  const c=st.cust.find(x=>x.id===st.prof);if(!c)return null;
+  const f=$('#pffrom').value,t=$('#pfto').value;
+  const ev=evOf(c);
+  let open=num(c.ob);ev.filter(e=>f&&e.d<f).forEach(e=>open+=e.dr-e.cr);
+  let run=open;
+  const rows=ev.filter(e=>(!f||e.d>=f)&&(!t||e.d<=t)).map(e=>{run+=e.dr-e.cr;return {...e,bal:run}});
+  return {c,f,t,open,rows,close:run,dr:rows.reduce((a,e)=>a+e.dr,0),cr:rows.reduce((a,e)=>a+e.cr,0)};
+}
+$('#pfStmt').onclick=()=>{
+  const d=stmtData();if(!d)return;
+  $('#sgdlg').close();
+  $('#stmsg').textContent='';
+  $('#stbody').innerHTML='<h2 style="margin:12px 0 2px">Customer statement</h2>'
+   +'<div><b>'+esc(d.c.name)+'</b>'+(d.c.phone?' · '+esc(d.c.phone):'')+'</div>'
+   +'<div class="msg">Period: '+(d.f||'start')+' to '+(d.t||today())+' · Generated '+today()+'</div>'
+   +'<table><thead><tr><th>Date</th><th>Description</th><th>Charges</th><th>Payments</th><th>Balance</th></tr></thead><tbody>'
+   +'<tr><td></td><td><i>Opening balance</i></td><td></td><td></td><td>'+fm(d.open)+'</td></tr>'
+   +d.rows.map(e=>'<tr><td>'+esc(e.d)+'</td><td>'+esc(e.desc)+'</td><td>'+(e.dr?fm(e.dr):'')+'</td><td>'+(e.cr?fm(e.cr):'')+'</td><td>'+fm(e.bal)+'</td></tr>').join('')
+   +'<tr><td></td><td><b>Closing balance</b></td><td><b>'+fm(d.dr)+'</b></td><td><b>'+fm(d.cr)+'</b></td><td><b>'+fm(d.close)+'</b></td></tr></tbody></table>'
+   +(d.rows.length?'':'<div class="msg">No transactions in this period.</div>');
+  $('#stdlg').showModal();
+};
+document.body.appendChild($('#stdlg'));document.body.appendChild($('#sgdlg'));
+$('#pfOpenSg').onclick=()=>$('#sgdlg').showModal();
+$('#closeSg').onclick=()=>$('#sgdlg').close();
+$('#stClose').onclick=()=>$('#stdlg').close();
+function mkPdf(pages){
+  const esc1=t=>String(t).replace(/[–—]/g,'-').replace(/[^\x20-\x7e]/g,'?').replace(/([\\()])/g,'\\$1');
+  const objs=[];const add=x=>{objs.push(x);return objs.length};
+  add('<< /Type /Catalog /Pages 2 0 R >>');add('');
+  const f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>');
+  const f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>');
+  const kids=[];
+  pages.forEach(pg=>{
+    const c=pg.map(l=>'BT /'+(l.b?'F2':'F1')+' '+(l.z||9)+' Tf '+l.x+' '+l.y+' Td ('+esc1(l.t)+') Tj ET').join('\n');
+    const ci=add('<< /Length '+c.length+' >>\nstream\n'+c+'\nendstream');
+    kids.push(add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+f1+' 0 R /F2 '+f2+' 0 R >> >> /Contents '+ci+' 0 R >>'));
+  });
+  objs[1]='<< /Type /Pages /Kids ['+kids.map(k=>k+' 0 R').join(' ')+'] /Count '+kids.length+' >>';
+  let out='%PDF-1.4\n';const off=[];
+  objs.forEach((o,i)=>{off.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+  const xr=out.length;
+  out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+  const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;
+  return u;
+}
+function stmtPdf(d){
+  const CW=5.4,X=40,pad=(t,n)=>String(t).slice(0,n).padEnd(n),rp=(t,n)=>String(t).padStart(n);
+  const row=(a,b,c,e,f)=>pad(a,10)+'  '+pad(b,40)+'  '+rp(c,12)+'  '+rp(e,12)+'  '+rp(f,12);
+  const lines=[];
+  lines.push({t:'CUSTOMER STATEMENT',b:1,z:14,gap:10});
+  lines.push({t:d.c.name+(d.c.phone?'  '+d.c.phone:''),b:1,z:11});
+  lines.push({t:'Period: '+(d.f||'start')+' to '+(d.t||today())+'   Generated: '+today(),gap:8});
+  lines.push({t:row('Date','Description','Charges','Payments','Balance'),b:1});
+  lines.push({t:row('','Opening balance','','',fm(d.open))});
+  d.rows.forEach(e=>{
+    const w=[];let t=e.desc;while(t.length>40){let k=t.lastIndexOf(' ',40);if(k<10)k=40;w.push(t.slice(0,k));t=t.slice(k).trim()}w.push(t);
+    w.forEach((x,i)=>lines.push({t:i?row('',x,'','',''):row(e.d,x,e.dr?fm(e.dr):'',e.cr?fm(e.cr):'',fm(e.bal))}));
+  });
+  lines.push({t:row('','Closing balance',fm(d.dr),fm(d.cr),fm(d.close)),b:1,gap:6});
+  if(!d.rows.length)lines.push({t:'No transactions in this period.'});
+  const pages=[];let pg=[],y=800;
+  lines.forEach(l=>{
+    const z=l.z||9,h=z+5+(l.gap||0);
+    if(y-h<50){pages.push(pg);pg=[];y=800}
+    y-=h;pg.push({x:X,y,t:l.t,b:l.b,z});
+  });
+  pages.push(pg);
+  return mkPdf(pages);
+}
+$('#stPrint').onclick=async()=>{
+  const d=stmtData(),m=(t,w)=>{const e=$('#stmsg');e.textContent=t;e.className='msg noprint'+(w?' warn':'')};
+  if(!d)return;
+  let dl=null;try{dl=await claude.use('downloads')}catch(e){}
+  if(!dl)return m('Downloads are not available here. Open the shared link.',1);
+  try{await dl.save({filename:'statement-'+d.c.name.replace(/[^\w]+/g,'-')+'-'+today()+'.pdf',data:stmtPdf(d)});m('PDF ready.')}
+  catch(e){if(!e||e.code!=='declined')m('Could not save the file. Try again.',1)}
+};
+$('#stXlsx').onclick=async()=>{
+  const d=stmtData(),m=(t,w)=>{const e=$('#stmsg');e.textContent=t;e.className='msg noprint'+(w?' warn':'')};
+  if(!d)return;
+  if(typeof XLSX==='undefined')return m('The Excel tool did not load. Refresh the page and try again.',1);
+  let dl=null;try{dl=await claude.use('downloads')}catch(e){}
+  if(!dl)return m('Downloads are not available here. Open the shared link.',1);
+  const rows=[{Date:'',Description:'Opening balance',Charges:'',Payments:'',Balance:Math.round(d.open*100)/100}].concat(d.rows.map(e=>({Date:e.d,Description:e.desc,Charges:e.dr||'',Payments:e.cr||'',Balance:Math.round(e.bal*100)/100})),[{Date:'',Description:'Closing balance',Charges:d.dr,Payments:d.cr,Balance:Math.round(d.close*100)/100}]);
+  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:12},{wch:48},{wch:12},{wch:12},{wch:12}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Statement');
+  try{await dl.save({filename:'statement-'+d.c.name.replace(/[^\w]+/g,'-')+'-'+today()+'.xlsx',data:XLSX.write(wb,{bookType:'xlsx',type:'array'})});m('Excel file ready.')}
+  catch(e){if(!e||e.code!=='declined')m('Could not save the file. Try again.',1)}
+};
+function openCu(c,walk){
+  st.cuEdit=walk?'__walk':(c?c.id:null);
+  $('#cuttl').textContent=c?'Edit customer':'Add customer';
+  $('#custat').textContent='';
+  $('#cuname').value=c?c.name:'';
+  $('#cuphone').value=c&&c.phone?c.phone:'';
+  $('#cucl').value=c&&c.climit!=null?c.climit:'';$('#cucl').disabled=!st.edit;
+  $('#cuob').value=c&&c.ob!=null?c.ob:'';
+  const s=$('#cupl');
+  s.innerHTML='<option value="">Use walk-in price list</option>'+st.pls.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
+  s.value=c&&c.pl?c.pl:'';s.disabled=!st.edit;
+  const rs=$('#curep');
+  rs.innerHTML='<option value="">Choose a sales rep</option>'+st.reps.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('');
+  rs.value=c&&c.rep?c.rep:'';
+  ['cuname','cuphone','cucl','curep'].forEach(i=>{$('#'+i).disabled=!!walk||(i==='cucl'&&!st.edit)});
+  $('#cuob').disabled=!!c&&!st.edit;
+  if(walk){
+    $('#cuname').value='Walk-in customer';$('#cuphone').value='';$('#cucl').value='';$('#curep').value='';
+    $('#cupl').value=(st.settings.find(x=>x.id==='walkin')||{}).pl||'';
+    $('#cuttl').textContent='Walk-in customer';
+  }
+  $('#cudlg').showModal();$('#cuname').focus();
+}
+$('#cfq').oninput=$('#cfrep').onchange=$('#cfpl').onchange=$('#cfbal').onchange=custTab;
+$('#openCu').onclick=()=>openCu(null);
+$('#closeCu').onclick=()=>$('#cudlg').close();
+$('#saveCu').onclick=async e=>{
+  const nm=$('#cuname').value.trim(),editing=st.cuEdit;
+  if(editing==='__walk'){
+    if(!st.db)return say('Saving is not available here.',1);
+    e.target.disabled=true;
+    try{await st.db.doc('settings/walkin').set({pl:$('#cupl').value});$('#cudlg').close();say('Walk-in price list updated.')}
+    catch(err){say('Could not save. Try again.',1)}
+    e.target.disabled=false;
+    return;
+  }
+  if(!nm)return say('Enter the customer name.',1);
+  if(st.cust.some(x=>x.id!==editing&&x.name.toLowerCase()===nm.toLowerCase()))return say('A customer with that name already exists.',1);
+  if(!st.db)return say('Saving is not available here.',1);
+  const rep=$('#curep').value;
+  if(!rep)return say('Choose a sales rep for this customer. Add sales reps in the Sales reps tab first.',1);
+  const data={name:nm,phone:$('#cuphone').value.trim(),rep};
+  if(!$('#cuob').disabled){
+    const ob=$('#cuob').value;
+    if(ob==='')return say('Enter the opening balance (0 if the customer owes nothing).',1);
+    if(num(ob)<0)return say('Opening balance cannot be less than zero.',1);
+    data.ob=num(ob);
+  }
+  if(st.edit){
+    data.pl=$('#cupl').value;
+    const cl=$('#cucl').value;
+    if(cl!==''&&num(cl)<0)return say('Credit limit cannot be less than zero.',1);
+    data.climit=cl===''?null:num(cl);
+  }
+  e.target.disabled=true;
+  try{
+    if(editing)await st.db.doc('customers/'+editing).update(data);
+    else await st.db.collection('customers').add({...data,at:Date.now()});
+    $('#cudlg').close();
+    say(editing?'Customer updated.':'Customer added.');
+  }catch(err){say('Could not save. Try again.',1)}
+  e.target.disabled=false;
+};
+function syncRep(){
+  const id=$('#lcust').value,c=id&&id!=='__new'?st.cust.find(x=>x.id===id):null,r=$('#lrep');
+  if(c&&c.rep&&st.reps.some(x=>x.id===c.rep)){r.value=c.rep;r.disabled=true}
+  else{if(r.disabled)r.value='';r.disabled=false}
+}
+function custBal(id){const b=balances().find(x=>x.id===id);return b?b.sold-b.paid:0}
+function creditInfo(){
+  const id=$('#lcust').value,e=$('#lcredit'),c=id&&id!=='__new'?st.cust.find(x=>x.id===id):null;
+  if(!c){e.textContent='';e.className='msg';return}
+  const bal=custBalEx(id),lim=c.climit,total=num($('#lqty').value)*num($('#lprice').value);
+  const paid=$('#lpaid').value===''?0:num($('#lpaid').value),after=bal+Math.max(0,total-paid);
+  let t='Balance owed: '+fm(bal)+'.';
+  if(lim!=null){t+=' Credit limit: '+fm(lim)+'. Available: '+fm(Math.max(0,lim-bal))+'.';if(total>0)t+=' After this sale: '+fm(after)+'.'}
+  e.className='msg'+(lim!=null&&after>lim+1e-9?' warn':'');
+  e.textContent=t;
+}
+$('#lpaid').oninput=creditInfo;
+function payTab(){
+  payInfo();
+  const f=$('#pfrom').value,t=$('#pto').value,inR=d=>(!f||d>=f)&&(!t||d<=t);
+  const ps=st.pays.filter(p=>inR(p.date)).sort(byNew);
+  const owed=balances().reduce((a,b)=>a+Math.max(0,b.sold-b.paid),0);
+  $('#pstats').innerHTML=[[fm(ps.reduce((a,p)=>a+num(p.amount),0)),'Payments received'],[ps.length,'Payments'],[fm(owed),'Owed by customers']].concat(['Cash','Mobile money','Bank','Other'].map(m=>[fm(ps.filter(p=>(p.method||'Other')===m).reduce((a,p)=>a+num(p.amount),0)),'Paid by '+m.toLowerCase()])).map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  fill($('#listP'),['Date','Customer','Amount','Method','Note'],ps.map(p=>[esc(p.date),esc(custName(p.cust)),fm(p.amount),esc(p.method),esc(p.note||'–')]),ps.map(p=>'payments/'+p.id),null,i=>st.edit?mkb('Edit',()=>openPayEdit(ps[i])):document.createTextNode(''));
+}
+function payInfo(){
+  const id=$('#pcust').value,e=$('#pinfo');
+  if(!id){e.textContent='';e.className='msg';return}
+  const ep=st.editPay,bal=custBal(id)+(ep&&ep.cust===id?num(ep.amount):0),a=num($('#pamt').value),after=bal-a;
+  let t='Outstanding balance: '+fm(bal)+'.';
+  if(a>0)t+=after<-1e-9?' After this payment: '+fm(-after)+' overpaid (credit).':' Expected balance after payment: '+fm(after)+'.';
+  e.className='msg'+(a>0&&after<-1e-9?' warn':'');
+  e.textContent=t;
+}
+$('#pcust').onchange=$('#pamt').oninput=payInfo;
+$('#pfrom').onchange=$('#pto').onchange=payTab;
+['openCk','openUs','openRl','openR','openS','openL','openP','openCu','openRep','addPl','openSup','openCr','openEx','openEc'].forEach(id=>$('#'+id).classList.add('fab'));
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.filters'))st.pg={}},true));
+setTimeout(()=>{if(!st.got)say('Cannot reach saved data yet. Entries may be out of date.',1)},10000);
+(async()=>{
+  try{
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!db){say('Sign in through the shared link to save and see records.',1);return}
+    st.raw=db;st.db=guardDb(db);st.user=user;
+    if(user){try{st.admin=!!(await user.canEdit())}catch(e){}try{const m=await user.me();st.me=m.name||'Staff';st.meId=m.id||null}catch(e){}}
+    applyRole();
+    const sub=(col,key)=>db.collection(col).onSnapshot(s=>{st[key]=s.docs.map(d=>({id:d.id,...d.data()}));st.got=1;if(key==='settings'){st.settingsGot=1;applyRole();migrateDefaultRole()}say('Connected. Records are shared with all staff.');live()},e=>say('Could not load records ('+(e.code||'error')+').',1));
+    sub('lots','lots');sub('slaughters','sl');sub('suppliers','sups');sub('customers','cust');sub('sales','sales');sub('payments','pays');sub('pricelists','pls');sub('settings','settings');sub('reps','reps');sub('coldrooms','crs');sub('expcats','ecs');sub('adjustments','adjs');sub('stockadj','sadj');sub('checkitems','chi');sub('checkdone','chd');
+    db.collection('staff').onSnapshot(s=>{st.staff=s.docs.map(d=>({id:d.id,...d.data()}));st.staffGot=1;applyRole();live();migrateDefaultRole()},()=>{st.staffGot=1;applyRole()});
+    db.collection('roles').onSnapshot(s=>{st.roles=s.docs.map(d=>({id:d.id,...d.data()}));applyRole();live()},()=>{});
+    db.collection('staffseen').onSnapshot(s=>{st.seen=s.docs.map(d=>({id:d.id,...d.data()}));const m=st.seen.find(x=>x.id===st.meId);if(st.meId&&!st.seenW&&(!m||Date.now()-num(m.at)>864e5)){st.seenW=1;db.doc('staffseen/'+st.meId).set({at:Date.now()}).catch(()=>{})}st.seenGot=1;usrTab();migrateDefaultRole()},()=>{});sub('transfers','trs');sub('expenses','exs');
+  }catch(e){say('Saving is not available here.',1)}
+})();
+live();
+</script>
+</body>
+</html>
+
+</body></html>
