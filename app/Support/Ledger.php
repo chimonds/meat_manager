@@ -5,9 +5,9 @@ namespace App\Support;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Stock in each cold room, what each customer owes, and the price a customer
- * pays: the same sums the Butchery log page works out in the browser
- * (stockOf, balances, priceFor), done on the server for the Android app.
+ * Stock in each cold room (per animal type), what each customer owes, and the
+ * price a customer pays: the same sums the Butchery log page works out in the
+ * browser (stockOf, balances, priceFor), done on the server for the Android app.
  */
 class Ledger
 {
@@ -17,26 +17,24 @@ class Ledger
     /** Items whose stock is tracked in cold rooms. */
     public const STOCKED = ['Carcass', 'Tripe', 'Head'];
 
-    /** Price list fields → price_lists columns. */
-    private const PRICE_COLUMNS = ['Carcass' => 'carcass', 'Head' => 'head', 'Skin' => 'skin', 'Tripe' => 'tripe', 'Other' => 'other'];
-
     /**
-     * Stock of one item in one cold room, or null for items that are not tracked (Skin, Other).
+     * Stock of one item of one animal type in one cold room, or null for items that are not tracked (Skin, Other).
      */
-    public function stock(string $item, string $coldRoomId): ?float
+    public function stock(string $animal, string $item, string $coldRoomId): ?float
     {
         if (! in_array($item, self::STOCKED, true)) {
             return null;
         }
 
-        return $this->stockByRoom([$coldRoomId])[$coldRoomId][$item];
+        return $this->stockByRoom([$coldRoomId])[$coldRoomId][$animal][$item] ?? 0.0;
     }
 
     /**
-     * Stock of each tracked item per cold room.
+     * Stock of each tracked item per cold room and animal type. Opening stock entered on a
+     * cold room dates from before animal types, so it counts as goat.
      *
      * @param  list<string>|null  $coldRoomIds  null for every cold room
-     * @return array<string, array{Carcass: float, Tripe: float, Head: float}>
+     * @return array<string, array<string, array{Carcass: float, Tripe: float, Head: float}>>
      */
     public function stockByRoom(?array $coldRoomIds = null): array
     {
@@ -45,46 +43,44 @@ class Ledger
             ->get()->keyBy('id');
         $ids = $coldRoomIds ?? $rooms->keys()->all();
 
-        $slaughtered = DB::table('slaughters')->where('condemned', false)->whereIn('cold_room_id', $ids)
-            ->groupBy('cold_room_id')
-            ->selectRaw('cold_room_id, SUM(carcass_kg) AS carcass, SUM(tripe_kg) AS tripe, COUNT(*) AS heads')
-            ->get()->keyBy('cold_room_id');
-        $adjusted = $this->sumBy('stock_adjustments', 'cold_room_id', $ids);
-        $transferredIn = $this->sumBy('stock_transfers', 'to_cold_room_id', $ids);
-        $transferredOut = $this->sumBy('stock_transfers', 'from_cold_room_id', $ids);
-        $sold = $this->sumBy('sales', 'cold_room_id', $ids);
-
         $out = [];
+        $add = function (string $room, string $animal, string $item, float $qty) use (&$out) {
+            $out[$room][$animal] ??= ['Carcass' => 0.0, 'Tripe' => 0.0, 'Head' => 0.0];
+            $out[$room][$animal][$item] += $qty;
+        };
         foreach ($ids as $id) {
             $room = $rooms[$id] ?? null;
-            $s = $slaughtered[$id] ?? null;
-            $moves = fn (string $item): float => ($adjusted[$id][$item] ?? 0) + ($transferredIn[$id][$item] ?? 0)
-                - ($transferredOut[$id][$item] ?? 0) - ($sold[$id][$item] ?? 0);
-            $out[$id] = [
-                'Carcass' => round((float) ($s->carcass ?? 0) + (float) ($room->opening_carcass_kg ?? 0) + $moves('Carcass'), 3),
-                'Tripe' => round((float) ($s->tripe ?? 0) + (float) ($room->opening_tripe_kg ?? 0) + $moves('Tripe'), 3),
-                'Head' => round((float) ($s->heads ?? 0) + (float) ($room->opening_heads ?? 0) + $moves('Head'), 3),
-            ];
+            $out[$id] = [];
+            if ($room) {
+                $add($id, Collections::DEFAULT_ANIMAL, 'Carcass', (float) $room->opening_carcass_kg);
+                $add($id, Collections::DEFAULT_ANIMAL, 'Tripe', (float) $room->opening_tripe_kg);
+                $add($id, Collections::DEFAULT_ANIMAL, 'Head', (float) $room->opening_heads);
+            }
         }
 
-        return $out;
-    }
-
-    /**
-     * Sum of qty per (room column, item).
-     *
-     * @param  list<string>  $ids
-     * @return array<string, array<string, float>>
-     */
-    private function sumBy(string $table, string $roomColumn, array $ids): array
-    {
-        $out = [];
-        $rows = DB::table($table)->whereIn($roomColumn, $ids)
-            ->groupBy($roomColumn, 'item')
-            ->selectRaw("{$roomColumn} AS room, item, SUM(qty) AS qty")
+        $slaughtered = DB::table('slaughters')->where('condemned', false)->whereIn('cold_room_id', $ids)
+            ->groupBy('cold_room_id', 'animal')
+            ->selectRaw('cold_room_id, animal, SUM(carcass_kg) AS carcass, SUM(tripe_kg) AS tripe, COUNT(*) AS heads')
             ->get();
-        foreach ($rows as $r) {
-            $out[$r->room][$r->item] = (float) $r->qty;
+        foreach ($slaughtered as $s) {
+            $add($s->cold_room_id, $s->animal, 'Carcass', (float) $s->carcass);
+            $add($s->cold_room_id, $s->animal, 'Tripe', (float) $s->tripe);
+            $add($s->cold_room_id, $s->animal, 'Head', (float) $s->heads);
+        }
+        foreach ([['stock_adjustments', 'cold_room_id', 1], ['stock_transfers', 'to_cold_room_id', 1], ['stock_transfers', 'from_cold_room_id', -1], ['sales', 'cold_room_id', -1]] as [$table, $roomColumn, $sign]) {
+            $rows = DB::table($table)->whereIn($roomColumn, $ids)->whereIn('item', self::STOCKED)
+                ->groupBy($roomColumn, 'animal', 'item')
+                ->selectRaw("{$roomColumn} AS room, animal, item, SUM(qty) AS qty")
+                ->get();
+            foreach ($rows as $r) {
+                $add($r->room, $r->animal, $r->item, $sign * (float) $r->qty);
+            }
+        }
+
+        foreach ($out as &$animals) {
+            foreach ($animals as &$items) {
+                $items = array_map(fn ($v) => round($v, 3), $items);
+            }
         }
 
         return $out;
@@ -144,18 +140,34 @@ class Ledger
     }
 
     /**
-     * Price of each item for a customer's price list (or the walk-in list when $priceListId is empty).
+     * Price of each item for each animal type, from a customer's price list
+     * (or the walk-in list when $priceListId is empty). Null where no price is set.
      *
-     * @return array<string, float|null>
+     * @return array<string, array<string, float|null>>
      */
     public function prices(?string $priceListId): array
     {
-        $list = DB::table('price_lists')->where('id', $priceListId ?: $this->walkInPriceListId())->first();
+        $json = DB::table('price_lists')->where('id', $priceListId ?: $this->walkInPriceListId())->value('prices');
+        $set = json_decode($json ?? 'null', true);
         $out = [];
-        foreach (self::PRICE_COLUMNS as $item => $column) {
-            $out[$item] = $list && $list->{$column} !== null ? (float) $list->{$column} : null;
+        foreach ($this->animalIds() as $animal) {
+            foreach (self::ITEMS as $item) {
+                $v = is_array($set) ? ($set[$animal][$item] ?? null) : null;
+                $out[$animal][$item] = is_numeric($v) ? (float) $v : null;
+            }
         }
 
         return $out;
+    }
+
+    public function price(?string $priceListId, string $animal, string $item): ?float
+    {
+        return $this->prices($priceListId)[$animal][$item] ?? null;
+    }
+
+    /** @return list<string> */
+    public function animalIds(): array
+    {
+        return DB::table('animal_types')->orderBy('at')->pluck('id')->all();
     }
 }

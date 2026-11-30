@@ -8,7 +8,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
-/** Sales, with the checks the page makes: price list, stock in the rep's cold room, credit limit, walk-ins pay in full. */
+/**
+ * Sales, with the checks the page makes: price list (per animal type), stock of that
+ * animal type in the rep's cold room, credit limit, walk-ins pay in full.
+ */
 class SaleController extends ApiController
 {
     public function index(Request $r): JsonResponse
@@ -26,6 +29,7 @@ class SaleController extends ApiController
             'customer' => ['nullable', 'string', 'max:40'],
             'newCustomer' => ['nullable', 'string', 'max:160'],
             'rep' => ['nullable', 'string', 'max:40'],
+            'animal' => ['required', 'string', 'max:40'],
             'item' => ['required', 'in:'.implode(',', Ledger::ITEMS)],
             'unit' => ['nullable', 'in:kg,pcs'],
             'qty' => ['required', 'numeric', 'gt:0'],
@@ -57,11 +61,15 @@ class SaleController extends ApiController
             return $this->fail('This sales rep has no cold room. Set one on the Sales reps page first.', 422, 'invalid_argument');
         }
 
+        $animal = $this->store->find('animals', $data['animal']);
+        if (! $animal) {
+            return $this->fail('Choose the animal type.', 422, 'invalid_argument');
+        }
         $item = $data['item'];
         $qty = (float) $data['qty'];
-        $price = $ledger->prices($customer['pl'] ?? null)[$item];
+        $price = $ledger->price($customer['pl'] ?? null, $animal['id'], $item);
         if ($price === null) {
-            return $this->fail('No price is set for '.Str::lower($item).' for this customer. Ask an administrator to add it in the Prices tab.', 422, 'invalid_argument');
+            return $this->fail('No price is set for '.Str::lower($animal['name'].' '.$item).' for this customer. Ask an administrator to add it in the Prices tab.', 422, 'invalid_argument');
         }
         $total = round($qty * $price, 2);
         $paid = array_key_exists('paid', $data) && $data['paid'] !== null ? (float) $data['paid'] : ($walkIn ? $total : 0.0);
@@ -78,10 +86,10 @@ class SaleController extends ApiController
         };
 
         // One sale per cold room at a time, so two phones cannot sell the same stock.
-        return Cache::lock('sales:'.$room['id'], 10)->block(5, function () use ($r, $ledger, $data, $customer, $newName, $rep, $room, $item, $qty, $price, $total, $paid, $unit) {
-            $stock = $ledger->stock($item, $room['id']);
+        return Cache::lock('sales:'.$room['id'], 10)->block(5, function () use ($r, $ledger, $data, $customer, $newName, $rep, $room, $animal, $item, $qty, $price, $total, $paid, $unit) {
+            $stock = $ledger->stock($animal['id'], $item, $room['id']);
             if ($stock !== null && $qty > $stock + 1e-9) {
-                return $this->fail('Not enough stock. Only '.rtrim(rtrim(number_format($stock, 3, '.', ''), '0'), '.').' '.($item === 'Head' ? 'pcs' : 'kg').' of '.Str::lower($item).' left in '.$room['name'].'.', 422, 'invalid_argument');
+                return $this->fail('Not enough stock. Only '.rtrim(rtrim(number_format($stock, 3, '.', ''), '0'), '.').' '.($item === 'Head' ? 'pcs' : 'kg').' of '.Str::lower($animal['name'].' '.$item).' left in '.$room['name'].'.', 422, 'invalid_argument');
             }
             if ($customer && $customer['climit'] !== null) {
                 $after = $ledger->balance($customer['id']) + ($total - $paid);
@@ -99,6 +107,7 @@ class SaleController extends ApiController
                 'cust' => $customerId,
                 'rep' => $rep['id'],
                 'cr' => $room['id'],
+                'animal' => $animal['id'],
                 'item' => $item,
                 'qty' => $qty,
                 'unit' => $unit,

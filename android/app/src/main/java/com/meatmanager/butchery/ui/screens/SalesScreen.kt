@@ -57,6 +57,10 @@ private const val NEW_CUSTOMER = "__new"
 
 fun itemLabel(item: String) = if (item == "Tripe") "Tripe (Matumbo)" else item
 
+/** A product is an item of an animal type: "Goat carcass", "Cow tripe (Matumbo)". */
+fun productLabel(lookups: Lookups?, animal: String, item: String) =
+    (lookups?.animalName(animal) ?: animal) + " " + itemLabel(item).replaceFirstChar { it.lowercase() }
+
 fun customerName(lookups: Lookups?, id: String) =
     if (id.isEmpty()) "Walk-in" else lookups?.customers?.firstOrNull { it.id == id }?.name ?: "–"
 
@@ -102,7 +106,7 @@ fun SalesScreen(vm: AppViewModel, user: User, back: () -> Unit) {
                     items(rows, key = { it.id }) { s ->
                         RecordCard(
                             title = customerName(lookups, s.cust),
-                            subtitle = "${itemLabel(s.item)} · ${fm(s.qty)} ${s.unit} × ${fm(s.price)} · paid ${fm(s.paid)} · by ${s.by}",
+                            subtitle = "${productLabel(lookups, s.animal, s.item)} · ${fm(s.qty)} ${s.unit} × ${fm(s.price)} · paid ${fm(s.paid)} · by ${s.by}",
                             trailing = fm(s.total),
                         )
                     }
@@ -120,6 +124,7 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
     var customerId by rememberSaveable { mutableStateOf<String?>(null) }
     var newName by rememberSaveable { mutableStateOf("") }
     var repChoice by rememberSaveable { mutableStateOf<String?>(null) }
+    var animalChoice by rememberSaveable { mutableStateOf<String?>(null) }
     var item by rememberSaveable { mutableStateOf("Carcass") }
     var unitChoice by rememberSaveable { mutableStateOf("pcs") }
     var qty by rememberSaveable { mutableStateOf("") }
@@ -147,11 +152,14 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
         "Carcass", "Tripe" -> "kg"
         else -> unitChoice
     }
-    val price = (customer?.prices ?: l.walkInPrices)[item]
+    val animal = animalChoice?.takeIf { id -> l.animals.any { it.id == id } } ?: l.animals.firstOrNull()?.id ?: "goat"
+    val product = productLabel(l, animal, item)
+    // Prices and stock are kept per animal type.
+    val price = (customer?.prices ?: l.walkInPrices)[animal]?.get(item)
     val q = num(qty) ?: 0.0
     val total = if (price != null) round(q * price * 100) / 100 else 0.0
     val paidAmount = num(paid) ?: if (walkIn) total else 0.0
-    val stock = room?.stock?.of(item)
+    val stock = room?.let { r -> if (item in listOf("Carcass", "Tripe", "Head")) r.stock[animal]?.of(item) ?: 0.0 else null }
 
     fun save() {
         error = when {
@@ -160,8 +168,8 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
             rep == null -> "Choose the sales rep."
             room == null -> "This sales rep has no cold room. Set one on the Sales reps page first."
             q <= 0 -> "Enter the quantity."
-            price == null -> "No price is set for ${itemLabel(item).lowercase()} for this customer. Ask an administrator to add it in the Prices tab."
-            stock != null && q > stock + 1e-9 -> "Not enough stock. Only ${fm(stock)} $unit of ${itemLabel(item).lowercase()} left in ${room.name}."
+            price == null -> "No price is set for ${product.lowercase()} for this customer. Ask an administrator to add it in the Prices tab."
+            stock != null && q > stock + 1e-9 -> "Not enough stock. Only ${fm(stock)} $unit of ${product.lowercase()} left in ${room.name}."
             paidAmount > total + 1e-9 -> "Amount paid cannot be more than the sale total (${fm(total)}). Record extra money as a payment."
             walkIn && paidAmount < total - 1e-9 -> "Walk-in customers pay in full at the sale. To sell on credit, choose or add a named customer."
             else -> null
@@ -174,6 +182,7 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
                 customer = customerId.takeIf { it != NEW_CUSTOMER && it != WALK_IN },
                 newCustomer = newName.trim().takeIf { customerId == NEW_CUSTOMER },
                 rep = repId,
+                animal = animal,
                 item = item,
                 unit = unit,
                 qty = q,
@@ -201,6 +210,7 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
                 OutlinedTextField(newName, { newName = it }, label = { Text("New customer name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
             Picker("Sales rep", l.reps.map { it.id to it.name }, repId, { repChoice = it }, Modifier.fillMaxWidth(), enabled = lockedRep == null)
+            Picker("Animal type", l.animals.map { it.id to it.name }, animal, { animalChoice = it }, Modifier.fillMaxWidth())
             Picker("Item", l.items.map { it to itemLabel(it) }, item, { item = it }, Modifier.fillMaxWidth())
             if (item == "Skin" || item == "Other") {
                 Picker("Unit", listOf("kg" to "kg", "pcs" to "pcs"), unitChoice, { unitChoice = it }, Modifier.fillMaxWidth())
@@ -213,7 +223,7 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
                 else -> {
                     val left = stock - q
                     Message(
-                        "Cold room ${room.name}. In stock: ${fm(stock)} $unit" +
+                        "Cold room ${room.name}. $product in stock: ${fm(stock)} $unit" +
                             if (q > 0) (if (left < -1e-9) ". Not enough stock: short by ${fm(-left)} $unit." else ". After this sale: ${fm(left)} $unit remaining.") else "",
                         isError = left < -1e-9,
                     )

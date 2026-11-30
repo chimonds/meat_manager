@@ -35,6 +35,7 @@
 <div class="grp" id="grpAdm" hidden>Administration</div>
 <button role="tab" data-t="usr" id="navUsr" hidden title="Users" aria-selected="false"><span class="lbl">Users</span></button>
 <button role="tab" data-t="rol" id="navRol" hidden title="Roles" aria-selected="false"><span class="lbl">Roles</span></button>
+<button role="tab" data-t="anim" id="navAnim" hidden title="Animal types" aria-selected="false"><span class="lbl">Animal types</span></button>
 </nav>
 @endverbatim
 <form method="post" action="{{ route('logout') }}" class="signout">
@@ -62,21 +63,22 @@
 <div class="crumbs" role="navigation" aria-label="Breadcrumb"><button type="button" class="crumbbtn" id="crHome">Home</button><span class="sep">›</span><span id="crSec" aria-current="page">Summary</span><span class="sep" id="crSep2">›</span><span id="crSub">Overview</span></div>
 
 <section id="recv" hidden>
-<button class="go" id="openR">Receive goats</button>
+<button class="go" id="openR">Receive animals</button>
 <dialog id="rdlg">
-<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Receive goats</h2><button class="x" id="closeR" type="button">Close</button></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Receive animals</h2><button class="x" id="closeR" type="button">Close</button></div>
 <div id="ddate" class="msg"></div>
 <div id="dstat" class="msg" role="status"></div>
+<label>Animal type (one type per delivery)<select id="ran"></select></label>
 <label>Supplier<select id="sup"></select></label>
 <label id="supnl" hidden>New supplier name<input id="supnew" autocomplete="off"></label>
 <div class="row2">
-<label>Goat tag<input id="gt" autocomplete="off"></label>
+<label>Tag<input id="gt" autocomplete="off"></label>
 <label>Live weight (kg)<input id="gw" type="number" inputmode="decimal" min="0" step="0.1"></label>
 </div>
 <label>Gender<select id="gg"><option value="M">Male</option><option value="F">Female</option></select></label>
 <label>Condition<select id="gc"><option value="fit">Fit to slaughter</option><option value="recovering">Recovering (hold)</option><option value="sick">Sick (do not slaughter)</option></select></label>
-<button class="x" id="addG" type="button" style="padding:9px 14px;margin-bottom:8px">Add goat</button>
-<div id="gl" class="msg">No goats added yet.</div>
+<button class="x" id="addG" type="button" style="padding:9px 14px;margin-bottom:8px">Add animal</button>
+<div id="gl" class="msg">No animals added yet.</div>
 <label>Total price paid<input id="cost" type="number" inputmode="decimal" min="0"></label>
 <div id="avgp" class="msg"></div>
 <button class="go" id="saveR">Save delivery</button>
@@ -86,9 +88,10 @@
 <label>From<input type="date" id="rfrom"></label>
 <label>To<input type="date" id="rto"></label>
 </div>
-<label>Goat condition<select id="rcond"><option value="">All</option><option value="fit">Fit to slaughter</option><option value="recovering">Recovering</option><option value="sick">Sick</option></select></label>
+<label>Animal type<select id="rani"></select></label>
+<label>Condition<select id="rcond"><option value="">All</option><option value="fit">Fit to slaughter</option><option value="recovering">Recovering</option><option value="sick">Sick</option></select></label>
 <label>Supplier<select id="rsup"></select></label>
-<label>Search goat by tag (all dates)<input id="rtag" autocomplete="off" placeholder="Type the tag number"></label>
+<label>Search animal by tag (all dates)<input id="rtag" autocomplete="off" placeholder="Type the tag number"></label>
 </div>
 <div class="wrap" id="listR"></div>
 </section>
@@ -100,11 +103,11 @@
 <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Record slaughter</h2><button class="x" id="closeS" type="button">Close</button></div>
 <div id="sdate" class="msg"></div>
 <div id="sstat" class="msg" role="status"></div>
-<div class="msg">* Required. Carcass and tripe (Matumbo) weights are not needed for condemned goats. Carcass weight can be up to 60% of the live weight. Tripe (Matumbo) weight must be between 0 and 6 kg.</div>
-<label>Search goat by tag<input id="tagq" autocomplete="off" placeholder="Type the tag number"></label>
+<div class="msg" id="slim"></div>
+<label>Search animal by tag<input id="tagq" autocomplete="off" placeholder="Type the tag number"></label>
 <div id="tagres" class="msg"></div>
 <label>Delivery<select id="lotsel"></select></label>
-<label>Goat<select id="goatsel"></select></label>
+<label>Animal<select id="goatsel"></select></label>
 <label>Live weight (kg) *<input id="slk" type="number" inputmode="decimal" min="0" step="0.1"></label>
 <label>Carcass weight (kg) *<input id="ckg" type="number" inputmode="decimal" min="0" step="0.1"></label>
 <label>Tripe (Matumbo) weight (kg) *<input id="tkg" type="number" inputmode="decimal" min="0" step="0.1"></label>
@@ -115,8 +118,9 @@
 </dialog>
 <div class="filters">
 <label>Supplier<select id="ssup"></select></label>
-<label>Yield check<select id="syld"><option value="">All goats</option><option value="bad">Carcass not 45% to 60% of live weight</option><option value="ok">Carcass within 45% to 60%</option></select></label>
-<label>Search goat by tag (all dates)<input id="ssearch" autocomplete="off" placeholder="Type the tag number"></label>
+<label>Animal type<select id="sani"></select></label>
+<label>Yield check<select id="syld"><option value="">All animals</option><option value="bad">Carcass outside the usual yield for its animal type</option><option value="ok">Carcass within the usual yield</option></select></label>
+<label>Search animal by tag (all dates)<input id="ssearch" autocomplete="off" placeholder="Type the tag number"></label>
 <div class="row2">
 <label>From<input type="date" id="sfrom"></label>
 <label>To<input type="date" id="sto"></label>
@@ -162,6 +166,7 @@
 <div id="lcredit" class="msg"></div>
 <label id="lnewl" hidden>New customer name<input id="lnew" autocomplete="off"></label>
 <label>Sales rep *<select id="lrep"></select></label>
+<label>Animal type<select id="lan"></select></label>
 <label>Item<select id="litem"><option>Carcass</option><option>Head</option><option>Skin</option><option value="Tripe">Tripe (Matumbo)</option><option>Other</option></select></label>
 <div id="lstock" class="msg"></div>
 <div class="row2">
@@ -278,12 +283,8 @@
 <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Add price list</h2><button class="x" id="closeNp" type="button">Close</button></div>
 <div id="npstat" class="msg" role="status"></div>
 <label>Price list name<input id="plnew" autocomplete="off" placeholder="For example Wholesale"></label>
-<div class="msg">Prices are optional now. You can edit them later.</div>
-<label>Carcass (per kg)<input id="np-Carcass" type="number" inputmode="decimal" min="0"></label>
-<label>Head (per piece)<input id="np-Head" type="number" inputmode="decimal" min="0"></label>
-<label>Skin (per piece)<input id="np-Skin" type="number" inputmode="decimal" min="0"></label>
-<label>Tripe (Matumbo) (per kg)<input id="np-Tripe" type="number" inputmode="decimal" min="0"></label>
-<label>Other (per piece)<input id="np-Other" type="number" inputmode="decimal" min="0"></label>
+<div class="msg">Prices are set for each animal type. They are optional now; you can edit them later.</div>
+<div id="npgrid"></div>
 <button class="go" id="saveNp">Save price list</button>
 </dialog>
 <div id="pllist"></div>
@@ -293,11 +294,7 @@
 <dialog id="cdlg">
 <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="cname" style="margin:0">Prices</h2><button class="x" id="closeC" type="button">Close</button></div>
 <div id="cstat" class="msg" role="status"></div>
-<label>Carcass (per kg)<input id="pr-Carcass" type="number" inputmode="decimal" min="0"></label>
-<label>Head (per piece)<input id="pr-Head" type="number" inputmode="decimal" min="0"></label>
-<label>Skin (per piece)<input id="pr-Skin" type="number" inputmode="decimal" min="0"></label>
-<label>Tripe (Matumbo) (per kg)<input id="pr-Tripe" type="number" inputmode="decimal" min="0"></label>
-<label>Other (per piece)<input id="pr-Other" type="number" inputmode="decimal" min="0"></label>
+<div id="prgrid"></div>
 <button class="go" id="savePr">Save prices</button>
 </dialog>
 </section>
@@ -308,7 +305,7 @@
 <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="crttl" style="margin:0">Add cold room</h2><button class="x" id="closeCr" type="button">Close</button></div>
 <div id="crstat" class="msg" role="status"></div>
 <label>Cold room name<input id="cradd" autocomplete="off"></label>
-<div class="msg">Opening stock already in the room, and what it cost in total (0 if empty) *</div>
+<div class="msg">Opening goat stock already in the room, and what it cost in total (0 if empty) *. For other animal types, add opening stock with Adjust stock.</div>
 <div class="row2">
 <label>Carcass (kg)<input id="crob1" type="number" inputmode="decimal" min="0" step="0.1"></label>
 <label>Carcass cost<input id="crc1" type="number" inputmode="decimal" min="0" step="0.01"></label>
@@ -333,6 +330,7 @@
 <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Transfer stock</h2><button class="x" id="closeTR" type="button">Close</button></div>
 <div id="trinfo" class="msg"></div>
 <div id="trstat" class="msg" role="status"></div>
+<label>Animal type *<select id="tran"></select></label>
 <label>Item *<select id="tritem"><option>Carcass</option><option value="Tripe">Tripe (Matumbo)</option><option>Head</option></select></label>
 <label>Move to *<select id="trto"></select></label>
 <label>Quantity *<input id="trqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
@@ -345,6 +343,7 @@
 <div id="sainfo" class="msg"></div>
 <div id="sastat" class="msg" role="status"></div>
 <label>Date of adjustment *<input id="sadate" type="date"></label>
+<label>Animal type *<select id="saan"></select></label>
 <label>Item *<select id="saitem"><option>Carcass</option><option value="Tripe">Tripe (Matumbo)</option><option>Head</option></select></label>
 <label>Change *<select id="satype"><option value="out">Remove stock (loss, spoilage, count difference)</option><option value="in">Add stock (found, transferred in)</option></select></label>
 <label>Quantity *<input id="saqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
@@ -426,6 +425,7 @@
 <label>To<input type="date" id="rgto"></label>
 </div>
 <label>Cold room<select id="rgcr"></select></label>
+<label>Animal type<select id="rgan"></select></label>
 <label class="chk"><input type="checkbox" id="rgall" style="width:auto;margin:0"> Show days with no stock movement</label>
 </div>
 <h2>Carcass (kg)</h2>
@@ -437,7 +437,7 @@
 <h2>Heads (pcs)</h2>
 <div class="stats" id="rgstatsH"></div>
 <div class="wrap" id="rgtabH"></div>
-<div class="msg">Balance b/f is the stock at the end of the previous day. New stock is carcass or tripe (Matumbo) (in kg), or heads (one per goat), from goats slaughtered that day. Total carcass is balance b/f plus new stock. Balance after sales is what is left at the end of the day. Adjustments are stock corrections and transfers (negative means stock taken out). Opening stock set on a cold room counts in the first balance b/f.</div>
+<div class="msg">Balance b/f is the stock at the end of the previous day. New stock is carcass or tripe (Matumbo) (in kg), or heads (one per animal), from animals slaughtered that day. Total carcass is balance b/f plus new stock. Balance after sales is what is left at the end of the day. Adjustments are stock corrections and transfers (negative means stock taken out). Opening stock set on a cold room is goat stock and counts in the first balance b/f.</div>
 </section>
 
 <section id="chk" hidden>
@@ -462,17 +462,37 @@
 <div class="stats" id="pnstats"></div>
 <div class="wrap"><table id="pntab"></table></div>
 <div id="pnnote" class="msg"></div>
-<h2>How goat cost is charged to sales</h2>
-<div class="msg">The purchase cost of each goat (delivery total paid ÷ goats in the delivery) is split between its carcass, tripe (Matumbo) and head using these shares. When a product is sold, it is charged at the average cost per kg (or per head) of that product in the sales rep's cold room, including the opening stock cost.</div>
-<div class="row2">
-<label>Carcass %<input id="alc" type="number" min="0" max="100" step="1"></label>
-<label>Tripe (Matumbo) %<input id="alt" type="number" min="0" max="100" step="1"></label>
-</div>
-<label>Head %<input id="alh" type="number" min="0" max="100" step="1"></label>
-<div id="alstat" class="msg" role="status"></div>
-<button class="go" id="alsave" style="width:auto">Save cost split</button>
+<h2>How animal cost is charged to sales</h2>
+<div class="msg">The purchase cost of each animal (delivery total paid ÷ animals in the delivery) is split between its carcass, tripe (Matumbo) and head using the shares of its animal type below. When a product is sold, it is charged at the average cost per kg (or per head) of that animal type's product in the sales rep's cold room, including the opening stock cost. Administrators change the shares on the Animal types page.</div>
+<div class="wrap" id="alinfo"></div>
 <h2>Data checks</h2>
 <div id="pnchk"></div>
+</section>
+
+<section id="anim" hidden>
+<button class="go" id="openAn">Add animal type</button>
+<div class="msg">Each delivery is of one animal type. Stock, prices and costs are kept separately for each animal type. The limits are checked when a slaughter is recorded.</div>
+<dialog id="andlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="anttl" style="margin:0">Add animal type</h2><button class="x" id="closeAn" type="button">Close</button></div>
+<div id="anstat" class="msg" role="status"></div>
+<label>Name<input id="anname" autocomplete="off" placeholder="For example Camel"></label>
+<div class="row2">
+<label>Carcass at most (% of live weight)<input id="anpct" type="number" inputmode="decimal" min="1" max="100" step="0.5"></label>
+<label>Tripe (Matumbo) at most (kg, empty for no limit)<input id="antmax" type="number" inputmode="decimal" min="0" step="0.5"></label>
+</div>
+<div class="row2">
+<label>Usual yield from (%)<input id="anylo" type="number" inputmode="decimal" min="0" max="100" step="0.5"></label>
+<label>Usual yield to (%)<input id="anyhi" type="number" inputmode="decimal" min="0" max="100" step="0.5"></label>
+</div>
+<div class="msg">How the purchase cost of each animal is split between its carcass, tripe (Matumbo) and head. The three shares must add up to 100.</div>
+<div class="row2">
+<label>Carcass %<input id="anac" type="number" inputmode="decimal" min="0" max="100" step="1"></label>
+<label>Tripe (Matumbo) %<input id="anat" type="number" inputmode="decimal" min="0" max="100" step="1"></label>
+</div>
+<label>Head %<input id="anah" type="number" inputmode="decimal" min="0" max="100" step="1"></label>
+<button class="go" id="saveAn">Save animal type</button>
+</dialog>
+<div class="wrap" id="anlist"></div>
 </section>
 
 <section id="sups" hidden>

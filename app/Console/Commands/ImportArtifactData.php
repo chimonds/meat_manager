@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Support\Collections;
 use App\Support\DocumentStore;
+use App\Support\Ledger;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -40,7 +41,10 @@ class ImportArtifactData extends Command
         DB::transaction(function () use ($store, $dir, $cols) {
             if ($this->option('fresh')) {
                 foreach (Collections::MAP as $c => $def) {
-                    DB::table($def['table'])->delete();
+                    // Animal types are set up by the app, not imported, so they stay.
+                    if ($c !== 'animals') {
+                        DB::table($def['table'])->delete();
+                    }
                 }
             }
             foreach ($cols as $col) {
@@ -49,6 +53,9 @@ class ImportArtifactData extends Command
                     $doc = json_decode(file_get_contents($file), true);
                     if (! is_array($doc)) {
                         throw new \RuntimeException("Not valid JSON: {$file}");
+                    }
+                    if ($col === 'pricelists' && ! isset($doc['prices'])) {
+                        $doc = $this->goatPrices($doc);
                     }
                     $store->set($col, basename($file, '.json'), $doc);
                     $n++;
@@ -63,5 +70,27 @@ class ImportArtifactData extends Command
         $this->info('Import finished.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Exported price lists hold one price per item; they were goat prices.
+     *
+     * @param  array<string, mixed>  $doc
+     * @return array<string, mixed>
+     */
+    private function goatPrices(array $doc): array
+    {
+        $goat = [];
+        foreach (Ledger::ITEMS as $item) {
+            if (array_key_exists($item, $doc)) {
+                if ($doc[$item] !== null && $doc[$item] !== '') {
+                    $goat[$item] = (float) $doc[$item];
+                }
+                unset($doc[$item]);
+            }
+        }
+        $doc['prices'] = $goat ? [Collections::DEFAULT_ANIMAL => $goat] : (object) [];
+
+        return $doc;
     }
 }

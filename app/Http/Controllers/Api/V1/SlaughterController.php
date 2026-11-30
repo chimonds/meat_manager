@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Support\Collections;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/** Slaughter: one record per goat, taken from a delivery. */
+/** Slaughter: one record per animal, taken from a delivery. Limits come from the animal type. */
 class SlaughterController extends ApiController
 {
     public function index(Request $r): JsonResponse
@@ -18,10 +19,10 @@ class SlaughterController extends ApiController
     }
 
     /**
-     * Goats from deliveries. Without a search, only those waiting for slaughter;
+     * Animals from deliveries. Without a search, only those waiting for slaughter;
      * with ?q= (part of a tag), every match with its status, so staff can see why one is not offered.
      */
-    public function goats(Request $r): JsonResponse
+    public function animals(Request $r): JsonResponse
     {
         $this->mustView($r, 'slau');
         $q = Str::lower(trim((string) $r->query('q', '')));
@@ -44,6 +45,7 @@ class SlaughterController extends ApiController
                 $out[] = [
                     'lot' => $lot['id'],
                     'idx' => $i,
+                    'animal' => $lot['animal'],
                     'tag' => $tag,
                     'gender' => $lot['genders'][$i] ?? null,
                     'liveKg' => (float) $weight,
@@ -65,22 +67,25 @@ class SlaughterController extends ApiController
             'date' => $this->dateRule(),
             'lot' => ['required', 'string', 'max:40'],
             'idx' => ['required', 'integer', 'min:0'],
-            'liveKg' => ['nullable', 'numeric', 'gt:0', 'max:1000'],
+            'liveKg' => ['nullable', 'numeric', 'gt:0', 'max:2000'],
             'condemned' => ['boolean'],
             'carcassKg' => ['nullable', 'numeric', 'min:0'],
-            'tripeKg' => ['nullable', 'numeric', 'min:0', 'max:6'],
+            'tripeKg' => ['nullable', 'numeric', 'min:0'],
             'coldRoom' => ['nullable', 'string', 'max:40'],
-        ], [
-            'tripeKg.max' => 'Tripe (Matumbo) weight must be between 0 and 6 kg.',
         ]);
         $lot = $this->store->find('lots', $data['lot']);
         $i = (int) $data['idx'];
         if (! $lot || ! array_key_exists($i, $lot['weights'] ?? [])) {
-            return $this->fail('That goat was not found in the delivery.', 404, 'not_found');
+            return $this->fail('That animal was not found in the delivery.', 404, 'not_found');
         }
         if (($lot['conds'][$i] ?? 'fit') !== 'fit') {
-            return $this->fail('This goat is not cleared for slaughter.', 422, 'invalid_argument');
+            return $this->fail('This animal is not cleared for slaughter.', 422, 'invalid_argument');
         }
+        $animal = $lot['animal'] ?: Collections::DEFAULT_ANIMAL;
+        $type = $this->store->find('animals', $animal);
+        $maxPct = (float) ($type['carcassPct'] ?? 60);
+        $maxTripe = $type['tripeMax'] ?? null;
+
         $condemned = (bool) ($data['condemned'] ?? false);
         $live = (float) ($data['liveKg'] ?? $lot['weights'][$i]);
         $carcass = $condemned ? 0.0 : (float) ($data['carcassKg'] ?? 0);
@@ -90,32 +95,37 @@ class SlaughterController extends ApiController
             if ($carcass <= 0) {
                 return $this->fail('Enter the carcass weight.', 422, 'invalid_argument');
             }
-            if ($carcass > $live * 0.6) {
-                return $this->fail('Carcass weight cannot be more than 60% of the live weight ('.number_format($live * 0.6, 1).' kg).', 422, 'invalid_argument');
+            if ($carcass > $live * $maxPct / 100) {
+                return $this->fail('Carcass weight cannot be more than '.$this->pct($maxPct).'% of the live weight ('.number_format($live * $maxPct / 100, 1).' kg).', 422, 'invalid_argument');
             }
             if ($tripe < 0) {
                 return $this->fail('Enter the tripe (Matumbo) weight.', 422, 'invalid_argument');
+            }
+            if ($maxTripe !== null && $tripe > $maxTripe) {
+                return $this->fail('Tripe (Matumbo) weight must be between 0 and '.$this->pct((float) $maxTripe).' kg.', 422, 'invalid_argument');
             }
             if ($room === '' || ! $this->store->find('coldrooms', $room)) {
                 return $this->fail('Choose the cold room.', 422, 'invalid_argument');
             }
         }
 
+        // The claim record ("goatclaims") predates animal types; it works the same for every animal.
         $claimId = $lot['id'].'_'.$i;
         $isRecorded = fn () => DB::table('slaughters')->where('lot_id', $lot['id'])->where('goat_index', $i)->exists();
         if (! $this->store->acquire('goatclaims', $claimId, 'api-'.$r->user()->id.'-'.Str::random(8), 15000)) {
-            return $this->fail('Someone else is recording this goat right now. Check the slaughter list in a moment.', 409, 'conflict');
+            return $this->fail('Someone else is recording this animal right now. Check the slaughter list in a moment.', 409, 'conflict');
         }
         if ($isRecorded()) {
-            return $this->fail('This goat has already been recorded as slaughtered.', 409, 'conflict');
+            return $this->fail('This animal has already been recorded as slaughtered.', 409, 'conflict');
         }
         $claim = $this->store->find('goatclaims', $claimId);
         if ($claim && $claim['claimed'] && $this->now() - $claim['at'] < 60000) {
-            return $this->fail('This goat has just been recorded on another device.', 409, 'conflict');
+            return $this->fail('This animal has just been recorded on another device.', 409, 'conflict');
         }
         $this->store->update('goatclaims', $claimId, ['claimed' => true, 'by' => $r->user()->name, 'at' => $this->now()]);
 
         $id = $this->store->add('slaughters', [
+            'animal' => $animal,
             'date' => $data['date'] ?? $this->workDate($r),
             'lot' => $lot['id'],
             'idx' => $i,
@@ -130,5 +140,11 @@ class SlaughterController extends ApiController
         ]);
 
         return response()->json($this->store->find('slaughters', $id), 201);
+    }
+
+    /** A limit as people write it: 60, 62.5. */
+    private function pct(float $v): string
+    {
+        return rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
     }
 }

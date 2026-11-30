@@ -10,7 +10,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * Everything the Android forms need to fill their pickers, in one call:
- * cold rooms with stock, sales reps, customers with balance and prices, suppliers.
+ * animal types, cold rooms with stock per animal type, sales reps, customers with
+ * balance and prices (per animal type and item), suppliers.
  */
 class LookupController extends ApiController
 {
@@ -21,8 +22,15 @@ class LookupController extends ApiController
         }
 
         $stock = $ledger->stockByRoom();
+        $animals = collect($this->store->all('animals'))->sortBy('at')
+            ->map(fn ($a) => [
+                'id' => $a['id'],
+                'name' => $a['name'],
+                'carcassPct' => $a['carcassPct'],
+                'tripeMax' => $a['tripeMax'],
+            ])->values();
         $coldRooms = collect($this->store->all('coldrooms'))->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
-            ->map(fn ($c) => ['id' => $c['id'], 'name' => $c['name'], 'stock' => $stock[$c['id']] ?? null])->values();
+            ->map(fn ($c) => ['id' => $c['id'], 'name' => $c['name'], 'stock' => (object) ($stock[$c['id']] ?? [])])->values();
         $reps = collect($this->store->all('reps'))->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->map(fn ($p) => ['id' => $p['id'], 'name' => $p['name'], 'coldRoom' => $p['cr']])->values();
 
@@ -46,6 +54,7 @@ class LookupController extends ApiController
 
         return response()->json([
             'today' => Carbon::now('UTC')->toDateString(),
+            'animals' => $animals,
             'items' => Ledger::ITEMS,
             'paymentMethods' => PaymentController::METHODS,
             'coldRooms' => $coldRooms,

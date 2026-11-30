@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/** Receiving: deliveries of live goats ("lots"). */
+/** Receiving: deliveries ("lots") of live animals, each delivery of one animal type. */
 class DeliveryController extends ApiController
 {
     public const CONDITIONS = ['fit', 'recovering', 'sick'];
@@ -26,26 +26,30 @@ class DeliveryController extends ApiController
         $this->mustWrite($r, 'lots');
         $data = $r->validate([
             'date' => $this->dateRule(),
+            'animal' => ['required', 'string', 'max:40'],
             'supplier' => ['required', 'string', 'max:160'],
             'cost' => ['nullable', 'numeric', 'min:0'],
-            'goats' => ['required', 'array', 'min:1', 'max:500'],
-            'goats.*.tag' => ['required', 'string', 'max:60', 'distinct:ignore_case'],
-            'goats.*.weight' => ['required', 'numeric', 'gt:0', 'max:1000'],
-            'goats.*.gender' => ['required', 'in:M,F'],
-            'goats.*.condition' => ['required', 'in:'.implode(',', self::CONDITIONS)],
+            'animals' => ['required', 'array', 'min:1', 'max:500'],
+            'animals.*.tag' => ['required', 'string', 'max:60', 'distinct:ignore_case'],
+            'animals.*.weight' => ['required', 'numeric', 'gt:0', 'max:2000'],
+            'animals.*.gender' => ['required', 'in:M,F'],
+            'animals.*.condition' => ['required', 'in:'.implode(',', self::CONDITIONS)],
         ], [
-            'goats.*.tag.distinct' => 'Tag :input is entered twice in this delivery.',
+            'animals.*.tag.distinct' => 'Tag :input is entered twice in this delivery.',
         ]);
+        if (! $this->store->find('animals', $data['animal'])) {
+            return $this->fail('Choose the animal type.', 422, 'invalid_argument');
+        }
         $date = $data['date'] ?? $this->workDate($r);
         $supplier = trim($data['supplier']);
-        $goats = collect($data['goats'])->map(fn ($g) => [...$g, 'tag' => trim($g['tag'])]);
+        $herd = collect($data['animals'])->map(fn ($g) => [...$g, 'tag' => trim($g['tag'])]);
 
         // One delivery at a time, so two phones cannot take the same tag or lot code.
-        return Cache::lock('deliveries', 10)->block(5, function () use ($r, $date, $supplier, $goats, $data) {
+        return Cache::lock('deliveries', 10)->block(5, function () use ($r, $date, $supplier, $herd, $data) {
             $used = $this->usedTags();
-            $taken = $goats->first(fn ($g) => isset($used[Str::lower($g['tag'])]));
+            $taken = $herd->first(fn ($g) => isset($used[Str::lower($g['tag'])]));
             if ($taken) {
-                return $this->fail('Tag '.$taken['tag'].' is already used by another goat. Tags must be unique.', 422, 'invalid_argument');
+                return $this->fail('Tag '.$taken['tag'].' is already used by another animal. Tags must be unique.', 422, 'invalid_argument');
             }
 
             $known = collect($this->store->all('suppliers'))->contains(fn ($s) => Str::lower($s['name']) === Str::lower($supplier));
@@ -54,16 +58,17 @@ class DeliveryController extends ApiController
             }
 
             $id = $this->store->add('lots', [
+                'animal' => $data['animal'],
                 'date' => $date,
                 'code' => $this->nextCode($date),
                 'supplier' => $supplier,
-                'count' => $goats->count(),
-                'liveKg' => round($goats->sum('weight'), 3),
+                'count' => $herd->count(),
+                'liveKg' => round($herd->sum('weight'), 3),
                 'cost' => (float) ($data['cost'] ?? 0),
-                'weights' => $goats->pluck('weight')->map(fn ($w) => (float) $w)->all(),
-                'tags' => $goats->pluck('tag')->all(),
-                'genders' => $goats->pluck('gender')->all(),
-                'conds' => $goats->pluck('condition')->all(),
+                'weights' => $herd->pluck('weight')->map(fn ($w) => (float) $w)->all(),
+                'tags' => $herd->pluck('tag')->all(),
+                'genders' => $herd->pluck('gender')->all(),
+                'conds' => $herd->pluck('condition')->all(),
                 'by' => $r->user()->name,
                 'at' => $this->now(),
             ]);

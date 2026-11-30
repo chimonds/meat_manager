@@ -17,6 +17,8 @@ namespace App\Support;
  *  json  list or object stored as JSON
  *  date  calendar date (YYYY-MM-DD)
  *  ts    time in milliseconds since 1970 (the screens' "at" field)
+ *
+ * A field may give a third element: the value stored when the field is missing or empty.
  */
 class Collections
 {
@@ -41,10 +43,14 @@ class Collections
         'checkitems' => 'chk',
         'checkdone' => 'chk',
         'roles' => null,
+        'animals' => null,
     ];
 
+    /** Animal type of records saved before there were animal types, and of records that name none. */
+    public const DEFAULT_ANIMAL = 'goat';
+
     /** Only administrators may change these. */
-    public const ADMIN_ONLY = ['pricelists', 'settings', 'roles'];
+    public const ADMIN_ONLY = ['pricelists', 'settings', 'roles', 'animals'];
 
     /** People with "view and add" on the page may also change or remove these, without the "edit and remove" right. */
     public const ADD_MAY_CHANGE = ['checkdone', 'goatclaims'];
@@ -53,6 +59,7 @@ class Collections
         'lots' => ['table' => 'lots', 'fields' => [
             'date' => ['date', 'date'],
             'code' => ['code', 'str'],
+            'animal' => ['animal', 'str', self::DEFAULT_ANIMAL],
             'supplier' => ['supplier', 'str'],
             'count' => ['goat_count', 'int'],
             'liveKg' => ['live_kg', 'num'],
@@ -68,6 +75,7 @@ class Collections
             'date' => ['date', 'date'],
             'lot' => ['lot_id', 'str'],
             'idx' => ['goat_index', 'int'],
+            'animal' => ['animal', 'str', self::DEFAULT_ANIMAL],
             'tag' => ['tag', 'str'],
             'liveKg' => ['live_kg', 'num'],
             'carcassKg' => ['carcass_kg', 'num'],
@@ -103,6 +111,7 @@ class Collections
             'item' => ['item', 'str'],
             'qty' => ['qty', 'num'],
             'unit' => ['unit', 'str'],
+            'animal' => ['animal', 'str', self::DEFAULT_ANIMAL],
             'price' => ['price', 'num'],
             'total' => ['total', 'num'],
             'paid' => ['paid', 'num'],
@@ -131,11 +140,8 @@ class Collections
         ]],
         'pricelists' => ['table' => 'price_lists', 'fields' => [
             'name' => ['name', 'str'],
-            'Carcass' => ['carcass', 'numn'],
-            'Head' => ['head', 'numn'],
-            'Skin' => ['skin', 'numn'],
-            'Tripe' => ['tripe', 'numn'],
-            'Other' => ['other', 'numn'],
+            // {animal type id: {Carcass: price, Head: ..., Skin: ..., Tripe: ..., Other: ...}}
+            'prices' => ['prices', 'json'],
             'at' => ['at', 'ts'],
         ]],
         // Settings are a handful of named documents (costalloc, walkin, roledefault): stored whole as JSON.
@@ -160,6 +166,7 @@ class Collections
             'item' => ['item', 'str'],
             'qty' => ['qty', 'num'],
             'cost' => ['cost', 'num'],
+            'animal' => ['animal', 'str', self::DEFAULT_ANIMAL],
             'date' => ['date', 'date'],
             'reason' => ['reason', 'str'],
             'by' => ['entered_by', 'str'],
@@ -169,6 +176,7 @@ class Collections
             'from' => ['from_cold_room_id', 'str'],
             'to' => ['to_cold_room_id', 'str'],
             'item' => ['item', 'str'],
+            'animal' => ['animal', 'str', self::DEFAULT_ANIMAL],
             'qty' => ['qty', 'num'],
             'date' => ['date', 'date'],
             'reason' => ['reason', 'str'],
@@ -198,6 +206,17 @@ class Collections
             'date' => ['date', 'date'],
             'item' => ['item_id', 'str'],
             'by' => ['entered_by', 'str'],
+            'at' => ['at', 'ts'],
+        ]],
+        'animals' => ['table' => 'animal_types', 'fields' => [
+            'name' => ['name', 'str'],
+            'carcassPct' => ['carcass_pct', 'num'],
+            'tripeMax' => ['tripe_max_kg', 'numn'],
+            'yieldLo' => ['yield_low', 'num'],
+            'yieldHi' => ['yield_high', 'num'],
+            'allocC' => ['alloc_carcass', 'num'],
+            'allocT' => ['alloc_tripe', 'num'],
+            'allocH' => ['alloc_head', 'num'],
             'at' => ['at', 'ts'],
         ]],
         'roles' => ['table' => 'roles', 'fields' => [

@@ -117,15 +117,17 @@ fun CustomerDetailScreen(vm: AppViewModel, id: String, back: () -> Unit) {
                                 c.ob?.let { "Opening balance ${fm(it)}" },
                             ).joinToString(" · "),
                         )
-                        val prices = c.prices.filterValues { it != null }
+                        val prices = c.prices.flatMap { (animal, byItem) ->
+                            byItem.filterValues { it != null }.map { (item, price) -> productLabel(lookups, animal, item) to price }
+                        }
                         if (prices.isNotEmpty()) {
-                            Message("Prices: " + prices.entries.joinToString(", ") { "${itemLabel(it.key)} ${fm(it.value)}" })
+                            Message("Prices: " + prices.joinToString(", ") { "${it.first} ${fm(it.second)}" })
                         }
                     }
                     item { Text("Recent sales", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
                     if (c.recentSales.isEmpty()) item { Message("No sales yet.") }
                     items(c.recentSales, key = { "s" + it.id }) { s ->
-                        RecordCard(s.date, "${itemLabel(s.item)} · ${fm(s.qty)} ${s.unit} · paid ${fm(s.paid)}", fm(s.total))
+                        RecordCard(s.date, "${productLabel(lookups, s.animal, s.item)} · ${fm(s.qty)} ${s.unit} · paid ${fm(s.paid)}", fm(s.total))
                     }
                     item { Text("Recent payments", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
                     if (c.recentPayments.isEmpty()) item { Message("No payments yet.") }

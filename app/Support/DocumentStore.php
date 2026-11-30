@@ -140,15 +140,17 @@ class DocumentStore
             throw ValidationException::withMessages(['data' => 'Unknown field(s) for '.$col.': '.implode(', ', $unknown)]);
         }
         $row = [];
-        foreach ($fields as $key => [$column, $type]) {
+        foreach ($fields as $key => $spec) {
+            [$column, $type] = $spec;
+            $default = $spec[2] ?? null;
             if (! array_key_exists($key, $data)) {
                 if ($full) {
-                    $row[$column] = $this->emptyFor($type);
+                    $row[$column] = $default ?? $this->emptyFor($type);
                 }
 
                 continue;
             }
-            $row[$column] = $this->castIn($col, $key, $type, $data[$key]);
+            $row[$column] = $this->castIn($col, $key, $type, $data[$key]) ?? $default;
         }
 
         return $row;
@@ -163,6 +165,9 @@ class DocumentStore
         $doc = ['id' => $row['id']];
         foreach (Collections::MAP[$col]['fields'] as $key => [$column, $type]) {
             $doc[$key] = $this->castOut($type, $row[$column] ?? null);
+        }
+        if ($col === 'pricelists' && ! $doc['prices']) {
+            $doc['prices'] = (object) [];
         }
 
         return $doc;

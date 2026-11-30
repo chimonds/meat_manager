@@ -149,6 +149,9 @@ class DbController extends Controller
         if ($g = $this->writeGuard($r, $col, true)) {
             return $g;
         }
+        if ($col === 'animals' && $this->animalInUse($id)) {
+            return $this->fail('This animal type has deliveries, stock or sales, so it cannot be removed.', 400, 'failed_precondition');
+        }
         $this->store->delete($col, $id);
 
         return response()->json(['ok' => true]);
@@ -168,6 +171,20 @@ class DbController extends Controller
         }
 
         return response()->json(['acquired' => $this->store->acquire($col, $id, $holder, (int) $r->input('ttlMs', 15000))]);
+    }
+
+    private function animalInUse(string $id): bool
+    {
+        if ($id === Collections::DEFAULT_ANIMAL) {
+            return true; // Opening stock on cold rooms counts as goat.
+        }
+        foreach (['lots', 'slaughters', 'sales', 'stock_adjustments', 'stock_transfers'] as $table) {
+            if (DB::table($table)->where('animal', $id)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function setRole(Request $r, string $id): JsonResponse

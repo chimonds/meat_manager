@@ -39,9 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.meatmanager.butchery.data.Goat
 import com.meatmanager.butchery.data.NewSlaughter
 import com.meatmanager.butchery.data.User
+import com.meatmanager.butchery.data.WaitingAnimal
 import com.meatmanager.butchery.ui.AppViewModel
 import com.meatmanager.butchery.ui.components.AppTopBar
 import com.meatmanager.butchery.ui.components.DateBar
@@ -52,6 +52,7 @@ import com.meatmanager.butchery.ui.components.Picker
 import com.meatmanager.butchery.ui.components.RecordCard
 import com.meatmanager.butchery.ui.components.Stats
 import com.meatmanager.butchery.ui.components.f1
+import com.meatmanager.butchery.ui.components.fm
 import com.meatmanager.butchery.ui.components.isoDate
 import com.meatmanager.butchery.ui.components.listPadding
 import com.meatmanager.butchery.ui.components.num
@@ -97,12 +98,12 @@ fun SlaughterScreen(vm: AppViewModel, user: User, back: () -> Unit) {
                     f1(ok.sumOf { it.tripeKg }) + " kg" to "Tripe",
                 )
             }
-            ListState(list.loading, list.error, rows.isEmpty(), "No goats slaughtered on this day.", list.reload) {
+            ListState(list.loading, list.error, rows.isEmpty(), "No animals slaughtered on this day.", list.reload) {
                 LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(rows, key = { it.id }) { s ->
                         val room = lookups?.coldRooms?.firstOrNull { it.id == s.cr }?.name ?: "–"
                         RecordCard(
-                            title = "Goat ${s.tag}",
+                            title = "${lookups?.animalName(s.animal) ?: s.animal} ${s.tag}",
                             subtitle = if (s.condemned) "Condemned · ${f1(s.liveKg)} kg live · by ${s.by}"
                             else "${f1(s.liveKg)} kg live · tripe ${f1(s.tripeKg)} kg · $room · by ${s.by}",
                             trailing = if (s.condemned) "✕" else f1(s.carcassKg) + " kg",
@@ -120,7 +121,7 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var reloadGoats by remember { mutableIntStateOf(0) }
-    val waiting = rememberLoad(vm, reloadGoats) { goats() }
+    val waiting = rememberLoad(vm, reloadGoats) { waitingAnimals() }
     var query by rememberSaveable { mutableStateOf("") }
     var pickedKey by rememberSaveable { mutableStateOf<String?>(null) }
     var live by rememberSaveable { mutableStateOf("") }
@@ -132,18 +133,23 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
     var busy by rememberSaveable { mutableStateOf(false) }
     var savedCount by rememberSaveable { mutableIntStateOf(0) }
 
-    val goats = waiting.data.orEmpty()
-    val picked: Goat? = goats.firstOrNull { "${it.lot}:${it.idx}" == pickedKey }
+    val waitingList = waiting.data.orEmpty()
+    val picked: WaitingAnimal? = waitingList.firstOrNull { "${it.lot}:${it.idx}" == pickedKey }
     val rooms = lookups?.coldRooms.orEmpty().map { it.id to it.name }
+    // Limits of the picked animal's type (goat defaults until the lookups arrive).
+    val type = lookups?.animals?.firstOrNull { it.id == picked?.animal }
+    val maxPct = type?.carcassPct ?: 60.0
+    val maxTripe = if (type != null) type.tripeMax else 6.0
+    val typeName = picked?.let { lookups?.animalName(it.animal) } ?: "Animal"
 
-    fun pick(g: Goat) {
+    fun pick(g: WaitingAnimal) {
         pickedKey = "${g.lot}:${g.idx}"
         live = g.liveKg.toString()
         error = null
     }
 
     fun save(another: Boolean) {
-        val g = picked ?: run { error = "Choose a goat first."; return }
+        val g = picked ?: run { error = "Choose an animal first."; return }
         val lw = num(live) ?: 0.0
         val c = num(carcass)
         val t = num(tripe)
@@ -151,9 +157,10 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
             lw <= 0 -> "Enter the live weight."
             condemned -> null
             c == null || c <= 0 -> "Enter the carcass weight."
-            c > lw * 0.6 -> "Carcass weight cannot be more than 60% of the live weight (${f1(lw * 0.6)} kg)."
+            c > lw * maxPct / 100 -> "Carcass weight cannot be more than ${fm(maxPct)}% of the live weight (${f1(lw * maxPct / 100)} kg)."
             t == null -> "Enter the tripe (Matumbo) weight."
-            t < 0 || t > 6 -> "Tripe (Matumbo) weight must be between 0 and 6 kg."
+            t < 0 -> "Tripe (Matumbo) weight cannot be less than zero."
+            maxTripe != null && t > maxTripe -> "Tripe (Matumbo) weight must be between 0 and ${fm(maxTripe)} kg."
             room == null -> "Choose the cold room."
             else -> null
         }
@@ -165,7 +172,7 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
                 .onSuccess {
                     savedCount++
                     if (another) {
-                        Toast.makeText(context, "Saved goat ${it.tag}. Enter the next goat.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Saved ${it.tag}. Enter the next animal.", Toast.LENGTH_SHORT).show()
                         pickedKey = null
                         query = ""
                         live = ""
@@ -174,7 +181,7 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
                         condemned = false
                         reloadGoats++
                     } else {
-                        Toast.makeText(context, "Saved goat ${it.tag}.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Saved ${it.tag}.", Toast.LENGTH_SHORT).show()
                         close(true)
                     }
                 }
@@ -190,17 +197,17 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
         ) {
             Message("Slaughter date: ${date.format(isoDate)}")
             if (picked == null) {
-                OutlinedTextField(query, { query = it }, label = { Text("Find goat by tag") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                val hits = goats.filter { query.isBlank() || it.tag.contains(query.trim(), ignoreCase = true) }.take(30)
+                OutlinedTextField(query, { query = it }, label = { Text("Find animal by tag") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                val hits = waitingList.filter { query.isBlank() || it.tag.contains(query.trim(), ignoreCase = true) }.take(30)
                 when {
-                    waiting.loading && goats.isEmpty() -> Message("Loading goats…")
+                    waiting.loading && waitingList.isEmpty() -> Message("Loading animals…")
                     waiting.error != null -> Message(waiting.error, isError = true)
-                    goats.isEmpty() -> Message("No goats are waiting for slaughter.")
-                    hits.isEmpty() -> Message("No waiting goat has that tag. It may be slaughtered already or not fit.")
+                    waitingList.isEmpty() -> Message("No animals are waiting for slaughter.")
+                    hits.isEmpty() -> Message("No waiting animal has that tag. It may be slaughtered already or not fit.")
                 }
                 hits.forEach { g ->
                     RecordCard(
-                        title = g.tag,
+                        title = "${g.tag} · ${lookups?.animalName(g.animal) ?: g.animal}",
                         subtitle = "${g.lotCode} · ${g.supplier} · ${if (g.gender == "F") "Female" else if (g.gender == "M") "Male" else "–"}",
                         trailing = f1(g.liveKg) + " kg",
                         onClick = { pick(g) },
@@ -210,7 +217,7 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Goat ${picked.tag}", style = MaterialTheme.typography.titleMedium)
+                            Text("$typeName ${picked.tag}", style = MaterialTheme.typography.titleMedium)
                             Text("${picked.lotCode} · ${picked.supplier} · received ${picked.received}", style = MaterialTheme.typography.bodySmall)
                         }
                         OutlinedButton(onClick = { pickedKey = null }) { Text("Change") }
@@ -223,12 +230,13 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
                 }
                 if (!condemned) {
                     NumberField("Carcass weight", carcass, { carcass = it }, Modifier.fillMaxWidth(), suffix = "kg")
-                    num(live)?.let { Message("At most ${f1(it * 0.6)} kg (60% of live weight).") }
+                    num(live)?.let { Message("At most ${f1(it * maxPct / 100)} kg (${fm(maxPct)}% of live weight for $typeName).") }
                     NumberField("Tripe (Matumbo) weight", tripe, { tripe = it }, Modifier.fillMaxWidth(), suffix = "kg")
+                    maxTripe?.let { Message("At most ${fm(it)} kg.") }
                     Picker("Cold room", rooms, room, { room = it }, Modifier.fillMaxWidth())
                 }
                 Message(error, isError = true)
-                Button(onClick = { save(true) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Saving…" else "Save and next goat") }
+                Button(onClick = { save(true) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Saving…" else "Save and next animal") }
                 OutlinedButton(onClick = { save(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Save and close") }
             }
             if (picked == null) {

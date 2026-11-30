@@ -39,8 +39,8 @@ import com.meatmanager.butchery.ui.components.fm
 data class Page(val route: String, val title: String, val section: String, val icon: ImageVector, val hint: String)
 
 val Pages = listOf(
-    Page("receiving", "Receiving", "recv", Icons.Default.Add, "Record a delivery of live goats"),
-    Page("slaughter", "Slaughter", "slau", Icons.Default.Build, "Weigh each goat after slaughter"),
+    Page("receiving", "Receiving", "recv", Icons.Default.Add, "Record a delivery of live animals"),
+    Page("slaughter", "Slaughter", "slau", Icons.Default.Build, "Weigh each animal after slaughter"),
     Page("sales", "Sales", "sales", Icons.Default.ShoppingCart, "Sell from a sales rep's cold room"),
     Page("payments", "Payments", "paysec", Icons.Default.Done, "Money received from customers"),
     Page("customers", "Customers", "custsec", Icons.Default.Person, "Balances and contact details"),
@@ -82,14 +82,20 @@ fun HomeScreen(vm: AppViewModel, user: User, open: (String) -> Unit) {
             if (rooms.isNotEmpty()) {
                 item { Text("Cold room stock", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp)) }
                 items(rooms) { room ->
-                    val s = room.stock
+                    // One line per animal type with stock; goat always shows, as before animal types.
+                    val lines = room.stock.filter { (animal, s) -> animal == "goat" || s.carcass != 0.0 || s.tripe != 0.0 || s.head != 0.0 }
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp)) {
                             Text(room.name, style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                "Carcass ${fm(s?.carcass)} kg · Tripe ${fm(s?.tripe)} kg · Heads ${fm(s?.head)}",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                            if (lines.isEmpty()) {
+                                Text("No stock", style = MaterialTheme.typography.bodySmall)
+                            }
+                            lines.forEach { (animal, s) ->
+                                Text(
+                                    "${lookups?.animalName(animal) ?: animal}: carcass ${fm(s.carcass)} kg · tripe ${fm(s.tripe)} kg · heads ${fm(s.head)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                         }
                     }
                 }

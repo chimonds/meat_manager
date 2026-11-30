@@ -38,17 +38,26 @@ data class ErrorBody(val message: String? = null, val errors: Map<String, List<S
 @Serializable
 data class Lookups(
     val today: String = "",
+    val animals: List<AnimalType> = emptyList(),
     val items: List<String> = emptyList(),
     val paymentMethods: List<String> = emptyList(),
     val coldRooms: List<ColdRoom> = emptyList(),
     val reps: List<Rep> = emptyList(),
     val customers: List<Customer> = emptyList(),
-    val walkInPrices: Map<String, Double?> = emptyMap(),
+    /** Animal type id → item → price. */
+    val walkInPrices: Map<String, Map<String, Double?>> = emptyMap(),
     val suppliers: List<String> = emptyList(),
-)
+) {
+    fun animalName(id: String) = animals.firstOrNull { it.id == id }?.name ?: if (id == "goat") "Goat" else "Unknown"
+}
 
+/** Goat, sheep, cow, ...: each with its own slaughter limits. [tripeMax] null means no limit. */
 @Serializable
-data class ColdRoom(val id: String, val name: String, val stock: Stock? = null)
+data class AnimalType(val id: String, val name: String, val carcassPct: Double = 60.0, val tripeMax: Double? = null)
+
+/** [stock]: animal type id → stock of that animal type's carcass, tripe and heads. */
+@Serializable
+data class ColdRoom(val id: String, val name: String, val stock: Map<String, Stock> = emptyMap())
 
 @Serializable
 data class Stock(
@@ -76,7 +85,8 @@ data class Customer(
     val rep: String = "",
     val balance: Double = 0.0,
     val creditLimit: Double? = null,
-    val prices: Map<String, Double?> = emptyMap(),
+    /** Animal type id → item → price. */
+    val prices: Map<String, Map<String, Double?>> = emptyMap(),
 )
 
 // Receiving
@@ -84,6 +94,7 @@ data class Customer(
 @Serializable
 data class Lot(
     val id: String,
+    val animal: String = "goat",
     val date: String = "",
     val code: String = "",
     val supplier: String = "",
@@ -95,17 +106,20 @@ data class Lot(
 )
 
 @Serializable
-data class NewGoat(val tag: String, val weight: Double, val gender: String, val condition: String)
+data class NewAnimal(val tag: String, val weight: Double, val gender: String, val condition: String)
 
+/** A delivery is of one animal type. */
 @Serializable
-data class NewDelivery(val date: String, val supplier: String, val cost: Double?, val goats: List<NewGoat>)
+data class NewDelivery(val date: String, val animal: String, val supplier: String, val cost: Double?, val animals: List<NewAnimal>)
 
 // Slaughter
 
+/** An animal from a delivery, as offered for slaughter. */
 @Serializable
-data class Goat(
+data class WaitingAnimal(
     val lot: String,
     val idx: Int,
+    val animal: String = "goat",
     val tag: String,
     val gender: String? = null,
     val liveKg: Double = 0.0,
@@ -118,6 +132,7 @@ data class Goat(
 @Serializable
 data class Slaughter(
     val id: String,
+    val animal: String = "goat",
     val date: String = "",
     val tag: String = "",
     val liveKg: Double = 0.0,
@@ -148,6 +163,7 @@ data class Sale(
     val date: String = "",
     val cust: String = "",
     val rep: String = "",
+    val animal: String = "goat",
     val item: String = "",
     val qty: Double = 0.0,
     val unit: String = "",
@@ -163,6 +179,7 @@ data class NewSale(
     val customer: String?,
     val newCustomer: String?,
     val rep: String?,
+    val animal: String,
     val item: String,
     val unit: String?,
     val qty: Double,
@@ -195,7 +212,7 @@ data class CustomerDetail(
     val ob: Double? = null,
     val climit: Double? = null,
     val balance: Double = 0.0,
-    val prices: Map<String, Double?> = emptyMap(),
+    val prices: Map<String, Map<String, Double?>> = emptyMap(),
     val recentSales: List<Sale> = emptyList(),
     val recentPayments: List<Payment> = emptyList(),
 )

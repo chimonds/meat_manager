@@ -31,8 +31,8 @@ interface ApiService {
     @GET("slaughters")
     suspend fun slaughters(@Query("date") date: String): List<Slaughter>
 
-    @GET("slaughters/goats")
-    suspend fun goats(@Query("q") query: String? = null): List<Goat>
+    @GET("slaughters/animals")
+    suspend fun waitingAnimals(@Query("q") query: String? = null): List<WaitingAnimal>
 
     @POST("slaughters")
     suspend fun slaughter(@Body body: NewSlaughter): Slaughter

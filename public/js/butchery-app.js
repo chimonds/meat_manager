@@ -3,8 +3,24 @@ const il=x=>x==='Tripe'?'Tripe (Matumbo)':x;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=v=>Number(v)||0, f1=v=>num(v).toFixed(1), fm=v=>num(v).toLocaleString(undefined,{maximumFractionDigits:2});
 const byNew=(a,b)=>a.date<b.date?1:a.date>b.date?-1:num(b.at)-num(a.at);
+// Animal types (goat, sheep, cow, ...). Records from before there were animal types are goat.
+const AN0='goat';
+const anList=()=>st.ans.slice().sort((a,b)=>num(a.at)-num(b.at));
+const anIds=()=>[...new Set([AN0,...anList().map(a=>a.id)])];
+const anOf=id=>st.ans.find(a=>a.id===(id||AN0));
+const anName=id=>{const a=anOf(id);return a?a.name:(id||AN0)===AN0?'Goat':'Unknown'};
+const anOpts=()=>anList().map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');
+function anSel(el,keep){const k=keep!=null?keep:el.value;el.innerHTML=anOpts();if(st.ans.some(a=>a.id===k))el.value=k;else if(st.ans.length)el.value=anList()[0].id}
+const lotAn=l=>(l&&l.animal)||AN0;
+const slAn=s=>s.animal||lotAn(lotOf(s.lot));
+const recAn=x=>(x&&x.animal)||AN0;
+// Limits for an animal type: carcass at most pct% of live weight, tripe at most tmax kg (null = no limit), usual yield lo..hi %.
+function lim(id){const a=anOf(id)||{};return {pct:a.carcassPct!=null?num(a.carcassPct):60,tmax:a.tripeMax!=null&&a.tripeMax!==''?num(a.tripeMax):null,lo:a.yieldLo!=null?num(a.yieldLo):45,hi:a.yieldHi!=null?num(a.yieldHi):60}}
+const lc=t=>t.charAt(0).toLowerCase()+t.slice(1);
+// A product is an item of an animal type: "Goat carcass", "Cow tripe (Matumbo)".
+const pil=x=>anName(recAn(x))+' '+lc(il(x.item));
 const PS=20;
-const st={lots:[],sl:[],db:null,me:'Staff',edit:false,got:0,gws:[],gts:[],ggs:[],gcs:[],sups:[],cust:[],sales:[],pays:[],prices:[],pls:[],settings:[],reps:[],adjs:[],sadj:[],trs:[],chi:[],chd:[],staff:[],roles:[],seen:[],admin:false,meId:null,user:null,crs:[],ecs:[],exs:[],ecRen:null,crRen:null,plRen:null,plEdit:null,repRen:null,repOpen:new Set(),cuEdit:null,pg:{},ren:null,open:new Set()};
+const st={ans:[],lots:[],sl:[],db:null,me:'Staff',edit:false,got:0,gws:[],gts:[],ggs:[],gcs:[],sups:[],cust:[],sales:[],pays:[],prices:[],pls:[],settings:[],reps:[],adjs:[],sadj:[],trs:[],chi:[],chd:[],staff:[],roles:[],seen:[],admin:false,meId:null,user:null,crs:[],ecs:[],exs:[],ecRen:null,crRen:null,plRen:null,plEdit:null,repRen:null,repOpen:new Set(),cuEdit:null,pg:{},ren:null,open:new Set()};
 const localDay=()=>today();
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 $('#date').value=today();
@@ -14,7 +30,7 @@ $('#rfrom').onchange=$('#rto').onchange=$('#rcond').onchange=live;
 $('#rtag').oninput=$('#rsup').onchange=live;
 $('#sfrom').onchange=$('#sto').onchange=live;
 $('#ssearch').oninput=$('#ssup').onchange=$('#syld').onchange=live;
-const SUB={sum:'Overview',recv:'Deliveries',slau:'Slaughtered goats',sales:'Sales list',paysec:'Payments list',custsec:'Customer list',prices:'Price lists',repsec:'Sales rep list',sups:'Supplier list',cold:'Cold rooms',exps:'Expense list',expcat:'Category list',pnl:'Matched to goat cost',usr:'User list',rol:'Role list',chk:'Daily tasks',reg:'Daily carcass stock'};
+const SUB={sum:'Overview',recv:'Deliveries',slau:'Slaughtered animals',sales:'Sales list',paysec:'Payments list',custsec:'Customer list',prices:'Price lists',repsec:'Sales rep list',sups:'Supplier list',cold:'Cold rooms',exps:'Expense list',expcat:'Category list',pnl:'Matched to animal cost',anim:'Animal types',usr:'User list',rol:'Role list',chk:'Daily tasks',reg:'Daily carcass stock'};
 function setCrumb(b){
   $('#crSec').textContent=b.title;
   const s=SUB[b.dataset.t]||'';
@@ -41,14 +57,14 @@ try{if(localStorage.getItem('sideCollapsed')==='1')$('#side').classList.add('col
 $('#menuBtn').setAttribute('aria-expanded',String(wide()&&!$('#side').classList.contains('collapsed')));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','custprof','exps','expcat','pnl','usr','rol','chk','reg'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
+  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','custprof','exps','expcat','pnl','usr','rol','chk','reg','anim'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
   if(b.dataset.t==='usr'||b.dataset.t==='rol')usrTab();
   setCrumb(b);
   if(b.dataset.t==='pnl')pnlTab();
   if(!wide())closeMenu();
   window.scrollTo(0,0);
 });
-const say=(t,w)=>{if(w&&st.denyAt>Date.now()-2000)t=st.denyMsg;if(st.noAccess){t='Your account has no access to any page. Ask an administrator for a role.';w=1}const e=$('#status');e.textContent=t;e.className='msg'+(w?' warn':'');const d=$('#dstat');d.textContent=$('#rdlg').open?t:'';d.className='msg'+(w?' warn':'');const s2=$('#sstat');s2.textContent=$('#sdlg').open?t:'';s2.className='msg'+(w?' warn':'');[['lstat','ldlg'],['pstat','pdlg'],['cstat','cdlg'],['npstat','npdlg'],['repstat','rpdlg'],['custat','cudlg'],['spstat','spdlg'],['crstat','crdlg'],['erstat','erdlg'],['exstat','exdlg'],['adjstat','adjdlg'],['sastat','sadlg'],['ckstat','ckdlg'],['rlstat','rldlg'],['usstat','usdlg'],['trstat','trdlg'],['ecstat','ecdlg']].forEach(x=>{const n=$('#'+x[0]);n.textContent=$('#'+x[1]).open?t:'';n.className='msg'+(w?' warn':'')})};
+const say=(t,w)=>{if(w&&st.denyAt>Date.now()-2000)t=st.denyMsg;if(st.noAccess){t='Your account has no access to any page. Ask an administrator for a role.';w=1}const e=$('#status');e.textContent=t;e.className='msg'+(w?' warn':'');const d=$('#dstat');d.textContent=$('#rdlg').open?t:'';d.className='msg'+(w?' warn':'');const s2=$('#sstat');s2.textContent=$('#sdlg').open?t:'';s2.className='msg'+(w?' warn':'');[['lstat','ldlg'],['pstat','pdlg'],['cstat','cdlg'],['npstat','npdlg'],['repstat','rpdlg'],['custat','cudlg'],['spstat','spdlg'],['crstat','crdlg'],['erstat','erdlg'],['exstat','exdlg'],['adjstat','adjdlg'],['sastat','sadlg'],['ckstat','ckdlg'],['anstat','andlg'],['rlstat','rldlg'],['usstat','usdlg'],['trstat','trdlg'],['ecstat','ecdlg']].forEach(x=>{const n=$('#'+x[0]);n.textContent=$('#'+x[1]).open?t:'';n.className='msg'+(w?' warn':'')})};
 function left(l){return num(l.count)-st.sl.filter(s=>s.lot===l.id).length}
 function lotOf(id){return st.lots.find(l=>l.id===id)}
 function yieldOf(s){const l=lotOf(s.lot);const lv=num(s.liveKg)||(l&&num(l.count)?num(l.liveKg)/num(l.count):0);return lv?num(s.carcassKg)/lv*100:0}
@@ -56,18 +72,19 @@ const lotUsed=id=>st.sl.some(s=>s.lot===id);
 // Why a record cannot be removed yet, or '' when it can.
 function delBlock(path){
   const [c,id]=path.split('/');
-  if(c==='lots'&&lotUsed(id))return 'This delivery cannot be removed because some of its goats were already slaughtered. Remove those slaughter records first.';
+  if(c==='lots'&&lotUsed(id))return 'This delivery cannot be removed because some of its animals were already slaughtered. Remove those slaughter records first.';
   if(c==='sales'&&st.adjs.some(a=>a.sale===id))return 'This sale has credit or debit adjustments. Remove those adjustments first.';
   if(c==='slaughters'){
     const s=st.sl.find(x=>x.id===id);
     if(s&&!s.condemned&&s.cr){
       const need=[['Carcass',num(s.carcassKg)],['Tripe',num(s.tripeKg)],['Head',1]];
-      if(need.some(([it,q])=>q>0&&stockOf(it,s.cr)-q<-1e-9))return 'Some of this goat’s meat has already been sold or moved from its cold room, so the record cannot be removed. Correct it with Edit instead.';
+      if(need.some(([it,q])=>q>0&&stockOf(slAn(s),it,s.cr)-q<-1e-9))return 'Some of this animal’s meat has already been sold or moved from its cold room, so the record cannot be removed. Correct it with Edit instead.';
     }
   }
+  if(c==='animals'&&(id===AN0||st.lots.some(l=>lotAn(l)===id)||st.sales.some(x=>recAn(x)===id)||st.sadj.some(x=>recAn(x)===id)||st.trs.some(x=>recAn(x)===id)))return 'This animal type has deliveries, stock or sales, so it cannot be removed.';
   if(c==='coldrooms'){
     const r=crOf(id);
-    if(st.sl.some(s=>!s.condemned&&s.cr===id)||st.reps.some(x=>x.cr===id)||st.sales.some(x=>x.cr===id)||st.sadj.some(x=>x.cr===id)||st.trs.some(x=>x.from===id||x.to===id)||(r&&(num(r.obC)||num(r.obT)||num(r.obH))))return 'This cold room has stock records (goats, sales, adjustments, transfers, opening stock) or sales reps, so it cannot be removed.';
+    if(st.sl.some(s=>!s.condemned&&s.cr===id)||st.reps.some(x=>x.cr===id)||st.sales.some(x=>x.cr===id)||st.sadj.some(x=>x.cr===id)||st.trs.some(x=>x.from===id||x.to===id)||(r&&(num(r.obC)||num(r.obT)||num(r.obH))))return 'This cold room has stock records (slaughtered animals, sales, adjustments, transfers, opening stock) or sales reps, so it cannot be removed.';
   }
   return '';
 }
@@ -124,7 +141,7 @@ function gtxt(l,i){return {M:'Male',F:'Female'}[(l.genders||[])[i]]||'–'}
 function gname(l,i){const g=(l.genders||[])[i];return g==='F'?'Female · ':g==='M'?'Male · ':''}
 function goatRows(l){
   const w=l.weights||[],tg=l.tags||[];
-  if(!w.length)return '<div class="msg">No individual goat records for this delivery.</div>';
+  if(!w.length)return '<div class="msg">No individual animal records for this delivery.</div>';
   const rc=$('#rcond').value;
   const rows=w.map((x,i)=>{
     if(rc&&cnd(l,i)!==rc)return '';
@@ -142,25 +159,26 @@ function supFilters(){
     if(names.includes(keep))s.value=keep;
   });
 }
-const oddY=s=>{if(s.condemned)return false;const y=Math.round(yieldOf(s)*10)/10;return y>0&&(y<45||y>60)};
+const oddY=s=>{if(s.condemned)return false;const y=Math.round(yieldOf(s)*10)/10,L=lim(slAn(s));return y>0&&(y<L.lo||y>L.hi)};
+function anFilters(){['rani','sani','rgan'].forEach(id=>{const e=$('#'+id);if(!e)return;const k=e.value;e.innerHTML='<option value="">All animal types</option>'+anOpts();if(st.ans.some(a=>a.id===k))e.value=k})}
 function live(){
-  supFilters();
+  supFilters();anFilters();
   const d=$('#date').value;
   const xf=$('#mfrom').value,xt=$('#mto').value,inM=x=>(!xf||x>=xf)&&(!xt||x<=xt);
   const ls=st.lots.filter(l=>inM(l.date)), ss=st.sl.filter(s=>inM(s.date));
   const rf=$('#rfrom').value,rt=$('#rto').value,rc=$('#rcond').value,rq=$('#rtag').value.trim().toLowerCase(),rs=$('#rsup').value;st.q=rq;
   const sf=$('#sfrom').value,stt=$('#sto').value;
-  const sq=$('#ssearch').value.trim().toLowerCase(),sv=$('#ssup').value;
-  const sr=st.sl.filter(s=>(!sv||(lotOf(s.lot)||{}).supplier===sv)&&(sq?String(s.tag).toLowerCase().includes(sq):((!sf||s.date>=sf)&&(!stt||s.date<=stt)))&&(!$('#syld').value||($('#syld').value==='bad'?oddY(s):!s.condemned&&!oddY(s)))).sort((a,b)=>num(b.at)-num(a.at));
-  const lr=st.lots.filter(l=>(rq||((!rf||l.date>=rf)&&(!rt||l.date<=rt)))&&(!rc||(l.weights||[]).some((w,i)=>cnd(l,i)===rc))&&(!rs||l.supplier===rs)&&(!rq||(l.tags||[]).some(t=>String(t).toLowerCase().includes(rq)))).sort(byNew);
-  fill($('#listR'),['Code','Date','Supplier','Goats','Live kg','Paid','Per goat','By'],
-    lr.map(l=>[esc(l.code),esc(l.date),esc(l.supplier),l.count,f1(l.liveKg),esc(l.cost),num(l.count)?fm(num(l.cost)/num(l.count)):'–',esc(l.by)]),lr.map(l=>'lots/'+l.id),lr.map(goatRows));
-  fill($('#listS'),['Tag','Date','Delivery','Supplier','Carcass kg','Tripe (Matumbo) kg','Yield','Status','By'],
-    sr.map(s=>[esc(s.tag),esc(s.date),esc(lotOf(s.lot)?.code||'?'),esc(lotOf(s.lot)?.supplier||'–'),f1(s.carcassKg),s.tripeKg?f1(s.tripeKg):'–',s.condemned?'–':f1(yieldOf(s))+'%',s.condemned?'Condemned':'OK',esc(s.by)]),sr.map(s=>'slaughters/'+s.id),null,st.edit?i=>{const b=document.createElement('button');b.className='x';b.textContent='Edit';b.onclick=()=>openSlEdit(sr[i]);return b}:null,i=>oddY(sr[i]));
+  const sq=$('#ssearch').value.trim().toLowerCase(),sv=$('#ssup').value,sani=$('#sani').value,rani=$('#rani').value;
+  const sr=st.sl.filter(s=>(!sani||slAn(s)===sani)&&(!sv||(lotOf(s.lot)||{}).supplier===sv)&&(sq?String(s.tag).toLowerCase().includes(sq):((!sf||s.date>=sf)&&(!stt||s.date<=stt)))&&(!$('#syld').value||($('#syld').value==='bad'?oddY(s):!s.condemned&&!oddY(s)))).sort((a,b)=>num(b.at)-num(a.at));
+  const lr=st.lots.filter(l=>(!rani||lotAn(l)===rani)&&(rq||((!rf||l.date>=rf)&&(!rt||l.date<=rt)))&&(!rc||(l.weights||[]).some((w,i)=>cnd(l,i)===rc))&&(!rs||l.supplier===rs)&&(!rq||(l.tags||[]).some(t=>String(t).toLowerCase().includes(rq)))).sort(byNew);
+  fill($('#listR'),['Code','Animal','Date','Supplier','Animals','Live kg','Paid','Per animal','By'],
+    lr.map(l=>[esc(l.code),esc(anName(lotAn(l))),esc(l.date),esc(l.supplier),l.count,f1(l.liveKg),esc(l.cost),num(l.count)?fm(num(l.cost)/num(l.count)):'–',esc(l.by)]),lr.map(l=>'lots/'+l.id),lr.map(goatRows));
+  fill($('#listS'),['Tag','Animal','Date','Delivery','Supplier','Carcass kg','Tripe (Matumbo) kg','Yield','Status','By'],
+    sr.map(s=>[esc(s.tag),esc(anName(slAn(s))),esc(s.date),esc(lotOf(s.lot)?.code||'?'),esc(lotOf(s.lot)?.supplier||'–'),f1(s.carcassKg),s.tripeKg?f1(s.tripeKg):'–',s.condemned?'–':f1(yieldOf(s))+'%',s.condemned?'Condemned':'OK',esc(s.by)]),sr.map(s=>'slaughters/'+s.id),null,st.edit?i=>{const b=document.createElement('button');b.className='x';b.textContent='Edit';b.onclick=()=>openSlEdit(sr[i]);return b}:null,i=>oddY(sr[i]));
   const sel=$('#lotsel'),keep=sel.value;
   const open=st.lots.filter(l=>ready(l).length>0).sort(byNew);
-  sel.innerHTML=open.length?open.map(l=>`<option value="${l.id}">${esc(l.code)} · ${esc(l.supplier)} · ${ready(l).length} ready</option>`).join(''):'<option value="">No goats cleared for slaughter</option>';
-  if(open.some(l=>l.id===keep))sel.value=keep;goats();supplierList();supTab();coldTab();profTab();chartsTab();expTab();pnlTab();salesTab();plTab();repTab();custTab();payTab();chkTab();regTab();
+  sel.innerHTML=open.length?open.map(l=>`<option value="${l.id}">${esc(l.code)} · ${esc(anName(lotAn(l)))} · ${esc(l.supplier)} · ${ready(l).length} ready</option>`).join(''):'<option value="">No animals cleared for slaughter</option>';
+  if(open.some(l=>l.id===keep))sel.value=keep;goats();supplierList();supTab();coldTab();profTab();chartsTab();expTab();pnlTab();salesTab();plTab();repTab();custTab();payTab();chkTab();regTab();anTab();
   const ok=ss.filter(s=>!s.condemned),ck=ok.reduce((a,s)=>a+num(s.carcassKg),0),tr=ok.reduce((a,s)=>a+num(s.tripeKg),0);
   const ys=ok.map(yieldOf).filter(Boolean),ay=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;
   const rec=ls.reduce((a,l)=>a+num(l.count),0),paid=ls.reduce((a,l)=>a+num(l.cost),0);
@@ -169,8 +187,10 @@ function live(){
   const sok=sr.filter(s=>!s.condemned);
   $('#slstats').innerHTML=[[sr.length,'Heads slaughtered'],[sr.filter(s=>s.condemned).length,'Condemned'],[f1(sok.reduce((a,s)=>a+num(s.carcassKg),0))+' kg','Carcass total'],[f1(sok.reduce((a,s)=>a+num(s.tripeKg),0))+' kg','Tripe (Matumbo) total']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
   crFloat();
-  $('#stats').innerHTML=[[rec,'Goats received'],[ss.length,'Heads slaughtered'],[ss.length-ok.length,'Condemned'],[f1(ck)+' kg','Carcass weight'],[f1(tr)+' kg','Tripe (Matumbo) weight'],[ys.length?f1(ay)+'%':'–','Average yield'],[waiting,'Goats still waiting'],[fm(GP.gp),'Gross profit',1],[ok.length?fm(GP.gp/ok.length):'–','Gross profit per goat',1]].map((x,i)=>`<div${x[2]?' class="hl"':` class="ct" style="--c:${TILEC[i%TILEC.length]}"`}><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')+`<div class="ct" style="--c:#c0587a"><b>${fm(paid)}</b><span>Paid for goats received</span></div><div class="ct" style="--c:#3a7ca5"><b>${rec?fm(paid/rec):'–'}</b><span>Average price per goat</span></div>`;
+  $('#stats').innerHTML=[[rec,'Animals received'+recBy(ls)],[ss.length,'Heads slaughtered'],[ss.length-ok.length,'Condemned'],[f1(ck)+' kg','Carcass weight'],[f1(tr)+' kg','Tripe (Matumbo) weight'],[ys.length?f1(ay)+'%':'–','Average yield'],[waiting,'Animals still waiting'],[fm(GP.gp),'Gross profit',1],[ok.length?fm(GP.gp/ok.length):'–','Gross profit per animal',1]].map((x,i)=>`<div${x[2]?' class="hl"':` class="ct" style="--c:${TILEC[i%TILEC.length]}"`}><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')+`<div class="ct" style="--c:#c0587a"><b>${fm(paid)}</b><span>Paid for animals received</span></div><div class="ct" style="--c:#3a7ca5"><b>${rec?fm(paid/rec):'–'}</b><span>Average price per animal</span></div>`;
 }
+// " (12 goat, 2 cow)" when deliveries of more than one animal type are counted.
+function recBy(ls){const m={};ls.forEach(l=>{const a=lotAn(l);m[a]=(m[a]||0)+num(l.count)});const k=Object.keys(m);return k.length>1?' ('+k.map(a=>m[a]+' '+lc(anName(a))).join(', ')+')':''}
 async function save(col,data,btn){
   if(!st.db)return say('Saving is not available. Check your connection and sign in again.',1);
   if(data.date&&data.date>today()){say('The date cannot be in the future. Check the working date at the top of the page.',1);return false}
@@ -185,30 +205,32 @@ function goats(){
   const l=lotOf($('#lotsel').value),g=$('#goatsel'),keep=g.value;
   if(!l){g.innerHTML='<option value="">–</option>';return}
   const used=new Set(st.sl.filter(s=>s.lot===l.id).map(s=>s.idx));
-  g.innerHTML=(l.weights||[]).map((w,i)=>used.has(i)||cnd(l,i)!=='fit'?'':`<option value="${i}">${esc((l.tags||[])[i]||l.code+'-'+(i+1))} · ${gname(l,i)}${f1(w)} kg live</option>`).join('')||'<option value="">No goats cleared</option>';
+  g.innerHTML=(l.weights||[]).map((w,i)=>used.has(i)||cnd(l,i)!=='fit'?'':`<option value="${i}">${esc((l.tags||[])[i]||l.code+'-'+(i+1))} · ${gname(l,i)}${f1(w)} kg live</option>`).join('')||'<option value="">No animals cleared</option>';
   if([...g.options].some(o=>o.value===keep))g.value=keep;
-  fillLive();
+  fillLive();slimTxt();
 }
+// The slaughter limits of the chosen delivery's animal type.
+function slimTxt(){const l=lotOf($('#lotsel').value),a=lotAn(l),L=lim(a),e=$('#slim');if(!e)return;e.textContent='* Required. Carcass and tripe (Matumbo) weights are not needed for condemned animals. '+(l?anName(a)+': carcass':'Carcass')+' weight can be up to '+L.pct+'% of the live weight.'+(L.tmax!=null?' Tripe (Matumbo) weight must be between 0 and '+L.tmax+' kg.':'')}
 function avgp(){
   const c=num($('#cost').value),n=st.gws.length;
-  $('#avgp').textContent=n&&c?'Average price per goat: '+fm(c/n)+' ('+n+' goats)':'';
+  $('#avgp').textContent=n&&c?'Average price per animal: '+fm(c/n)+' ('+n+' animals)':'';
 }
 $('#cost').oninput=avgp;
 function chips(){
   avgp();
   const g=$('#gl');
-  if(!st.gws.length){g.className='msg';g.textContent='No goats added yet.';return}
+  if(!st.gws.length){g.className='msg';g.textContent='No animals added yet.';return}
   g.className='';
-  g.innerHTML='<div class="msg">'+st.gws.length+' goats · '+f1(st.gws.reduce((a,b)=>a+b,0))+' kg total</div><div class="wrap"><table><tr>'+st.gws.map((w,i)=>'<td>'+esc(st.gts[i])+' · '+(st.ggs[i]==='F'?'Female':'Male')+' · '+f1(w)+' kg'+(st.gcs[i]==='fit'?'':' · '+cn(st.gcs[i]))+'</td>').join('')+'</tr></table></div>';
+  g.innerHTML='<div class="msg">'+st.gws.length+' animals · '+f1(st.gws.reduce((a,b)=>a+b,0))+' kg total</div><div class="wrap"><table><tr>'+st.gws.map((w,i)=>'<td>'+esc(st.gts[i])+' · '+(st.ggs[i]==='F'?'Female':'Male')+' · '+f1(w)+' kg'+(st.gcs[i]==='fit'?'':' · '+cn(st.gcs[i]))+'</td>').join('')+'</tr></table></div>';
   const b=document.createElement('button');b.className='x';b.textContent='Remove last';b.onclick=()=>{st.gws.pop();st.gts.pop();st.ggs.pop();st.gcs.pop();chips()};g.append(b);
 }
 function tagUsed(t){return st.lots.some(l=>(l.tags||[]).some(x=>String(x).toLowerCase()===t.toLowerCase()))}
 function addG(){
   const w=num($('#gw').value),t=$('#gt').value.trim();
-  if(!t)return say('Enter the goat’s tag.',1);
+  if(!t)return say('Enter the animal’s tag.',1);
   if(st.gts.some(x=>x.toLowerCase()===t.toLowerCase()))return say('That tag is already in this delivery.',1);
-  if(tagUsed(t))return say('That tag is already used by another goat. Tags must be unique.',1);
-  if(w<=0)return say('Enter the goat’s live weight in kg.',1);
+  if(tagUsed(t))return say('That tag is already used by another animal. Tags must be unique.',1);
+  if(w<=0)return say('Enter the animal’s live weight in kg.',1);
   st.gws.push(w);st.gts.push(t);st.ggs.push($('#gg').value);st.gcs.push($('#gc').value);$('#gc').value='fit';$('#gw').value='';$('#gt').value='';chips();$('#gt').focus();
 }
 const crOf=id=>st.crs.find(c=>c.id===id);
@@ -223,38 +245,39 @@ function crSel(){
 }
 function trList(){
   const rows=st.trs.slice().sort(byNew),nm=id=>{const c=crOf(id);return esc(c?c.name:'–')};
-  fill($('#listTR'),['Date','From','To','Item','Quantity','Note'],rows.map(a=>[esc(a.date),nm(a.from),nm(a.to),esc(il(a.item)),fm(a.qty)+(a.item==='Head'?' pcs':' kg'),esc(a.reason||'')]),rows.map(a=>'transfers/'+a.id));
+  fill($('#listTR'),['Date','From','To','Item','Quantity','Note'],rows.map(a=>[esc(a.date),nm(a.from),nm(a.to),esc(pil(a)),fm(a.qty)+(a.item==='Head'?' pcs':' kg'),esc(a.reason||'')]),rows.map(a=>'transfers/'+a.id));
 }
 function openTR(c){
   st.trFrom=c.id;
   $('#trinfo').textContent='Moving stock out of cold room: '+c.name+'.';
-  $('#trstat').textContent='';$('#tritem').value='Carcass';$('#trqty').value='';$('#trwhy').value='';
+  $('#trstat').textContent='';anSel($('#tran'));$('#tritem').value='Carcass';$('#trqty').value='';$('#trwhy').value='';
   $('#trto').innerHTML='<option value="">Choose a cold room</option>'+st.crs.filter(x=>x.id!==c.id).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
   trAfter();$('#trdlg').showModal();
 }
 function trAfter(){
-  const it=$('#tritem').value,q=num($('#trqty').value),u=it==='Head'?'pcs':'kg',e=$('#trafter'),to=$('#trto').value;
+  const an=$('#tran').value,it=$('#tritem').value,q=num($('#trqty').value),u=it==='Head'?'pcs':'kg',e=$('#trafter'),to=$('#trto').value;
   if(!st.trFrom)return;
-  const s=stockOf(it,st.trFrom),r=s-q;
+  const s=stockOf(an,it,st.trFrom),r=s-q;
   e.className='msg'+(r<-1e-9?' warn':'');
   let x='In stock here: '+fm(s)+' '+u+(q?'. After the transfer: '+fm(r)+' '+u+'.':'.');
-  if(to)x+=' In the other room now: '+fm(stockOf(it,to))+' '+u+(q?' → '+fm(stockOf(it,to)+q):'')+'.';
+  if(to)x+=' In the other room now: '+fm(stockOf(an,it,to))+' '+u+(q?' → '+fm(stockOf(an,it,to)+q):'')+'.';
   e.textContent=x;
 }
-$('#tritem').onchange=$('#trto').onchange=$('#trqty').oninput=trAfter;
+$('#tran').onchange=$('#tritem').onchange=$('#trto').onchange=$('#trqty').oninput=trAfter;
 $('#closeTR').onclick=()=>$('#trdlg').close();
 $('#saveTR').onclick=async e=>{
-  const from=st.trFrom,to=$('#trto').value,it=$('#tritem').value,q=num($('#trqty').value);
+  const from=st.trFrom,to=$('#trto').value,an=$('#tran').value,it=$('#tritem').value,q=num($('#trqty').value);
+  if(!st.ans.some(a=>a.id===an))return say('Choose the animal type.',1);
   if(!to)return say('Choose the cold room to move the stock to.',1);
   if(q<=0)return say('Enter the quantity.',1);
   if(it==='Head'&&Math.abs(q-Math.round(q))>1e-9)return say('Heads must be a whole number.',1);
-  if(q>stockOf(it,from)+1e-9)return say('You cannot move more than is in stock ('+fm(stockOf(it,from))+').',1);
-  const ok=await save('transfers',{from,to,item:it,qty:q,date:$('#date').value,reason:$('#trwhy').value.trim()},e.target);
+  if(q>stockOf(an,it,from)+1e-9)return say('You cannot move more than is in stock ('+fm(stockOf(an,it,from))+').',1);
+  const ok=await save('transfers',{from,to,animal:an,item:it,qty:q,date:$('#date').value,reason:$('#trwhy').value.trim()},e.target);
   if(ok)$('#trdlg').close();
 };
 function saList(){
   const rows=st.sadj.slice().sort(byNew);
-  fill($('#listSA'),['Date','Cold room','Item','Change','Cost added','Reason'],rows.map(a=>{const c=crOf(a.cr);return [esc(a.date),esc(c?c.name:'–'),esc(il(a.item)),fs(num(a.qty))+(a.item==='Head'?' pcs':' kg'),num(a.qty)>0?fm(a.cost):'–',esc(a.reason||'')]}),rows.map(a=>'stockadj/'+a.id));
+  fill($('#listSA'),['Date','Cold room','Item','Change','Cost added','Reason'],rows.map(a=>{const c=crOf(a.cr);return [esc(a.date),esc(c?c.name:'–'),esc(pil(a)),fs(num(a.qty))+(a.item==='Head'?' pcs':' kg'),num(a.qty)>0?fm(a.cost):'–',esc(a.reason||'')]}),rows.map(a=>'stockadj/'+a.id));
 }
 function coldTab(){
   crSel();saList();trList();
@@ -266,22 +289,32 @@ function coldTab(){
   const btn=(t,f)=>{const b=document.createElement('button');b.className='x';b.textContent=t;b.onclick=f;return b};
   rooms.forEach(m=>{
     const gs=st.sl.filter(s=>!s.condemned&&(m.c?s.cr===m.id:!crOf(s.cr))),ss=m.c?st.sales.filter(x=>x.cr===m.id):[];
-    const so=it=>ss.filter(x=>x.item===it).reduce((a,x)=>a+num(x.qty),0),ad=it=>m.c?saQty(m.id,it):0;
-    const o=m.c||{},row=[['Carcass (kg)',gs.reduce((a,x)=>a+num(x.carcassKg),0)+num(o.obC),so('Carcass')],['Tripe (Matumbo) (kg)',gs.reduce((a,x)=>a+num(x.tripeKg),0)+num(o.obT),so('Tripe')],['Heads (pcs)',gs.length+num(o.obH),so('Head')]];
+    const o=m.c||{},multi=st.ans.length>1,lines=[];
+    // One line per animal type and item; types other than goat only once they have stock records here.
+    anIds().forEach(a=>{
+      const g=gs.filter(s=>slAn(s)===a),op=a===AN0?o:{};
+      const so=it=>ss.filter(x=>x.item===it&&recAn(x)===a).reduce((t,x)=>t+num(x.qty),0),ad=it=>m.c?saQty(m.id,a,it):0;
+      [['Carcass','Carcass (kg)',g.reduce((t,x)=>t+num(x.carcassKg),0)+num(op.obC)],['Tripe','Tripe (Matumbo) (kg)',g.reduce((t,x)=>t+num(x.tripeKg),0)+num(op.obT)],['Head','Heads (pcs)',g.length+num(op.obH)]].forEach(([it,lab,stored])=>{
+        const sold=so(it),adj=ad(it);
+        if(a!==AN0&&!stored&&!sold&&!adj)return;
+        lines.push({a,it,lab,stored,adj,sold,bal:stored+adj-sold});
+      });
+    });
+    const tot=it=>lines.filter(x=>x.it===it).reduce((t,x)=>t+x.bal,0);
     const reps=m.c?st.reps.filter(x=>x.cr===m.id).map(x=>x.name).sort():[];
     const d=document.createElement('details');d.style.cssText='border-bottom:1px solid var(--ln);padding:8px 0';
     const sm=document.createElement('summary');sm.style.cssText='cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
-    sm.innerHTML='<b style="flex:1;min-width:140px">'+esc(m.name)+'</b><span>'+fm(row[0][1]+ad('Carcass')-row[0][2])+' kg carcass</span><span>'+fm(row[1][1]+ad('Tripe')-row[1][2])+' kg tripe (Matumbo)</span><span>'+fm(row[2][1]+ad('Head')-row[2][2])+' heads</span>';
+    sm.innerHTML='<b style="flex:1;min-width:140px">'+esc(m.name)+'</b><span>'+fm(tot('Carcass'))+' kg carcass</span><span>'+fm(tot('Tripe'))+' kg tripe (Matumbo)</span><span>'+fm(tot('Head'))+' heads</span>';
     d.append(sm);
     if(m.c){const n=document.createElement('div');n.className='msg';n.textContent='Sales reps selling from this room: '+(reps.length?reps.join(', '):'none yet')+'. Opening stock cost: '+fm(num(o.obCc)+num(o.obTc)+num(o.obHc))+'.';d.append(n)}
     if(m.c){const rb=document.createElement('div');rb.style.cssText='display:flex;gap:6px;margin:8px 0';rb.append(btn('Adjust stock',e=>{e.preventDefault();openSA(m.c)}),btn('Transfer stock',e=>{e.preventDefault();openTR(m.c)}));d.append(rb)}
     if(m.c&&st.edit){
       const rw=document.createElement('div');rw.style.cssText='display:flex;gap:6px;margin:8px 0';
-      rw.append(btn('Edit',e=>{e.preventDefault();openCr(m.c)}),btn('Remove',e=>{if(gs.length||reps.length)return say('This cold room is still used by goats or sales reps, so it cannot be removed.',1);del('coldrooms/'+m.id)(e)}));
+      rw.append(btn('Edit',e=>{e.preventDefault();openCr(m.c)}),btn('Remove',e=>{if(gs.length||reps.length)return say('This cold room is still used by slaughtered animals or sales reps, so it cannot be removed.',1);del('coldrooms/'+m.id)(e)}));
       d.append(rw);
     }
     const t=document.createElement('table');
-    t.innerHTML='<thead><tr><th>Item</th><th>Stored</th><th>Adjusted</th><th>Sold</th><th>In stock</th></tr></thead><tbody>'+row.map((x,i)=>{const a=ad(['Carcass','Tripe','Head'][i]);return '<tr><td>'+x[0]+'</td><td>'+fm(x[1])+'</td><td>'+(a?fs(a):'–')+'</td><td>'+fm(x[2])+'</td><td><b>'+fm(x[1]+a-x[2])+'</b></td></tr>'}).join('')+'</tbody>';
+    t.innerHTML='<thead><tr>'+(multi?'<th>Animal</th>':'')+'<th>Item</th><th>Stored</th><th>Adjusted</th><th>Sold</th><th>In stock</th></tr></thead><tbody>'+lines.map(x=>'<tr>'+(multi?'<td>'+esc(anName(x.a))+'</td>':'')+'<td>'+x.lab+'</td><td>'+fm(x.stored)+'</td><td>'+(x.adj?fs(x.adj):'–')+'</td><td>'+fm(x.sold)+'</td><td><b>'+fm(x.bal)+'</b></td></tr>').join('')+'</tbody>';
     d.append(t);
     el.append(d);
   });
@@ -289,33 +322,34 @@ function coldTab(){
 function openSA(c){
   st.saCr=c.id;
   $('#sainfo').textContent='Cold room: '+c.name+'. Use this to correct what the system shows against what is really in the room.';
-  $('#sastat').textContent='';$('#saitem').value='Carcass';$('#satype').value='out';$('#saqty').value='';$('#sacost').value='';$('#sawhy').value='';$('#sadate').value=today();
+  $('#sastat').textContent='';anSel($('#saan'));$('#saitem').value='Carcass';$('#satype').value='out';$('#saqty').value='';$('#sacost').value='';$('#sawhy').value='';$('#sadate').value=today();
   saAfter();$('#sadlg').showModal();$('#saqty').focus();
 }
 function saAfter(){
-  const it=$('#saitem').value,out=$('#satype').value==='out',q=num($('#saqty').value),u=it==='Head'?'pcs':'kg',e=$('#saafter');
+  const an=$('#saan').value,it=$('#saitem').value,out=$('#satype').value==='out',q=num($('#saqty').value),u=it==='Head'?'pcs':'kg',e=$('#saafter');
   $('#sacl').hidden=out;
   if(!st.saCr)return;
-  const s=stockOf(it,st.saCr),r=s+(out?-q:q);
+  const s=stockOf(an,it,st.saCr),r=s+(out?-q:q);
   e.className='msg'+(r<-1e-9?' warn':'');
   let txt='In stock now: '+fm(s)+' '+u+(q?'. After this adjustment: '+fm(r)+' '+u+'.':'.');
-  if(out&&q){const M=costModel(),v=q*M.avg(st.saCr,it);txt+=' Estimated cost written off in profit and loss: '+fm(v)+'.'}
+  if(out&&q){const M=costModel(),v=q*M.avg(st.saCr,an,it);txt+=' Estimated cost written off in profit and loss: '+fm(v)+'.'}
   e.textContent=txt;
 }
-$('#saitem').onchange=$('#satype').onchange=$('#saqty').oninput=saAfter;
+$('#saan').onchange=$('#saitem').onchange=$('#satype').onchange=$('#saqty').oninput=saAfter;
 $('#closeSA').onclick=()=>$('#sadlg').close();
 $('#saveSA').onclick=async e=>{
-  const cr=st.saCr,it=$('#saitem').value,out=$('#satype').value==='out',q=num($('#saqty').value),why=$('#sawhy').value.trim();
+  const cr=st.saCr,an=$('#saan').value,it=$('#saitem').value,out=$('#satype').value==='out',q=num($('#saqty').value),why=$('#sawhy').value.trim();
+  if(!st.ans.some(a=>a.id===an))return say('Choose the animal type.',1);
   const sd=$('#sadate').value;
   if(!sd)return say('Pick the date of the adjustment.',1);
   if(sd>today())return say('The date cannot be in the future.',1);
   if(q<=0)return say('Enter the quantity.',1);
   if(it==='Head'&&Math.abs(q-Math.round(q))>1e-9)return say('Heads must be a whole number.',1);
   if(!why)return say('Enter the reason for the adjustment.',1);
-  if(out&&q>stockOf(it,cr)+1e-9)return say('You cannot remove more than is in stock ('+fm(stockOf(it,cr))+').',1);
+  if(out&&q>stockOf(an,it,cr)+1e-9)return say('You cannot remove more than is in stock ('+fm(stockOf(an,it,cr))+').',1);
   const cost=out?0:num($('#sacost').value);
   if(cost<0)return say('The cost cannot be less than zero.',1);
-  const ok=await save('stockadj',{cr,item:it,qty:out?-q:q,cost,date:sd,reason:why},e.target);
+  const ok=await save('stockadj',{cr,animal:an,item:it,qty:out?-q:q,cost,date:sd,reason:why},e.target);
   if(ok)$('#sadlg').close();
 };
 function openCr(c){
@@ -386,10 +420,10 @@ function guardDb(db){
 }
 function applyRole(){
   const r=myRole();st.edit=!!(st.admin||r.manage);
-  $('#navUsr').hidden=!st.admin;$('#navRol').hidden=!st.admin;$('#grpAdm').hidden=!st.admin;
+  $('#navUsr').hidden=!st.admin;$('#navRol').hidden=!st.admin;$('#navAnim').hidden=!st.admin;$('#grpAdm').hidden=!st.admin;
   let first=null,cur=null;
   document.querySelectorAll('nav button').forEach(b=>{
-    const s=b.dataset.t;if(s==='usr'||s==='rol'){if(b.getAttribute('aria-selected')==='true')cur=b;return}
+    const s=b.dataset.t;if(s==='usr'||s==='rol'||s==='anim'){if(b.getAttribute('aria-selected')==='true')cur=b;return}
     const lv=perm(s);b.hidden=lv==='none';
     if(!b.hidden&&!first)first=b;
     if(b.getAttribute('aria-selected')==='true')cur=b;
@@ -542,19 +576,20 @@ function regTab(){
   sel.innerHTML='<option value="">All cold rooms</option>'+st.crs.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
   if(k&&st.crs.some(c=>c.id===k))sel.value=k;
   const rooms=sel.value?[sel.value]:st.crs.map(c=>c.id);
-  const f=$('#rgfrom').value,t=$('#rgto').value,showAll=$('#rgall').checked;
-  regOne({item:'Carcass',kg:'carcassKg',ob:'obC',stats:'#rgstats',tab:'#rgtab',word:'carcass'},rooms,f,t,showAll);
-  regOne({item:'Tripe',kg:'tripeKg',ob:'obT',stats:'#rgstatsT',tab:'#rgtabT',word:'tripe (Matumbo)'},rooms,f,t,showAll);
-  regOne({item:'Head',kg:null,ob:'obH',stats:'#rgstatsH',tab:'#rgtabH',word:'heads',unit:'pcs'},rooms,f,t,showAll);
+  const f=$('#rgfrom').value,t=$('#rgto').value,showAll=$('#rgall').checked,an=$('#rgan').value;
+  regOne({item:'Carcass',kg:'carcassKg',ob:'obC',stats:'#rgstats',tab:'#rgtab',word:'carcass'},rooms,f,t,showAll,an);
+  regOne({item:'Tripe',kg:'tripeKg',ob:'obT',stats:'#rgstatsT',tab:'#rgtabT',word:'tripe (Matumbo)'},rooms,f,t,showAll,an);
+  regOne({item:'Head',kg:null,ob:'obH',stats:'#rgstatsH',tab:'#rgtabH',word:'heads',unit:'pcs'},rooms,f,t,showAll,an);
 }
-function regOne(c,rooms,f,t,showAll){
-  const inS=id=>rooms.includes(id),u=c.unit||'kg',nf=c.unit?fm:f1;
+// an: one animal type, or '' for all of them together.
+function regOne(c,rooms,f,t,showAll,an){
+  const inS=id=>rooms.includes(id),inA=x=>!an||recAn(x)===an,u=c.unit||'kg',nf=c.unit?fm:f1;
   const ev={};const add=(d,key,v)=>{if(!d)return;(ev[d]=ev[d]||{nw:0,sold:0,adj:0})[key]+=v};
-  st.sl.filter(s=>!s.condemned&&inS(s.cr)).forEach(s=>add(s.date,'nw',c.kg?num(s[c.kg]):1));
-  st.sales.filter(s=>s.item===c.item&&inS(s.cr)).forEach(s=>add(s.date,'sold',num(s.qty)));
-  st.sadj.filter(a=>a.item===c.item&&inS(a.cr)).forEach(a=>add(a.date,'adj',num(a.qty)));
-  st.trs.filter(x=>x.item===c.item).forEach(x=>{const i=inS(x.to),o=inS(x.from);if(i&&!o)add(x.date,'adj',num(x.qty));if(o&&!i)add(x.date,'adj',-num(x.qty))});
-  const opening=rooms.reduce((s,id)=>s+num((crOf(id)||{})[c.ob]),0);
+  st.sl.filter(s=>!s.condemned&&inS(s.cr)&&(!an||slAn(s)===an)).forEach(s=>add(s.date,'nw',c.kg?num(s[c.kg]):1));
+  st.sales.filter(s=>s.item===c.item&&inS(s.cr)&&inA(s)).forEach(s=>add(s.date,'sold',num(s.qty)));
+  st.sadj.filter(a=>a.item===c.item&&inS(a.cr)&&inA(a)).forEach(a=>add(a.date,'adj',num(a.qty)));
+  st.trs.filter(x=>x.item===c.item&&inA(x)).forEach(x=>{const i=inS(x.to),o=inS(x.from);if(i&&!o)add(x.date,'adj',num(x.qty));if(o&&!i)add(x.date,'adj',-num(x.qty))});
+  const opening=!an||an===AN0?rooms.reduce((s,id)=>s+num((crOf(id)||{})[c.ob]),0):0;
   const days=Object.keys(ev).sort(),today=localDay();
   const stEl=$(c.stats),tb=$(c.tab);
   if(!days.length&&!opening){stEl.innerHTML='';tb.innerHTML='<div class="msg">No '+c.word+' stock movement yet.</div>';return}
@@ -572,7 +607,7 @@ function regOne(c,rooms,f,t,showAll){
   rows.reverse();
   fill(tb,['Date','Balance b/f','New stock','Total '+c.word,'Balance after sales','Sold '+c.word,'Adjustments'],rows.map(r=>[esc(r[0]),nf(r[1]),r[2]?nf(r[2]):'–',nf(r[3]),'<b>'+nf(r[4])+'</b>',r[5]?nf(r[5]):'–',r[6]?fs(r[6]):'–']));
 }
-$('#rgcr').onchange=$('#rgall').onchange=()=>{st.pg={};regTab()};
+$('#rgcr').onchange=$('#rgan').onchange=$('#rgall').onchange=()=>{st.pg={};regTab()};
 $('#rgfrom').onchange=$('#rgto').onchange=regTab;
 const SV='http://www.w3.org/2000/svg';
 function svgEl(n,a,txt){const e=document.createElementNS(SV,n);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
@@ -689,19 +724,19 @@ function chartsTab(){
   }
   el.append(c);
   // 3 stock by cold room
-  c=vcard('Carcass stock by cold room','kg in stock now');
+  c=vcard('Carcass stock by cold room','kg in stock now, all animal types');
   if(!st.crs.length)c.append(Object.assign(document.createElement('div'),{className:'empty',textContent:'No cold rooms yet.'}));
   else{
-    const it=st.crs.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>({n:r.name,v:Math.round(stockOf('Carcass',r.id)*10)/10}));
+    const it=st.crs.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>({n:r.name,v:Math.round(stockAll('Carcass',r.id)*10)/10}));
     hbarChart(c,it,'kg');
-    vtable(c,['Cold room','Carcass kg','Tripe (Matumbo) kg','Heads'],st.crs.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>[r.name,fm(stockOf('Carcass',r.id)),fm(stockOf('Tripe',r.id)),fm(stockOf('Head',r.id))]));
+    vtable(c,['Cold room','Carcass kg','Tripe (Matumbo) kg','Heads'],st.crs.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>[r.name,fm(stockAll('Carcass',r.id)),fm(stockAll('Tripe',r.id)),fm(stockAll('Head',r.id))]));
   }
   el.append(c);
   // 4 sales by item
   c=vcard('Sales by item',per+' · value sold');
   if(!sa.length)c.append(Object.assign(document.createElement('div'),{className:'empty',textContent:'No sales in this period.'}));
   else{
-    const m={};sa.forEach(x=>m[il(x.item)]=(m[il(x.item)]||0)+num(x.total));
+    const m={};sa.forEach(x=>m[pil(x)]=(m[pil(x)]||0)+num(x.total));
     const it=Object.keys(m).map(k=>({n:k,v:Math.round(m[k]*100)/100})).sort((a,b)=>b.v-a.v);
     hbarChart(c,it,'sold');
     vtable(c,['Item','Value sold'],it.map(x=>[x.n,fm(x.v)]));
@@ -713,7 +748,7 @@ function chartsTab(){
   c=vcard('Sales, costs and profit',per+' · net profit '+fm(P.net));
   if(!P.revT&&!P.expT&&!P.cogsT)empty(c,'No sales or expenses in this period.');
   else{
-    const it=[{n:'Sales',v:P.revT},{n:'Cost of goats sold',v:P.cogsT},{n:'Written off',v:P.condCost+P.woT},{n:'Expenses',v:P.expT}].map(x=>({n:x.n,v:Math.round(x.v*100)/100}));
+    const it=[{n:'Sales',v:P.revT},{n:'Cost of animals sold',v:P.cogsT},{n:'Written off',v:P.condCost+P.woT},{n:'Expenses',v:P.expT}].map(x=>({n:x.n,v:Math.round(x.v*100)/100}));
     hbarChart(c,it,'amount');
     vtable(c,['Line','Amount'],it.map(x=>[x.n,fm(x.v)]).concat([['Gross profit',fm(P.gp)],['Net profit',fm(P.net)]]));
   }
@@ -837,44 +872,47 @@ $('#saveEc').onclick=async()=>{
     $('#ecdlg').close();say(ed?'Category updated.':'Category added.');
   }catch(e){say('Could not save. Try again.',1)}
 };
-function allocOf(){const a=st.settings.find(x=>x.id==='costalloc');return a&&a.c!=null?{c:num(a.c),t:num(a.t),h:num(a.h)}:{c:100,t:0,h:0}}
+// How an animal type's purchase cost is split between carcass, tripe and head (percent).
+function allocOf(an){const a=anOf(an);if(a&&a.allocC!=null)return {c:num(a.allocC),t:num(a.allocT),h:num(a.allocH)};const o=st.settings.find(x=>x.id==='costalloc');return o&&o.c!=null?{c:num(o.c),t:num(o.t),h:num(o.h)}:{c:100,t:0,h:0}}
 // Moving weighted-average cost, worked through every stock movement in date order.
 // Each sale, write-off and transfer is charged at the average cost in its cold room
 // on the day it happened, so later deliveries never change the cost of earlier sales.
 function costModel(){
-  const al=allocOf(),L={};
-  const lay=(cr,it)=>{const k=(cr||'')+'|'+it;return L[k]||(L[k]={qty:0,cost:0,last:0})};
+  const L={};
+  // Stock is costed per cold room, animal type and item.
+  const lay=(cr,an,it)=>{const k=(cr||'')+'|'+an+'|'+it;return L[k]||(L[k]={qty:0,cost:0,last:0})};
   const avgNow=l=>l.qty>1e-9?l.cost/l.qty:l.last;
-  const put=(cr,it,q,c)=>{const l=lay(cr,it);l.qty+=q;l.cost+=c;if(l.qty>1e-9)l.last=l.cost/l.qty};
-  const take=(cr,it,q)=>{const l=lay(cr,it),a=avgNow(l),v=q*a;l.last=a;l.qty-=q;l.cost-=v;if(l.qty<=1e-9)l.cost=Math.min(0,l.qty)*a;return v};
+  const put=(cr,an,it,q,c)=>{const l=lay(cr,an,it);l.qty+=q;l.cost+=c;if(l.qty>1e-9)l.last=l.cost/l.qty};
+  const take=(cr,an,it,q)=>{const l=lay(cr,an,it),a=avgNow(l),v=q*a;l.last=a;l.qty-=q;l.cost-=v;if(l.qty<=1e-9)l.cost=Math.min(0,l.qty)*a;return v};
   const gc=s=>{const l=lotOf(s.lot);return l&&num(l.count)?num(l.cost)/num(l.count):0};
   let noCost=0;
   // k: 0 = stock coming in, 1 = transfers, 2 = stock going out (same-day order)
   const ev=[];
-  st.crs.forEach(c=>ev.push({d:'',k:0,at:0,f:()=>{put(c.id,'Carcass',num(c.obC),num(c.obCc));put(c.id,'Tripe',num(c.obT),num(c.obTc));put(c.id,'Head',num(c.obH),num(c.obHc))}}));
+  st.crs.forEach(c=>ev.push({d:'',k:0,at:0,f:()=>{put(c.id,AN0,'Carcass',num(c.obC),num(c.obCc));put(c.id,AN0,'Tripe',num(c.obT),num(c.obTc));put(c.id,AN0,'Head',num(c.obH),num(c.obHc))}}));
   st.sl.filter(s=>!s.condemned).forEach(s=>{
-    const g=gc(s);if(!g)noCost++;
-    ev.push({d:s.date||'',k:0,at:num(s.at),f:()=>{put(s.cr,'Carcass',num(s.carcassKg),g*al.c/100);put(s.cr,'Tripe',num(s.tripeKg),g*al.t/100);put(s.cr,'Head',1,g*al.h/100)}});
+    const g=gc(s),an=slAn(s),al=allocOf(an);if(!g)noCost++;
+    ev.push({d:s.date||'',k:0,at:num(s.at),f:()=>{put(s.cr,an,'Carcass',num(s.carcassKg),g*al.c/100);put(s.cr,an,'Tripe',num(s.tripeKg),g*al.t/100);put(s.cr,an,'Head',1,g*al.h/100)}});
   });
   const wo=[],saleCost={};
   st.sadj.forEach(a=>{const q=num(a.qty);
-    if(q>0)ev.push({d:a.date||'',k:0,at:num(a.at),f:()=>put(a.cr,a.item,q,num(a.cost))});
-    else if(q<0)ev.push({d:a.date||'',k:2,at:num(a.at),f:()=>wo.push({a,v:take(a.cr,a.item,-q)})});
+    if(q>0)ev.push({d:a.date||'',k:0,at:num(a.at),f:()=>put(a.cr,recAn(a),a.item,q,num(a.cost))});
+    else if(q<0)ev.push({d:a.date||'',k:2,at:num(a.at),f:()=>wo.push({a,v:take(a.cr,recAn(a),a.item,-q)})});
   });
-  st.trs.forEach(r=>ev.push({d:r.date||'',k:1,at:num(r.at),f:()=>{const q=num(r.qty);put(r.to,r.item,q,take(r.from,r.item,q))}}));
-  st.sales.filter(x=>['Carcass','Tripe','Head'].includes(x.item)).forEach(x=>ev.push({d:x.date||'',k:2,at:num(x.at),f:()=>{saleCost[x.id]=take(x.cr,x.item,num(x.qty))}}));
+  st.trs.forEach(r=>ev.push({d:r.date||'',k:1,at:num(r.at),f:()=>{const q=num(r.qty),an=recAn(r);put(r.to,an,r.item,q,take(r.from,an,r.item,q))}}));
+  st.sales.filter(x=>['Carcass','Tripe','Head'].includes(x.item)).forEach(x=>ev.push({d:x.date||'',k:2,at:num(x.at),f:()=>{saleCost[x.id]=take(x.cr,recAn(x),x.item,num(x.qty))}}));
   ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.k-b.k||a.at-b.at).forEach(e=>e.f());
-  const avg=(cr,it)=>{const x=L[(cr||'')+'|'+it];return x?avgNow(x):0};
+  const avg=(cr,an,it)=>{const x=L[(cr||'')+'|'+an+'|'+it];return x?avgNow(x):0};
   let stockVal=0;Object.keys(L).forEach(k=>{const x=L[k];if(x.qty>1e-9)stockVal+=x.cost});
-  return {L,avg,gc,al,noCost,lay,wo,saleCost,stockVal};
+  return {L,avg,gc,noCost,lay,wo,saleCost,stockVal};
 }
 function pnlCalc(f,t){
   const M=costModel(),inR=d=>d&&(!f||d>=f)&&(!t||d<=t);
   const rev={},cogs={};let revT=0,cogsT=0,cash=0,adjC=0,adjD=0;
   const sa=st.sales.filter(x=>inR(x.date));
   sa.forEach(x=>{
-    rev[x.item]=(rev[x.item]||0)+num(x.total);revT+=num(x.total);cash+=num(x.paid);
-    if(['Carcass','Tripe','Head'].includes(x.item)){const c=M.saleCost[x.id]||0;cogs[x.item]=(cogs[x.item]||0)+c;cogsT+=c}
+    const k=recAn(x)+'|'+x.item;
+    rev[k]=(rev[k]||0)+num(x.total);revT+=num(x.total);cash+=num(x.paid);
+    if(['Carcass','Tripe','Head'].includes(x.item)){const c=M.saleCost[x.id]||0;cogs[k]=(cogs[k]||0)+c;cogsT+=c}
   });
   st.pays.filter(x=>inR(x.date)).forEach(x=>cash+=num(x.amount));
   adjsOk().filter(a=>inR(a.date)).forEach(a=>{if(a.type==='debit')adjD+=num(a.amount);else adjC+=num(a.amount)});
@@ -890,9 +928,9 @@ function pnlCalc(f,t){
 }
 function pnlTab(){
   if($('#pnl').hidden)return;
-  const al=allocOf();
-  [['alc',al.c],['alt',al.t],['alh',al.h]].forEach(x=>{const e=$('#'+x[0]);if(document.activeElement!==e)e.value=x[1];e.disabled=!st.edit});
-  $('#alsave').hidden=!st.edit;
+  $('#alinfo').innerHTML='<table><tr><th>Animal type</th><th>Carcass</th><th>Tripe (Matumbo)</th><th>Head</th></tr>'+anList().map(a=>{const x=allocOf(a.id);return '<tr><td>'+esc(a.name)+'</td><td>'+fm(x.c)+'%</td><td>'+fm(x.t)+'%</td><td>'+fm(x.h)+'%</td></tr>'}).join('')+'</table>';
+  // "goat|Carcass" → "Goat carcass"
+  const pk=k=>{const i=k.indexOf('|');return pil({animal:k.slice(0,i),item:k.slice(i+1)})},byLab=(a,b)=>pk(a).localeCompare(pk(b));
   const f=$('#pnfrom').value,t=$('#pnto').value,P=pnlCalc(f,t);
   $('#pnstats').innerHTML=[[fm(P.revT),'Sales'],[fm(P.gp),'Gross profit'],[fm(P.net),'Net profit'],[P.revT?Math.round(P.net/P.revT*1000)/10+'%':'–','Net margin']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
   const tb=$('#pntab');tb.innerHTML='';
@@ -900,40 +938,70 @@ function pnlTab(){
     a.style.paddingLeft=(o.ind||0)*18+8+'px';if(o.b){a.style.fontWeight=b.style.fontWeight='700';tr.style.borderTop='1px solid var(--ln)'}if(o.h){a.style.cssText+=';font-weight:700;color:var(--mu);font-size:.8rem;text-transform:uppercase;padding-top:14px'}
     tr.append(a,b);tb.append(tr)};
   row('Sales','',{h:1});
-  Object.keys(P.rev).sort().forEach(k=>row(il(k),P.rev[k],{ind:1}));
+  Object.keys(P.rev).sort(byLab).forEach(k=>row(pk(k),P.rev[k],{ind:1}));
   if(P.adjD)row('Debit adjustments',P.adjD,{ind:1});
   if(P.adjC)row('Credit adjustments',-P.adjC,{ind:1});
   row('Total sales',P.revT,{b:1});
-  row('Cost of sales (goat cost charged to products sold)','',{h:1});
-  ['Carcass','Tripe','Head'].forEach(k=>{if(P.cogs[k]!=null)row(il(k),-P.cogs[k],{ind:1})});
+  row('Cost of sales (animal cost charged to products sold)','',{h:1});
+  Object.keys(P.cogs).sort(byLab).forEach(k=>row(pk(k),-P.cogs[k],{ind:1}));
   row('Total cost of sales',-P.cogsT,{b:1});
   row('Gross profit',P.gp,{b:1});
   row('Other costs','',{h:1});
-  row('Condemned goats written off ('+P.cond+')',-P.condCost,{ind:1});
+  row('Condemned animals written off ('+P.cond+')',-P.condCost,{ind:1});
   if(P.woN)row('Cold room stock written off ('+P.woN+' adjustment'+(P.woN>1?'s':'')+')',-P.woT,{ind:1});
   row('Expenses','',{h:1});
   Object.keys(P.exp).sort().forEach(k=>row(k,-P.exp[k],{ind:1}));
   row('Total expenses',-P.expT,{b:1});
   row('Net profit',P.net,{b:1});
-  $('#pnnote').textContent='Cash received in this period: '+fm(P.cash)+'. Goats bought in this period (not charged until sold): '+fm(P.bought)+'. Value of stock on hand now: '+fm(P.stockVal)+'.';
+  $('#pnnote').textContent='Cash received in this period: '+fm(P.cash)+'. Animals bought in this period (not charged until sold): '+fm(P.bought)+'. Value of stock on hand now: '+fm(P.stockVal)+'.';
   const ck=[];
-  if(P.M.noCost)ck.push(P.M.noCost+' slaughtered goat(s) belong to deliveries with no cost recorded, so their cost is 0.');
+  if(P.M.noCost)ck.push(P.M.noCost+' slaughtered animal(s) belong to deliveries with no cost recorded, so their cost is 0.');
   st.crs.forEach(c=>{if((num(c.obC)||num(c.obT)||num(c.obH))&&!(num(c.obCc)||num(c.obTc)||num(c.obHc)))ck.push('Cold room '+c.name+' has opening stock but no opening cost.');if(c.obCc==null)ck.push('Cold room '+c.name+' has no opening cost entered yet (edit it).')});
   if(st.sales.some(x=>['Carcass','Tripe','Head'].includes(x.item)&&!crOfId(x.cr)))ck.push('Some sales are not linked to a cold room, so no cost is charged for them.');
-  if(Math.abs(al.c+al.t+al.h-100)>0.01)ck.push('The cost split does not add up to 100%.');
+  anList().forEach(a=>{const x=allocOf(a.id);if(Math.abs(x.c+x.t+x.h-100)>0.01)ck.push('The cost split for '+a.name+' does not add up to 100%.')});
   const sk=st.sales.filter(x=>x.item==='Skin'||x.item==='Other').length;if(sk)ck.push(sk+' sale(s) of Skin or Other have no cost charged (no stock is tracked for them).');
   const el=$('#pnchk');el.innerHTML='';
   if(!ck.length)el.innerHTML='<div class="msg">No problems found.</div>';
   ck.forEach(x=>{const d=document.createElement('div');d.className='msg warn';d.textContent=x;el.append(d)});
 }
 const crOfId=id=>st.crs.find(c=>c.id===id);
-$('#pnfrom').onchange=$('#pnto').onchange=pnlTab;
-$('#alsave').onclick=async()=>{
-  const c=num($('#alc').value),t=num($('#alt').value),h=num($('#alh').value),m=$('#alstat');
-  if(c<0||t<0||h<0||Math.abs(c+t+h-100)>0.01){m.className='msg warn';m.textContent='The three shares must be zero or more and add up to 100.';return}
-  if(!st.db){m.className='msg warn';m.textContent='Saving is not available here.';return}
-  try{await st.db.doc('settings/costalloc').set({c,t,h});m.className='msg';m.textContent='Saved.'}catch(e){m.className='msg warn';m.textContent='Could not save. Try again.'}
+function anTab(){
+  const el=$('#anlist');if(!el)return;
+  $('#openAn').hidden=!st.admin;
+  const rows=anList(),got=id=>st.lots.filter(l=>lotAn(l)===id).reduce((a,l)=>a+num(l.count),0);
+  fill(el,['Animal type','Carcass at most','Tripe (Matumbo) at most','Usual yield','Cost split (carcass / tripe / head)','Animals received'],
+    rows.map(a=>{const L=lim(a.id),x=allocOf(a.id);return [esc(a.name),fm(L.pct)+'% of live weight',L.tmax!=null?fm(L.tmax)+' kg':'No limit',fm(L.lo)+'% to '+fm(L.hi)+'%',fm(x.c)+' / '+fm(x.t)+' / '+fm(x.h)+' %',got(a.id)]}),
+    st.admin?rows.map(a=>'animals/'+a.id):null,null,st.admin?i=>mkb('Edit',()=>openAn(rows[i])):null);
+}
+function openAn(a){
+  st.anEd=a?a.id:null;
+  $('#anttl').textContent=a?'Edit animal type':'Add animal type';$('#anstat').textContent='';
+  const L=a?lim(a.id):{pct:60,tmax:null,lo:45,hi:60},x=allocOf(a?a.id:AN0);
+  $('#anname').value=a?a.name:'';$('#anpct').value=L.pct;$('#antmax').value=L.tmax!=null?L.tmax:'';$('#anylo').value=L.lo;$('#anyhi').value=L.hi;
+  $('#anac').value=x.c;$('#anat').value=x.t;$('#anah').value=x.h;
+  $('#andlg').showModal();$('#anname').focus();
+}
+$('#openAn').onclick=()=>openAn(null);
+$('#closeAn').onclick=()=>$('#andlg').close();
+$('#saveAn').onclick=async e=>{
+  const n=$('#anname').value.trim(),ed=st.anEd,pct=num($('#anpct').value),tv=$('#antmax').value,lo=num($('#anylo').value),hi=num($('#anyhi').value);
+  const c=num($('#anac').value),t=num($('#anat').value),h=num($('#anah').value);
+  if(!n)return say('Enter the name of the animal type.',1);
+  if(st.ans.some(x=>x.id!==ed&&x.name.toLowerCase()===n.toLowerCase()))return say('That animal type already exists.',1);
+  if(pct<=0||pct>100)return say('The carcass limit must be more than 0% and at most 100% of the live weight.',1);
+  if(tv!==''&&num(tv)<0)return say('The tripe (Matumbo) limit cannot be less than zero.',1);
+  if(lo<0||hi>100||lo>hi)return say('The usual yield must run from a lower to a higher percentage, between 0 and 100.',1);
+  if(c<0||t<0||h<0||Math.abs(c+t+h-100)>0.01)return say('The three cost shares must be zero or more and add up to 100.',1);
+  if(!st.raw)return say('Saving is not available here.',1);
+  const data={name:n,carcassPct:pct,tripeMax:tv===''?null:num(tv),yieldLo:lo,yieldHi:hi,allocC:c,allocT:t,allocH:h};
+  e.target.disabled=true;
+  try{
+    if(ed)await st.raw.doc('animals/'+ed).update(data);else await st.raw.collection('animals').add({...data,at:Date.now()});
+    $('#andlg').close();say(ed?'Animal type updated.':'Animal type added.');
+  }catch(x){say('Could not save. Try again.',1)}
+  e.target.disabled=false;
 };
+$('#pnfrom').onchange=$('#pnto').onchange=pnlTab;
 function supTab(){
   const el=$('#suplist');el.innerHTML='';
   if(!st.sups.length){el.innerHTML='<div class="msg">No suppliers yet.</div>';return}
@@ -1000,7 +1068,7 @@ function supplierList(){
 }
 $('#sup').onchange=()=>{$('#supnl').hidden=$('#sup').value!=='__new'};
 $('#addG').onclick=addG;
-$('#openR').onclick=()=>{$('#dstat').textContent='';$('#ddate').textContent='Delivery date: '+$('#date').value;$('#rdlg').showModal()};
+$('#openR').onclick=()=>{anSel($('#ran'));$('#dstat').textContent='';$('#ddate').textContent='Delivery date: '+$('#date').value;$('#rdlg').showModal()};
 $('#closeR').onclick=()=>$('#rdlg').close();
 $('#openS').onclick=()=>{$('#sstat').textContent='';$('#sdate').textContent='Slaughter date: '+$('#date').value;$('#sdlg').showModal();$('#tagq').focus()};
 $('#closeS').onclick=()=>$('#sdlg').close();
@@ -1028,7 +1096,7 @@ function findTag(){
   if(!q)return;
   const hits=[];
   st.lots.forEach(l=>(l.tags||[]).forEach((t,i)=>{if(String(t).toLowerCase().includes(q))hits.push({l,i,t})}));
-  if(!hits.length){res.textContent='No goat found with that tag.';return}
+  if(!hits.length){res.textContent='No animal found with that tag.';return}
   const exact=hits.filter(h=>String(h.t).toLowerCase()===q);
   const list=(exact.length?exact:hits).slice(0,6);
   const ok=list.filter(h=>!whyNot(h));
@@ -1036,7 +1104,7 @@ function findTag(){
   list.forEach(h=>{
     const why=whyNot(h),b=document.createElement('button');
     b.className='x';b.type='button';b.style.margin='0 6px 6px 0';
-    b.textContent=h.t+' · '+gtxt(h.l,h.i)+' · '+f1(h.l.weights[h.i])+' kg'+(why?' · '+why:'');
+    b.textContent=h.t+' · '+anName(lotAn(h.l))+' · '+gtxt(h.l,h.i)+' · '+f1(h.l.weights[h.i])+' kg'+(why?' · '+why:'');
     if(why)b.disabled=true;else b.onclick=()=>pick(h.l,h.i);
     res.append(b);
   });
@@ -1046,16 +1114,19 @@ $('#lotsel').onchange=goats;
 $('#goatsel').onchange=fillLive;
 $('#saveR').onclick=async e=>{
   const isNew=$('#sup').value==='__new',sup=(isNew?$('#supnew').value:$('#sup').value).trim(),cnt=st.gws.length;
-  if(!sup||cnt<1)return say('Enter the supplier and add at least one goat weight.',1);
+  const an=$('#ran').value;
+  if(!st.ans.some(a=>a.id===an))return say('Choose the animal type.',1);
+  if(!sup||cnt<1)return say('Enter the supplier and add at least one animal.',1);
   const dup=st.gts.find(tagUsed);
-  if(dup)return say('Tag '+dup+' was just used in another delivery. Remove the goats and enter them again with a new tag.',1);
+  if(dup)return say('Tag '+dup+' was just used in another delivery. Remove the animals and enter them again with a new tag.',1);
   if(isNew&&st.db&&!st.sups.some(x=>x.name.toLowerCase()===sup.toLowerCase())){try{await st.db.collection('suppliers').add({name:sup,at:Date.now()})}catch(e){}}
   const d=$('#date').value,k=st.lots.filter(l=>l.date===d).reduce((m,l)=>Math.max(m,parseInt(String(l.code||'').split('-').pop(),10)||0),0)+1;
-  const okS=await save('lots',{date:d,supplier:sup,count:cnt,weights:st.gws.slice(),tags:st.gts.slice(),genders:st.ggs.slice(),conds:st.gcs.slice(),liveKg:st.gws.reduce((a,b)=>a+b,0),cost:num($('#cost').value),code:'L'+d.slice(5).replace('-','')+'-'+k},e.target);
+  const okS=await save('lots',{animal:an,date:d,supplier:sup,count:cnt,weights:st.gws.slice(),tags:st.gts.slice(),genders:st.ggs.slice(),conds:st.gcs.slice(),liveKg:st.gws.reduce((a,b)=>a+b,0),cost:num($('#cost').value),code:'L'+d.slice(5).replace('-','')+'-'+k},e.target);
   if(!okS)return;
   ['supnew','cost','gw','gt'].forEach(i=>$('#'+i).value='');$('#sup').value='';$('#supnl').hidden=true;st.gws=[];st.gts=[];st.ggs=[];st.gcs=[];chips();$('#rdlg').close();
 };
-// Stops two devices recording the same goat at the same moment: each goat gets one claim document.
+// Stops two devices recording the same animal at the same moment: each animal gets one claim document
+// (the collection is still called goatclaims from before there were animal types).
 const claimPath=(lot,i)=>'goatclaims/'+lot+'_'+i;
 const TAB=Math.random().toString(36).slice(2);
 async function claimGoat(lot,i){
@@ -1063,43 +1134,44 @@ async function claimGoat(lot,i){
   try{
     const ref=st.raw.doc(claimPath(lot,i));
     const r=await ref.acquire({holder:(st.meId||'staff')+'-'+TAB,ttlMs:15000});
-    if(!r.acquired)return 'Someone else is recording this goat right now. Check the slaughter list in a moment.';
+    if(!r.acquired)return 'Someone else is recording this animal right now. Check the slaughter list in a moment.';
     const g=await ref.get(),d=g.exists?g.data()||{}:{};
     // A claim older than a minute with no slaughter record behind it is left over from a failed save.
-    if(d.claimed&&Date.now()-num(d.at)<60000)return 'This goat has just been recorded on another device.';
-    if(d.claimed&&st.sl.some(z=>z.lot===lot&&z.idx===i))return 'This goat has already been recorded as slaughtered.';
+    if(d.claimed&&Date.now()-num(d.at)<60000)return 'This animal has just been recorded on another device.';
+    if(d.claimed&&st.sl.some(z=>z.lot===lot&&z.idx===i))return 'This animal has already been recorded as slaughtered.';
     await ref.set({claimed:true,by:st.me,at:Date.now()});
   }catch(e){}
   return 'ok';
 }
 async function saveSl(e,more){
   const lot=$('#lotsel').value,gi=$('#goatsel').value,c=num($('#ckg').value);
-  if(!lot||gi==='')return say('Choose a delivery and a goat first.',1);
+  if(!lot||gi==='')return say('Choose a delivery and an animal first.',1);
   const lw=num($('#slk').value),tw=num($('#tkg').value);
   if(lw<=0)return say('Enter the live weight.',1);
+  const L=lim(lotAn(lotOf(lot)));
   if(!$('#cond').checked){
     if(c<0)return say('Carcass weight cannot be less than zero.',1);
     if($('#ckg').value===''||c===0)return say('Enter the carcass weight.',1);
-    if(c>lw*0.6)return say('Carcass weight cannot be more than 60% of the live weight ('+f1(lw*0.6)+' kg).',1);
+    if(c>lw*L.pct/100)return say('Carcass weight cannot be more than '+L.pct+'% of the live weight ('+f1(lw*L.pct/100)+' kg).',1);
     if($('#tkg').value==='')return say('Enter the tripe (Matumbo) weight.',1);
     if(!$('#crsel').value)return say('Choose the cold room.',1);
-    if(tw<0||tw>6)return say('Tripe (Matumbo) weight must be between 0 and 6 kg.',1);
+    if(tw<0||(L.tmax!=null&&tw>L.tmax))return say(L.tmax!=null?'Tripe (Matumbo) weight must be between 0 and '+L.tmax+' kg.':'Tripe (Matumbo) weight cannot be less than zero.',1);
   }
   const l=lotOf(lot),i=Number(gi);
-  if(cnd(l,i)!=='fit')return say('This goat is not cleared for slaughter.',1);
-  if(st.sl.some(z=>z.lot===lot&&z.idx===i))return say('This goat has already been recorded as slaughtered.',1);
+  if(cnd(l,i)!=='fit')return say('This animal is not cleared for slaughter.',1);
+  if(st.sl.some(z=>z.lot===lot&&z.idx===i))return say('This animal has already been recorded as slaughtered.',1);
   const claim=await claimGoat(lot,i);
   if(claim!=='ok')return say(claim,1);
-  const okS=await save('slaughters',{date:$('#date').value,lot,idx:i,tag:(l.tags||[])[i]||l.code+'-'+(i+1),liveKg:num($('#slk').value)||num((l.weights||[])[i]),carcassKg:c,tripeKg:num($('#tkg').value),condemned:$('#cond').checked,cr:$('#cond').checked?'':$('#crsel').value},e.target);
+  const okS=await save('slaughters',{animal:lotAn(l),date:$('#date').value,lot,idx:i,tag:(l.tags||[])[i]||l.code+'-'+(i+1),liveKg:num($('#slk').value)||num((l.weights||[])[i]),carcassKg:c,tripeKg:num($('#tkg').value),condemned:$('#cond').checked,cr:$('#cond').checked?'':$('#crsel').value},e.target);
   if(!okS){if(st.raw)st.raw.doc(claimPath(lot,i)).delete().catch(()=>{});return}
   ['ckg','tkg','slk','tagq'].forEach(i=>$('#'+i).value='');st.lwk='';$('#tagres').textContent='';$('#cond').checked=false;
-  if(more){$('#tagq').focus();say('Saved. Enter the next goat.')}else $('#sdlg').close();
+  if(more){$('#tagq').focus();say('Saved. Enter the next animal.')}else $('#sdlg').close();
 }
 
 function openSlEdit(r){
   st.slEd=r;
   const l=lotOf(r.lot);
-  $('#seinfo').textContent='Goat '+r.tag+' · delivery '+(l?l.code:'?')+(l&&l.supplier?' · '+l.supplier:'');
+  $('#seinfo').textContent=anName(slAn(r))+' '+r.tag+' · delivery '+(l?l.code:'?')+(l&&l.supplier?' · '+l.supplier:'');
   $('#sestat').textContent='';
   $('#sedate').value=r.date||today();$('#sek').value=r.liveKg||'';$('#sec').value=r.condemned?'':(r.carcassKg??'');$('#set').value=r.condemned?'':(r.tripeKg??'');
   $('#secr').innerHTML='<option value="">Choose a cold room</option>'+st.crs.slice().sort((x,y)=>x.name.localeCompare(y.name)).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
@@ -1114,20 +1186,21 @@ $('#saveSE').onclick=async e=>{
   if(!d)return m('Pick the slaughter date.',1);
   if(d>today())return m('The date cannot be in the future.',1);
   if(lw<=0)return m('Enter the live weight.',1);
+  const an=slAn(r),L=lim(an);
   if(!cond){
     if($('#sec').value===''||c<=0)return m('Enter the carcass weight.',1);
-    if(c>lw*0.6)return m('Carcass weight cannot be more than 60% of the live weight ('+f1(lw*0.6)+' kg).',1);
+    if(c>lw*L.pct/100)return m('Carcass weight cannot be more than '+L.pct+'% of the live weight ('+f1(lw*L.pct/100)+' kg).',1);
     if($('#set').value==='')return m('Enter the tripe (Matumbo) weight.',1);
-    if(tw<0||tw>6)return m('Tripe (Matumbo) weight must be between 0 and 6 kg.',1);
+    if(tw<0||(L.tmax!=null&&tw>L.tmax))return m(L.tmax!=null?'Tripe (Matumbo) weight must be between 0 and '+L.tmax+' kg.':'Tripe (Matumbo) weight cannot be less than zero.',1);
     if(!cr)return m('Choose the cold room.',1);
     const oc=r.condemned?0:num(r.carcassKg),ot=r.condemned?0:num(r.tripeKg),orr=r.condemned?'':r.cr;
     for(const [it,nv,ov] of [['Carcass',c,oc],['Tripe',tw,ot]]){
-      const here=stockOf(it,cr);
+      const here=stockOf(an,it,cr);
       if(here!==null&&here-(orr===cr?ov:0)+nv<-1e-9)return m('That would leave the cold room with less than zero '+il(it)+' in stock.',1);
-      if(orr&&orr!==cr){const old=stockOf(it,orr);if(old!==null&&old-ov<-1e-9)return m('The old cold room has already sold some of this stock, so it cannot be moved.',1)}
+      if(orr&&orr!==cr){const old=stockOf(an,it,orr);if(old!==null&&old-ov<-1e-9)return m('The old cold room has already sold some of this stock, so it cannot be moved.',1)}
     }
   }else if(!r.condemned&&r.cr){
-    for(const [it,ov] of [['Carcass',num(r.carcassKg)],['Tripe',num(r.tripeKg)]]){const old=stockOf(it,r.cr);if(old!==null&&old-ov<-1e-9)return m('Some of this stock has already been sold, so it cannot be marked condemned.',1)}
+    for(const [it,ov] of [['Carcass',num(r.carcassKg)],['Tripe',num(r.tripeKg)]]){const old=stockOf(an,it,r.cr);if(old!==null&&old-ov<-1e-9)return m('Some of this stock has already been sold, so it cannot be marked condemned.',1)}
   }
   if(!st.db)return m('Saving is not available here.',1);
   e.target.disabled=true;
@@ -1166,52 +1239,61 @@ function salesTab(){
   const bal=balances(),owed=bal.reduce((a,b)=>a+Math.max(0,b.sold-b.paid),0);
   $('#lstats').innerHTML=[[fm(sold),'Sales'],[fm(got),'Money received'],[fm(owed),'Owed by customers'],[fm(ls.filter(s=>s.item==='Carcass').reduce((a,s)=>a+num(s.qty),0))+' kg','Carcass sold'],[fm(ls.filter(s=>s.item==='Tripe').reduce((a,s)=>a+num(s.qty),0))+' kg','Tripe (Matumbo) sold']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
   const ab=adjBySale(),btn=(t,f)=>{const b=document.createElement('button');b.className='x';b.textContent=t;b.onclick=f;return b};
-  fill($('#listL'),['Date','Customer','Sales rep','Item','Qty','Price','Total','Paid','Adjusted'],ls.map(s=>[esc(s.date),esc(custName(s.cust)),esc(repName(s.rep)),esc(il(s.item)),fm(s.qty)+' '+esc(s.unit),fm(s.price),fm(s.total),fm(s.paid),ab[s.id]?fs(ab[s.id]):'–']),ls.map(s=>'sales/'+s.id),null,i=>{const w=document.createElement('span');w.style.cssText='display:inline-flex;gap:6px';w.append(btn('Adjust',()=>openAdj(ls[i])));if(st.edit)w.append(btn('Edit',()=>openSaleEdit(ls[i])));return w});
+  fill($('#listL'),['Date','Customer','Sales rep','Item','Qty','Price','Total','Paid','Adjusted'],ls.map(s=>[esc(s.date),esc(custName(s.cust)),esc(repName(s.rep)),esc(pil(s)),fm(s.qty)+' '+esc(s.unit),fm(s.price),fm(s.total),fm(s.paid),ab[s.id]?fs(ab[s.id]):'–']),ls.map(s=>'sales/'+s.id),null,i=>{const w=document.createElement('span');w.style.cssText='display:inline-flex;gap:6px';w.append(btn('Adjust',()=>openAdj(ls[i])));if(st.edit)w.append(btn('Edit',()=>openSaleEdit(ls[i])));return w});
   const as=st.adjs.filter(a=>inR(a.date)&&(!cq||custName(a.cust).toLowerCase().includes(cq))).sort(byNew);
-  fill($('#listAdj'),['Date','Customer','Sales rep','Sale','Type','Amount','Reason'],as.map(a=>{const sl=st.sales.find(x=>x.id===a.sale);return [esc(a.date),esc(custName(a.cust)),esc(repName(a.rep)),sl?esc(sl.date+' '+il(sl.item)):'<span class="warn">Sale removed (not counted)</span>',a.type==='debit'?'Debit':'Credit',fm(a.amount),esc(a.reason||'')]}),as.map(a=>'adjustments/'+a.id),null,st.edit?i=>{if(!st.sales.some(x=>x.id===as[i].sale))return null;const b=document.createElement('button');b.className='x';b.textContent='Edit';b.onclick=()=>openAdjEdit(as[i]);return b}:null);
+  fill($('#listAdj'),['Date','Customer','Sales rep','Sale','Type','Amount','Reason'],as.map(a=>{const sl=st.sales.find(x=>x.id===a.sale);return [esc(a.date),esc(custName(a.cust)),esc(repName(a.rep)),sl?esc(sl.date+' '+pil(sl)):'<span class="warn">Sale removed (not counted)</span>',a.type==='debit'?'Debit':'Credit',fm(a.amount),esc(a.reason||'')]}),as.map(a=>'adjustments/'+a.id),null,st.edit?i=>{if(!st.sales.some(x=>x.id===as[i].sale))return null;const b=document.createElement('button');b.className='x';b.textContent='Edit';b.onclick=()=>openAdjEdit(as[i]);return b}:null);
 }
 function lunits(){
   const it=$('#litem').value,u=it==='Head'?'pcs':(it==='Carcass'||it==='Tripe')?'kg':null,s=$('#lunit');
   if(u){s.value=u;s.disabled=true}else{s.disabled=false;s.value='pcs'}
 }
-const trQty=(cr,item)=>st.trs.filter(a=>a.item===item).reduce((s,a)=>s+(a.to===cr?num(a.qty):0)-(a.from===cr?num(a.qty):0),0);
-const saQty=(cr,item)=>st.sadj.filter(a=>a.cr===cr&&a.item===item).reduce((s,a)=>s+num(a.qty),0)+trQty(cr,item);
+const trQty=(cr,an,item)=>st.trs.filter(a=>a.item===item&&recAn(a)===an).reduce((s,a)=>s+(a.to===cr?num(a.qty):0)-(a.from===cr?num(a.qty):0),0);
+const saQty=(cr,an,item)=>st.sadj.filter(a=>a.cr===cr&&a.item===item&&recAn(a)===an).reduce((s,a)=>s+num(a.qty),0)+trQty(cr,an,item);
 function crFloat(){
   const b=$('#crfbody'),d=$('#crfloat');if(!b)return;
   if(!st.crs.length){d.hidden=true;return}
   d.hidden=false;
   const cell=v=>'<td'+(v<-1e-9?' class="neg"':'')+'>'+fm(v)+'</td>';
-  const rows=st.crs.slice().sort((x,y)=>x.name.localeCompare(y.name));
-  const tot=[0,0,0];
-  b.innerHTML='<table><tr><th>Room</th><th>Carcass kg</th><th>Tripe (Matumbo) kg</th><th>Heads</th></tr>'+rows.map(c=>{const v=['Carcass','Tripe','Head'].map(it=>stockOf(it,c.id)||0);v.forEach((x,i)=>tot[i]+=x);return '<tr><td>'+esc(c.name)+'</td>'+v.map(cell).join('')+'</tr>'}).join('')+(rows.length>1?'<tr><td><b>Total</b></td>'+tot.map(cell).join('')+'</tr>':'')+'</table>';
+  const rows=st.crs.slice().sort((x,y)=>x.name.localeCompare(y.name)),multi=st.ans.length>1;
+  let html='';
+  // One row per cold room and animal type; types other than goat only once they have stock.
+  rows.forEach(c=>anIds().forEach(a=>{
+    const v=['Carcass','Tripe','Head'].map(it=>stockOf(a,it,c.id)||0);
+    if(a!==AN0&&!v.some(x=>Math.abs(x)>1e-9))return;
+    html+='<tr><td>'+esc(c.name)+(multi?' · '+esc(anName(a)):'')+'</td>'+v.map(cell).join('')+'</tr>';
+  }));
+  b.innerHTML='<table><tr><th>Room</th><th>Carcass kg</th><th>Tripe (Matumbo) kg</th><th>Heads</th></tr>'+html+'</table>';
 }
-function stockOf(item,cr){
-  const ok=st.sl.filter(s=>!s.condemned&&s.cr===cr),sold=st.sales.filter(s=>s.item===item&&s.cr===cr).reduce((a,s)=>a+num(s.qty),0);
-  const o=crOf(cr)||{};
-  if(item==='Carcass')return ok.reduce((a,s)=>a+num(s.carcassKg),0)+num(o.obC)+saQty(cr,item)-sold;
-  if(item==='Tripe')return ok.reduce((a,s)=>a+num(s.tripeKg),0)+num(o.obT)+saQty(cr,item)-sold;
-  if(item==='Head')return ok.length+num(o.obH)+saQty(cr,item)-sold;
+// Stock of one animal type's item in a cold room. Opening stock on cold rooms dates from before animal types, so it is goat.
+function stockOf(an,item,cr){
+  const ok=st.sl.filter(s=>!s.condemned&&s.cr===cr&&slAn(s)===an),sold=st.sales.filter(s=>s.item===item&&s.cr===cr&&recAn(s)===an).reduce((a,s)=>a+num(s.qty),0);
+  const o=an===AN0?(crOf(cr)||{}):{};
+  if(item==='Carcass')return ok.reduce((a,s)=>a+num(s.carcassKg),0)+num(o.obC)+saQty(cr,an,item)-sold;
+  if(item==='Tripe')return ok.reduce((a,s)=>a+num(s.tripeKg),0)+num(o.obT)+saQty(cr,an,item)-sold;
+  if(item==='Head')return ok.length+num(o.obH)+saQty(cr,an,item)-sold;
   return null;
 }
-const stockAvail=(it,cr)=>{const s=stockOf(it,cr);if(s===null)return null;const e=st.editSale;return s+(e&&e.item===it&&e.cr===cr?num(e.qty):0)};
+// Stock of an item in a cold room, all animal types together.
+const stockAll=(item,cr)=>anIds().reduce((a,an)=>a+(stockOf(an,item,cr)||0),0);
+const stockAvail=(an,it,cr)=>{const s=stockOf(an,it,cr);if(s===null)return null;const e=st.editSale;return s+(e&&e.item===it&&e.cr===cr&&recAn(e)===an?num(e.qty):0)};
 function custBalEx(id){const e=st.editSale;let b=custBal(id);if(e&&e.cust===id)b-=num(e.total)+(adjBySale()[e.id]||0)-num(e.paid);return b}
 function lstockInfo(){
-  const it=$('#litem').value,rp=st.reps.find(x=>x.id===$('#lrep').value),e=$('#lstock');
+  const an=$('#lan').value,it=$('#litem').value,rp=st.reps.find(x=>x.id===$('#lrep').value),e=$('#lstock');
   if(!rp){e.className='msg';e.textContent='Choose a sales rep to see the stock in their cold room.';return}
   const rm=crOf(rp.cr);
   if(!rm){e.className='msg warn';e.textContent='This sales rep has no cold room. Set one on the Sales reps page.';return}
-  const s=stockAvail(it,rp.cr);
+  const s=stockAvail(an,it,rp.cr);
   if(s===null){e.textContent='Cold room: '+rm.name;e.className='msg';return}
   const u=it==='Head'?'pcs':'kg',q=num($('#lqty').value),r=s-q;
   e.className='msg'+(r<-1e-9?' warn':'');
-  e.textContent='Cold room '+rm.name+'. In stock: '+fm(s)+' '+u+(q?(r<-1e-9?'. Not enough stock: short by '+fm(-r)+' '+u+'.':'. After this sale: '+fm(r)+' '+u+' remaining.'):'');
+  e.textContent='Cold room '+rm.name+'. '+anName(an)+' '+lc(il(it))+' in stock: '+fm(s)+' '+u+(q?(r<-1e-9?'. Not enough stock: short by '+fm(-r)+' '+u+'.':'. After this sale: '+fm(r)+' '+u+' remaining.'):'');
 }
-$('#litem').onchange=()=>{lunits();lstockInfo();autoPrice()};
+$('#lan').onchange=$('#litem').onchange=()=>{lunits();lstockInfo();autoPrice()};
 function ltot(){const q=num($('#lqty').value),p=num($('#lprice').value);$('#ltot').textContent=q&&p?'Total: '+fm(q*p):'';lstockInfo();creditInfo()}
 $('#lqty').oninput=$('#lprice').oninput=ltot;
 $('#lcust').onchange=()=>{$('#lnewl').hidden=$('#lcust').value!=='__new';syncRep();lstockInfo();autoPrice()};
 $('#lfrom').onchange=$('#lto').onchange=$('#lcq').oninput=salesTab;
-$('#openL').onclick=()=>{st.editSale=null;$('#lttl').textContent='Record sale';$('#saveL').textContent='Save sale';$('#ldl').hidden=true;$('#ldate').hidden=false;$('#lnewl').hidden=true;$('#lstat').textContent='';$('#ldate').textContent='Sale date: '+$('#date').value;$('#lcust').value='__none';$('#lnewl').hidden=true;$('#ldlg').showModal();lunits();syncRep();lstockInfo();autoPrice();$('#lqty').focus()};
+$('#openL').onclick=()=>{st.editSale=null;anSel($('#lan'));$('#lttl').textContent='Record sale';$('#saveL').textContent='Save sale';$('#ldl').hidden=true;$('#ldate').hidden=false;$('#lnewl').hidden=true;$('#lstat').textContent='';$('#ldate').textContent='Sale date: '+$('#date').value;$('#lcust').value='__none';$('#lnewl').hidden=true;$('#ldlg').showModal();lunits();syncRep();lstockInfo();autoPrice();$('#lqty').focus()};
 $('#closeL').onclick=()=>$('#ldlg').close();
 function openSaleEdit(s){
   st.editSale=s;
@@ -1219,7 +1301,7 @@ function openSaleEdit(s){
   $('#ldate').hidden=true;$('#ldl').hidden=false;$('#ldin').value=s.date;$('#lnewl').hidden=true;
   $('#lcust').value=s.cust||'';
   $('#lrep').disabled=false;$('#lrep').value=s.rep||'';
-  $('#litem').value=s.item;lunits();$('#lunit').value=s.unit;
+  anSel($('#lan'),recAn(s));$('#litem').value=s.item;lunits();$('#lunit').value=s.unit;
   syncRep();if(!$('#lrep').disabled)$('#lrep').value=s.rep||'';
   $('#lqty').value=s.qty;$('#lpaid').value=s.paid||s.paid===0?s.paid:'';
   $('#ldlg').showModal();lstockInfo();autoPrice();
@@ -1230,15 +1312,16 @@ $('#closeP').onclick=()=>$('#pdlg').close();
 $('#saveL').onclick=async e=>{
   let cid=$('#lcust').value;
   if(cid==='__none')return say('Choose the customer.',1);
-  const isNew=cid==='__new',q=num($('#lqty').value),pl=salePrice(cid,$('#litem').value),p=num(pl);
+  const an=$('#lan').value,isNew=cid==='__new',q=num($('#lqty').value),pl=salePrice(cid,an,$('#litem').value),p=num(pl);
+  if(!st.ans.some(a=>a.id===an))return say('Choose the animal type.',1);
   if(isNew&&!$('#lnew').value.trim())return say('Enter the new customer name.',1);
   const rp0=st.reps.find(x=>x.id===$('#lrep').value);
   if(!rp0)return say('Choose the sales rep.',1);
   if(!crOf(rp0.cr))return say('This sales rep has no cold room. Set one on the Sales reps page first.',1);
   if(q<=0)return say('Enter the quantity.',1);
-  if(pl===null)return say('No price is set for '+$('#litem').value.toLowerCase()+' for this customer. Ask an administrator to add it in the Prices tab.',1);
-  const sk=stockAvail($('#litem').value,rp0.cr);
-  if(sk!==null&&q>sk+1e-9)return say('Not enough stock. Only '+fm(sk)+' '+($('#litem').value==='Head'?'pcs':'kg')+' of '+$('#litem').value.toLowerCase()+' left in '+crOf(rp0.cr).name+'.',1);
+  if(pl===null)return say('No price is set for '+lc(anName(an)+' '+lc(il($('#litem').value)))+' for this customer. Ask an administrator to add it in the Prices tab.',1);
+  const sk=stockAvail(an,$('#litem').value,rp0.cr);
+  if(sk!==null&&q>sk+1e-9)return say('Not enough stock. Only '+fm(sk)+' '+($('#litem').value==='Head'?'pcs':'kg')+' of '+lc(anName(an))+' '+lc(il($('#litem').value))+' left in '+crOf(rp0.cr).name+'.',1);
   const total=Math.round(q*p*100)/100;
   const paid=$('#lpaid').value===''?(cid===''?total:0):num($('#lpaid').value);
   if(paid<0)return say('Amount paid cannot be less than zero.',1);
@@ -1266,13 +1349,13 @@ $('#saveL').onclick=async e=>{
     if(total+net<-1e-9)return say('The sale total cannot be lower than the credits already given on it ('+fm(-net)+').',1);
     e.target.disabled=true;
     try{
-      await st.db.doc('sales/'+es.id).update({date:d,cust:cid,rep:rid,cr:rp0.cr,item:$('#litem').value,qty:q,unit:$('#lunit').value,price:p,total,paid});
+      await st.db.doc('sales/'+es.id).update({date:d,cust:cid,rep:rid,cr:rp0.cr,animal:an,item:$('#litem').value,qty:q,unit:$('#lunit').value,price:p,total,paid});
       for(const a of st.adjs.filter(x=>x.sale===es.id&&(x.cust!==cid||(x.rep||'')!==rid)))await st.db.doc('adjustments/'+a.id).update({cust:cid,rep:rid});
       $('#ldlg').close();say('Sale updated.');
     }catch(err){say('Could not update the sale. Try again.',1)}
     e.target.disabled=false;return;
   }
-  const ok=await save('sales',{date:$('#date').value,cust:cid,rep:rid,cr:rp0.cr,item:$('#litem').value,qty:q,unit:$('#lunit').value,price:p,total,paid},e.target);
+  const ok=await save('sales',{date:$('#date').value,cust:cid,rep:rid,cr:rp0.cr,animal:an,item:$('#litem').value,qty:q,unit:$('#lunit').value,price:p,total,paid},e.target);
   if(!ok)return;
   ['lqty','lprice','lpaid','lnew'].forEach(i=>$('#'+i).value='');
   $('#ltot').textContent='';$('#ldlg').close();
@@ -1302,32 +1385,39 @@ $('#saveP').onclick=async e=>{
   $('#pdlg').close();
 };
 const PI=['Carcass','Head','Skin','Tripe','Other'];
-function priceFor(cid,item){
+// Price lists hold a price per animal type and item: pl.prices[animal][item].
+function priceFor(cid,an,item){
   if(cid==='__none')return null;
   const c=cid&&cid!=='__new'?st.cust.find(x=>x.id===cid):null;
   const w=(st.settings.find(x=>x.id==='walkin')||{}).pl;
-  const pl=st.pls.find(x=>x.id===((c&&c.pl)||w));
-  return pl&&pl[item]!=null&&pl[item]!==''?num(pl[item]):null;
+  const pl=st.pls.find(x=>x.id===((c&&c.pl)||w)),pr=pl&&pl.prices&&pl.prices[an];
+  return pr&&pr[item]!=null&&pr[item]!==''?num(pr[item]):null;
 }
-function salePrice(cid,item){const es=st.editSale;return es&&es.cust===cid&&es.item===item?num(es.price):priceFor(cid,item)}
+function salePrice(cid,an,item){const es=st.editSale;return es&&es.cust===cid&&es.item===item&&recAn(es)===an?num(es.price):priceFor(cid,an,item)}
 function autoPrice(){
-  const p=salePrice($('#lcust').value,$('#litem').value);
+  const p=salePrice($('#lcust').value,$('#lan').value,$('#litem').value);
   $('#lprice').value=p!=null?p:'';
   $('#lpn').textContent=$('#lcust').value==='__none'?'':p!=null?'Price taken from the price list.':'No price is set for this item. Ask an administrator to add it in the Prices tab.';
   ltot();
+}
+// Price inputs for every animal type and item, filled from a price list (or empty).
+function priceGrid(el,pre,pl,ro){
+  el.innerHTML=anList().map(a=>'<fieldset style="border:1px solid var(--ln);border-radius:8px;margin:8px 0;padding:4px 10px"><legend>'+esc(a.name)+'</legend><div class="row2">'+PI.map(i=>{const v=pl&&pl.prices&&pl.prices[a.id]?pl.prices[a.id][i]:null;return '<label>'+il(i)+' (per '+(i==='Carcass'||i==='Tripe'?'kg':'piece')+')<input id="'+pre+a.id+'-'+i+'" type="number" inputmode="decimal" min="0" value="'+(v!=null?esc(v):'')+'"'+(ro?' disabled':'')+'></label>'}).join('')+'</div></fieldset>').join('');
+}
+function readGrid(pre){
+  const out={};
+  for(const a of anList())for(const i of PI){const e=$('#'+pre+a.id+'-'+i);if(!e||e.value==='')continue;const n=num(e.value);if(n<0)return {err:a.name+' '+lc(il(i))+' price cannot be less than zero.'};(out[a.id]=out[a.id]||{})[i]=n}
+  return {prices:out};
 }
 $('#closeC').onclick=()=>$('#cdlg').close();
 $('#savePr').onclick=async e=>{
   const id=st.plEdit,p=st.pls.find(x=>x.id===id);
   if(!p)return say('Choose a price list.',1);
-  const data={};
-  for(const i of PI){
-    const v=$('#pr-'+i).value;
-    if(v!==''){const n=num(v);if(n<0)return say(i+' price cannot be less than zero.',1);data[i]=n}
-  }
+  const g=readGrid('pr-');
+  if(g.err)return say(g.err,1);
   if(!st.db)return say('Saving is not available here.',1);
   e.target.disabled=true;
-  try{await st.db.doc('pricelists/'+id).set({...data,name:p.name,at:p.at||Date.now()});say('Prices saved.');$('#cdlg').close()}
+  try{await st.db.doc('pricelists/'+id).set({prices:g.prices,name:p.name,at:p.at||Date.now()});say('Prices saved.');$('#cdlg').close()}
   catch(err){say('Could not save prices. Try again.',1)}
   e.target.disabled=false;
 };
@@ -1373,20 +1463,21 @@ function openPl(p){
   st.plEdit=p.id;
   $('#cname').textContent=(st.edit?'Edit prices: ':'Prices: ')+p.name;
   $('#cstat').textContent='';
-  PI.forEach(i=>{const e=$('#pr-'+i);e.value=p[i]!=null?p[i]:'';e.disabled=!st.edit});
+  priceGrid($('#prgrid'),'pr-',p,!st.edit);
   $('#savePr').hidden=!st.edit;
   $('#cdlg').showModal();
 }
-$('#addPl').onclick=()=>{$('#npstat').textContent='';$('#npdlg').showModal();$('#plnew').focus()};
+$('#addPl').onclick=()=>{$('#npstat').textContent='';priceGrid($('#npgrid'),'np-',null,false);$('#npdlg').showModal();$('#plnew').focus()};
 $('#closeNp').onclick=()=>$('#npdlg').close();
 $('#saveNp').onclick=async()=>{
   const n=$('#plnew').value.trim();
   if(!n)return say('Enter a name for the price list.',1);
   if(st.pls.some(x=>x.name.toLowerCase()===n.toLowerCase()))return say('A price list with that name already exists.',1);
   if(!st.db)return say('Saving is not available here.',1);
-  const data={name:n,at:Date.now()};
-  for(const i of PI){const v=$('#np-'+i).value;if(v!==''){const x=num(v);if(x<0)return say(i+' price cannot be less than zero.',1);data[i]=x}}
-  try{await st.db.collection('pricelists').add(data);['plnew',...PI.map(i=>'np-'+i)].forEach(id=>$('#'+id).value='');$('#npdlg').close();say('Price list added.')}
+  const g=readGrid('np-');
+  if(g.err)return say(g.err,1);
+  const data={name:n,prices:g.prices,at:Date.now()};
+  try{await st.db.collection('pricelists').add(data);$('#plnew').value='';$('#npdlg').close();say('Price list added.')}
   catch(e){say('Could not save. Try again.',1)}
 };
 $('#plwalk').onchange=()=>{if(st.db)st.db.doc('settings/walkin').set({pl:$('#plwalk').value}).catch(()=>say('Could not save. Try again.',1))};
@@ -1402,7 +1493,7 @@ function openAdj(sale,ed){
   st.adjSale=sale.id;st.adjEd=ed||null;
   $('#adjdlg').querySelector('h2').textContent=ed?'Edit adjustment':'Adjust sale';$('#saveAdj').textContent=ed?'Save changes':'Save adjustment';
   const net=netEx();
-  $('#adjinfo').textContent='Sale of '+sale.date+' · '+custName(sale.cust)+' · '+il(sale.item)+' '+fm(sale.qty)+' '+sale.unit+' · total '+fm(sale.total)+(net?' · adjusted '+fs(net):'')+' · current value '+fm(num(sale.total)+net);
+  $('#adjinfo').textContent='Sale of '+sale.date+' · '+custName(sale.cust)+' · '+pil(sale)+' '+fm(sale.qty)+' '+sale.unit+' · total '+fm(sale.total)+(net?' · adjusted '+fs(net):'')+' · current value '+fm(num(sale.total)+net);
   $('#adjstat').textContent='';$('#adjtype').value=ed?ed.type:'credit';$('#adjamt').value=ed?ed.amount:'';$('#adjwhy').value=ed?(ed.reason||''):'';$('#adjdate').value=ed?ed.date:$('#date').value;$('#adjafter').textContent='';
   $('#adjdlg').showModal();$('#adjamt').focus();
 }
@@ -1477,11 +1568,11 @@ function repTab(){
       const d=document.createElement('tr'),c=document.createElement('td'),box=document.createElement('div');
       c.colSpan=8;box.className='wrap';box.id='repbox-'+id;
       const ls=x.list.slice().sort(byNew);
-      fill(box,['Date','Customer','Item','Qty','Price','Total','Paid','Balance'],ls.map(s=>[esc(s.date),esc(custName(s.cust)),esc(il(s.item)),fm(s.qty)+' '+esc(s.unit),fm(s.price),fm(s.total),fm(s.paid),fm(un[s.id]||0)]),ls.map(s=>'sales/'+s.id));
+      fill(box,['Date','Customer','Item','Qty','Price','Total','Paid','Balance'],ls.map(s=>[esc(s.date),esc(custName(s.cust)),esc(pil(s)),fm(s.qty)+' '+esc(s.unit),fm(s.price),fm(s.total),fm(s.paid),fm(un[s.id]||0)]),ls.map(s=>'sales/'+s.id));
       c.append(box);
       const ra=adjsOk().filter(a=>a.rep===id&&inR(a.date)).sort(byNew);
       if(ra.length){const h=document.createElement('h3');h.textContent='Credits and debits affecting this sales rep';h.style.cssText='font-size:.95rem;margin:12px 0 4px';const b2=document.createElement('div');b2.className='wrap';b2.id='repadj-'+id;c.append(h,b2);
-        fill(b2,['Date','Customer','Sale','Type','Amount','Reason'],ra.map(a=>{const sl=st.sales.find(z=>z.id===a.sale);return [esc(a.date),esc(custName(a.cust)),sl?esc(sl.date+' '+il(sl.item)):'–',a.type==='debit'?'Debit':'Credit',fm(a.amount),esc(a.reason||'')]}));}
+        fill(b2,['Date','Customer','Sale','Type','Amount','Reason'],ra.map(a=>{const sl=st.sales.find(z=>z.id===a.sale);return [esc(a.date),esc(custName(a.cust)),sl?esc(sl.date+' '+pil(sl)):'–',a.type==='debit'?'Debit':'Credit',fm(a.amount),esc(a.reason||'')]}));}
       d.append(c);tb.append(d);
     }
   });
@@ -1587,11 +1678,11 @@ function profTab(){
 function evOf(c){
   const ev=[];
   st.sales.filter(x=>x.cust===c.id).forEach(x=>{
-    ev.push({d:x.date,at:num(x.at),k:0,desc:'Sale: '+il(x.item)+' '+fm(x.qty)+' '+x.unit+' @ '+fm(x.price),dr:num(x.total),cr:0});
+    ev.push({d:x.date,at:num(x.at),k:0,desc:'Sale: '+pil(x)+' '+fm(x.qty)+' '+x.unit+' @ '+fm(x.price),dr:num(x.total),cr:0});
     if(num(x.paid)>0)ev.push({d:x.date,at:num(x.at),k:1,desc:'Paid at sale',dr:0,cr:num(x.paid)});
   });
   st.pays.filter(x=>x.cust===c.id).forEach(x=>ev.push({d:x.date,at:num(x.at),k:1,desc:'Payment'+(x.method?' ('+x.method+')':'')+(x.note?' – '+x.note:''),dr:0,cr:num(x.amount)}));
-  adjsOk().filter(a=>a.cust===c.id).forEach(a=>{const sl=st.sales.find(x=>x.id===a.sale);ev.push({d:a.date,at:num(a.at),k:a.type==='debit'?0:1,desc:(a.type==='debit'?'Debit note':'Credit note')+(sl?' (sale '+sl.date+' '+il(sl.item)+')':'')+(a.reason?' – '+a.reason:''),dr:a.type==='debit'?num(a.amount):0,cr:a.type==='debit'?0:num(a.amount)})});
+  adjsOk().filter(a=>a.cust===c.id).forEach(a=>{const sl=st.sales.find(x=>x.id===a.sale);ev.push({d:a.date,at:num(a.at),k:a.type==='debit'?0:1,desc:(a.type==='debit'?'Debit note':'Credit note')+(sl?' (sale '+sl.date+' '+pil(sl)+')':'')+(a.reason?' – '+a.reason:''),dr:a.type==='debit'?num(a.amount):0,cr:a.type==='debit'?0:num(a.amount)})});
   ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.at-b.at||a.k-b.k);
   return ev;
 }
@@ -1796,7 +1887,7 @@ setTimeout(()=>{if(!st.got)say('Cannot reach saved data yet. Entries may be out 
     if(user){try{st.admin=!!(await user.canEdit())}catch(e){}try{const m=await user.me();st.me=m.name||'Staff';st.meId=m.id||null}catch(e){}}
     applyRole();
     const sub=(col,key)=>db.collection(col).onSnapshot(s=>{st[key]=s.docs.map(d=>({id:d.id,...d.data()}));st.got=1;if(key==='settings'){st.settingsGot=1;applyRole();migrateDefaultRole()}say('Connected. Records are shared with all staff.');live()},e=>say('Could not load records ('+(e.code||'error')+').',1));
-    sub('lots','lots');sub('slaughters','sl');sub('suppliers','sups');sub('customers','cust');sub('sales','sales');sub('payments','pays');sub('pricelists','pls');sub('settings','settings');sub('reps','reps');sub('coldrooms','crs');sub('expcats','ecs');sub('adjustments','adjs');sub('stockadj','sadj');sub('checkitems','chi');sub('checkdone','chd');
+    sub('animals','ans');sub('lots','lots');sub('slaughters','sl');sub('suppliers','sups');sub('customers','cust');sub('sales','sales');sub('payments','pays');sub('pricelists','pls');sub('settings','settings');sub('reps','reps');sub('coldrooms','crs');sub('expcats','ecs');sub('adjustments','adjs');sub('stockadj','sadj');sub('checkitems','chi');sub('checkdone','chd');
     db.collection('staff').onSnapshot(s=>{st.staff=s.docs.map(d=>({id:d.id,...d.data()}));st.staffGot=1;applyRole();live();migrateDefaultRole()},()=>{st.staffGot=1;applyRole()});
     db.collection('roles').onSnapshot(s=>{st.roles=s.docs.map(d=>({id:d.id,...d.data()}));applyRole();live()},()=>{});
     db.collection('staffseen').onSnapshot(s=>{st.seen=s.docs.map(d=>({id:d.id,...d.data()}));const m=st.seen.find(x=>x.id===st.meId);if(st.meId&&!st.seenW&&(!m||Date.now()-num(m.at)>864e5)){st.seenW=1;db.doc('staffseen/'+st.meId).set({at:Date.now()}).catch(()=>{})}st.seenGot=1;usrTab();migrateDefaultRole()},()=>{});sub('transfers','trs');sub('expenses','exs');

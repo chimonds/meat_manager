@@ -29,7 +29,7 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::post('deliveries', [DeliveryController::class, 'store'])->name('deliveries.store');
 
         Route::get('slaughters', [SlaughterController::class, 'index'])->name('slaughters.index');
-        Route::get('slaughters/goats', [SlaughterController::class, 'goats'])->name('slaughters.goats');
+        Route::get('slaughters/animals', [SlaughterController::class, 'animals'])->name('slaughters.animals');
         Route::post('slaughters', [SlaughterController::class, 'store'])->name('slaughters.store');
 
         Route::get('sales', [SaleController::class, 'index'])->name('sales.index');
