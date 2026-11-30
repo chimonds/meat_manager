@@ -15,12 +15,15 @@ use App\Http\Controllers\Api\V1\SaleController;
 use App\Http\Controllers\Api\V1\SlaughterController;
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\FeeController;
+use App\Http\Controllers\TranslationController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', [AuthController::class, 'login'])->name('api.v1.login');
 // Name, description and logo for the sign-in screen: public.
 Route::get('brand', [BrandingController::class, 'show'])->name('api.v1.brand');
+// Translations changed by an administrator, laid over the app's own copy: public, like the text.
+Route::get('translations/{locale}', [TranslationController::class, 'overrides'])->name('api.v1.translations');
 
 Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () {
     Route::name('api.v1.')->group(function () {

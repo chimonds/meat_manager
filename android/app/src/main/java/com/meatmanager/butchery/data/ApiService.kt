@@ -20,6 +20,10 @@ interface ApiService {
     @GET
     suspend fun download(@Url url: String): ResponseBody
 
+    /** Wording changed on the web Translations page (public). */
+    @GET("translations/{locale}")
+    suspend fun translations(@Path("locale") locale: String): TranslationOverrides
+
     @POST("auth/login")
     suspend fun login(@Body body: LoginRequest): LoginResponse
 

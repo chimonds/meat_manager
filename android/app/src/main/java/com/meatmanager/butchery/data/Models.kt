@@ -44,6 +44,10 @@ data class Brand(val name: String = "Butchery log", val description: String = ""
 @Serializable
 data class LocaleRequest(val locale: String)
 
+/** Wording an administrator changed for a language: English text => new wording. */
+@Serializable
+data class TranslationOverrides(val locale: String = "en", val overrides: Map<String, String> = emptyMap())
+
 @Serializable
 data class ErrorBody(val message: String? = null, val errors: Map<String, List<String>>? = null)
 

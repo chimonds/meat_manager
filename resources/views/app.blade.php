@@ -41,6 +41,7 @@
 <button role="tab" data-t="rol" id="navRol" hidden title="Roles" aria-selected="false"><span class="lbl">Roles</span></button>
 <button role="tab" data-t="anim" id="navAnim" hidden title="Animal types" aria-selected="false"><span class="lbl">Animal types</span></button>
 <button role="tab" data-t="appset" id="navSet" hidden title="Settings" aria-selected="false"><span class="lbl">Settings</span></button>
+<button role="tab" data-t="texts" id="navTx" hidden title="Translations" aria-selected="false"><span class="lbl">Translations</span></button>
 </nav>
 @endverbatim
 <form method="post" action="{{ route('logout') }}" class="signout">
@@ -522,6 +523,30 @@
 <div class="wrap" id="fplistAll"></div>
 </section>
 
+<section id="texts" hidden>
+<div class="msg">Change the words the app shows, in any language. A change shows when a page is opened again, and in the Android app when it next refreshes. Reset goes back to the original wording.</div>
+<div class="filters"><div class="row2">
+<label>Language<select id="txlang"></select></label>
+<label>Show<select id="txshow"><option value="">All texts</option><option value="changed">Changed only</option><option value="missing">Not translated</option></select></label>
+</div>
+<label>Search<input id="txq" autocomplete="off" placeholder="Search the English text or the translation"></label>
+</div>
+<div id="txstats" class="msg"></div>
+<div class="wrap" id="txlist"></div>
+<dialog id="txdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Edit translation</h2><button class="x" id="closeTx" type="button">Close</button></div>
+<div id="txstat" class="msg" role="status"></div>
+<h3 class="txh">English</h3>
+<div class="txbox" id="txen" data-no-i18n></div>
+<h3 class="txh">Original</h3>
+<div class="txbox" id="txorig" data-no-i18n></div>
+<label>New wording *<textarea id="txval" rows="4"></textarea></label>
+<div id="txph" class="msg"></div>
+<button class="go" id="saveTx">Save translation</button>
+<button class="go" id="resetTx" style="background:none;color:var(--rd);border:1px solid var(--rd)">Reset to original</button>
+</dialog>
+</section>
+
 <section id="appset" hidden>
 <h2>Name, description and logo</h2>
 <div class="msg">Shown at the top of every page, on the sign-in page, as the browser tab icon, and in the Android app. Leave the name or description empty to use the standard one.</div>
@@ -640,10 +665,9 @@ window.BUTCHERY = {{ \Illuminate\Support\Js::from([
     'csrf' => csrf_token(),
     'locale' => app()->getLocale(),
     'brand' => $brand,
-    // lang/<locale>.json: the same translations the server and the Android app use.
-    'i18n' => app()->getLocale() === 'en' || ! is_file(lang_path(app()->getLocale().'.json'))
-        ? (object) []
-        : json_decode(file_get_contents(lang_path(app()->getLocale().'.json'))),
+    'locales' => config('app.locales'),
+    // lang/<locale>.json with an administrator's changes: the same text the server and the Android app use.
+    'i18n' => (object) app(\App\Support\Translations::class)->dictionary(app()->getLocale()),
 ]) }};
 </script>
 <script src="{{ asset('js/butchery-i18n.js') }}?v={{ filemtime(public_path('js/butchery-i18n.js')) }}"></script>

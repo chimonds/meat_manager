@@ -20,6 +20,16 @@ class SessionStore(private val context: Context) {
     private val brandKey = stringPreferencesKey("brand")
     private val logoKey = stringPreferencesKey("brand_logo")
 
+    /** Changed wording for a language, kept so it applies before the server answers. */
+    suspend fun translations(locale: String): Map<String, String> {
+        val text = context.dataStore.data.first()[stringPreferencesKey("translations_$locale")] ?: return emptyMap()
+        return runCatching { ApiClient.json.decodeFromString(TranslationOverrides.serializer(), text).overrides }.getOrDefault(emptyMap())
+    }
+
+    suspend fun saveTranslations(t: TranslationOverrides) {
+        context.dataStore.edit { it[stringPreferencesKey("translations_${t.locale}")] = ApiClient.json.encodeToString(TranslationOverrides.serializer(), t) }
+    }
+
     /** The last name, description and logo fetched, shown until the server can be reached. */
     suspend fun brand(): Pair<Brand?, ByteArray?> {
         val p = context.dataStore.data.first()

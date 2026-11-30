@@ -23,14 +23,30 @@ object I18n {
     private var dict: Map<String, String> = emptyMap()
     private lateinit var appContext: Context
 
+    /** Wording an administrator changed on the web Translations page, by language; laid over the built-in copy. */
+    private val overrides = mutableMapOf<String, Map<String, String>>()
+
+    // Bumped when the changes for the current language arrive, so screens redraw with them.
+    private var revision by mutableStateOf(0)
+
     fun init(context: Context) {
         appContext = context.applicationContext
     }
 
     fun use(code: String) {
         val wanted = if (languages.any { it.first == code }) code else "en"
-        dict = if (wanted == "en") emptyMap() else load(wanted)
+        dict = (if (wanted == "en") emptyMap() else load(wanted)) + overrides[wanted].orEmpty()
         locale = wanted
+    }
+
+    /** The administrator's changes for a language (from the server, or kept on the phone). */
+    fun setOverrides(code: String, changes: Map<String, String>) {
+        if (overrides[code] == changes) return
+        overrides[code] = changes
+        if (code == locale) {
+            use(code)
+            revision++
+        }
     }
 
     private fun load(code: String): Map<String, String> = runCatching {
@@ -43,6 +59,7 @@ object I18n {
     /** Translates [text]; ":name" placeholders are filled from [args], as in Laravel's __(). */
     fun t(text: String, vararg args: Pair<String, Any?>): String {
         locale // read the state so callers recompose when the language changes
+        revision // ... or when changed wording arrives
         var out = dict[text] ?: text
         for ((k, v) in args.sortedByDescending { it.first.length }) {
             out = out.replace(":$k", v?.toString() ?: "")

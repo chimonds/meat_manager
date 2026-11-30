@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Support\Branding;
+use App\Support\OverridingTranslationLoader;
+use App\Support\Translations;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -14,7 +16,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Server messages use the translations an administrator changed (Translations page).
+        $this->app->extend('translation.loader', fn ($loader, $app) => new OverridingTranslationLoader($loader, $app->make(Translations::class)));
     }
 
     /**
@@ -26,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
         Route::pattern('col', '[A-Za-z]+');
         Route::pattern('id', '[A-Za-z0-9_\-.~:@+]{1,40}');
         Route::pattern('user', '[0-9]+');
+        Route::pattern('locale', '[a-z]{2,10}');
 
         // Name, description and logo for the page and its sign-in page.
         View::composer(['app', 'login'], fn ($view) => $view->with('brand', app(Branding::class)->current()));

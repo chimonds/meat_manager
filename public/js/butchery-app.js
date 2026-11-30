@@ -40,7 +40,7 @@ $('#rfrom').onchange=$('#rto').onchange=$('#rcond').onchange=live;
 $('#rtag').oninput=$('#rsup').onchange=live;
 $('#sfrom').onchange=$('#sto').onchange=live;
 $('#ssearch').oninput=$('#ssup').onchange=$('#syld').onchange=live;
-const SUB={sum:'Overview',recv:'Deliveries',slau:'Slaughtered animals',sales:'Sales list',paysec:'Payments list',custsec:'Customer list',prices:'Price lists',repsec:'Sales rep list',sups:'Supplier list',cold:'Cold rooms',exps:'Expense list',expcat:'Category list',pnl:'Matched to animal cost',anim:'Animal types',fees:'Owed to providers',appset:'Name, description and logo',usr:'User list',rol:'Role list',chk:'Daily tasks',reg:'Daily carcass stock'};
+const SUB={sum:'Overview',recv:'Deliveries',slau:'Slaughtered animals',sales:'Sales list',paysec:'Payments list',custsec:'Customer list',prices:'Price lists',repsec:'Sales rep list',sups:'Supplier list',cold:'Cold rooms',exps:'Expense list',expcat:'Category list',pnl:'Matched to animal cost',anim:'Animal types',fees:'Owed to providers',appset:'Name, description and logo',texts:'Words shown in the app',usr:'User list',rol:'Role list',chk:'Daily tasks',reg:'Daily carcass stock'};
 function setCrumb(b){
   $('#crSec').textContent=b.title;
   const s=SUB[b.dataset.t]||'';
@@ -67,15 +67,16 @@ try{if(localStorage.getItem('sideCollapsed')==='1')$('#side').classList.add('col
 $('#menuBtn').setAttribute('aria-expanded',String(wide()&&!$('#side').classList.contains('collapsed')));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','custprof','exps','expcat','pnl','usr','rol','chk','reg','anim','fees','appset'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
+  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','custprof','exps','expcat','pnl','usr','rol','chk','reg','anim','fees','appset','texts'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
   if(b.dataset.t==='usr'||b.dataset.t==='rol')usrTab();
   setCrumb(b);
   if(b.dataset.t==='pnl')pnlTab();
   if(b.dataset.t==='appset')setTab();
+  if(b.dataset.t==='texts')txTab();
   if(!wide())closeMenu();
   window.scrollTo(0,0);
 });
-const say=(t,w)=>{if(w&&st.denyAt>Date.now()-2000)t=st.denyMsg;if(st.noAccess){t='Your account has no access to any page. Ask an administrator for a role.';w=1}const e=$('#status');e.textContent=t;e.className='msg'+(w?' warn':'');const d=$('#dstat');d.textContent=$('#rdlg').open?t:'';d.className='msg'+(w?' warn':'');const s2=$('#sstat');s2.textContent=$('#sdlg').open?t:'';s2.className='msg'+(w?' warn':'');[['lstat','ldlg'],['pstat','pdlg'],['cstat','cdlg'],['npstat','npdlg'],['repstat','rpdlg'],['custat','cudlg'],['spstat','spdlg'],['crstat','crdlg'],['erstat','erdlg'],['exstat','exdlg'],['adjstat','adjdlg'],['sastat','sadlg'],['ckstat','ckdlg'],['anstat','andlg'],['pvstat','pvdlg'],['fpstat','fpdlg'],['rlstat','rldlg'],['usstat','usdlg'],['trstat','trdlg'],['ecstat','ecdlg']].forEach(x=>{const n=$('#'+x[0]);n.textContent=$('#'+x[1]).open?t:'';n.className='msg'+(w?' warn':'')})};
+const say=(t,w)=>{if(w&&st.denyAt>Date.now()-2000)t=st.denyMsg;if(st.noAccess){t='Your account has no access to any page. Ask an administrator for a role.';w=1}const e=$('#status');e.textContent=t;e.className='msg'+(w?' warn':'');const d=$('#dstat');d.textContent=$('#rdlg').open?t:'';d.className='msg'+(w?' warn':'');const s2=$('#sstat');s2.textContent=$('#sdlg').open?t:'';s2.className='msg'+(w?' warn':'');[['lstat','ldlg'],['pstat','pdlg'],['cstat','cdlg'],['npstat','npdlg'],['repstat','rpdlg'],['custat','cudlg'],['spstat','spdlg'],['crstat','crdlg'],['erstat','erdlg'],['exstat','exdlg'],['adjstat','adjdlg'],['sastat','sadlg'],['ckstat','ckdlg'],['anstat','andlg'],['pvstat','pvdlg'],['fpstat','fpdlg'],['txstat','txdlg'],['rlstat','rldlg'],['usstat','usdlg'],['trstat','trdlg'],['ecstat','ecdlg']].forEach(x=>{const n=$('#'+x[0]);n.textContent=$('#'+x[1]).open?t:'';n.className='msg'+(w?' warn':'')})};
 function left(l){return num(l.count)-st.sl.filter(s=>s.lot===l.id).length}
 function lotOf(id){return st.lots.find(l=>l.id===id)}
 function yieldOf(s){const l=lotOf(s.lot);const lv=num(s.liveKg)||(l&&num(l.count)?num(l.liveKg)/num(l.count):0);return lv?num(s.carcassKg)/lv*100:0}
@@ -434,10 +435,10 @@ function guardDb(db){
 }
 function applyRole(){
   const r=myRole();st.edit=!!(st.admin||r.manage);
-  $('#navUsr').hidden=!st.admin;$('#navRol').hidden=!st.admin;$('#navAnim').hidden=!st.admin;$('#navSet').hidden=!st.admin;$('#grpAdm').hidden=!st.admin;
+  $('#navUsr').hidden=!st.admin;$('#navRol').hidden=!st.admin;$('#navAnim').hidden=!st.admin;$('#navSet').hidden=!st.admin;$('#navTx').hidden=!st.admin;$('#grpAdm').hidden=!st.admin;
   let first=null,cur=null;
   document.querySelectorAll('nav button').forEach(b=>{
-    const s=b.dataset.t;if(s==='usr'||s==='rol'||s==='anim'||s==='appset'){if(b.getAttribute('aria-selected')==='true')cur=b;return}
+    const s=b.dataset.t;if(s==='usr'||s==='rol'||s==='anim'||s==='appset'||s==='texts'){if(b.getAttribute('aria-selected')==='true')cur=b;return}
     const lv=perm(s==='fees'?'exps':s);b.hidden=lv==='none';
     if(!b.hidden&&!first)first=b;
     if(b.getAttribute('aria-selected')==='true')cur=b;
@@ -980,6 +981,58 @@ function pnlTab(){
   ck.forEach(x=>{const d=document.createElement('div');d.className='msg warn';d.textContent=x;el.append(d)});
 }
 const crOfId=id=>st.crs.find(c=>c.id===id);
+// ---- translations (administrators) ----
+// Each row: key (English text), original (built-in translation, or the English for English), value (an administrator's change).
+st.tx={lang:null,rows:[],cur:null};
+// Text in this list is shown as it is: the page translator must not translate it.
+const raw=t=>'<span data-no-i18n>'+esc(t)+'</span>';
+const txShown=r=>r.value!=null?r.value:r.original;
+function txTab(){
+  const s=$('#txlang');
+  if(!s.options.length){const L=(window.BUTCHERY||{}).locales||{};s.innerHTML=Object.entries(L).map(([c,n])=>'<option value="'+c+'">'+esc(n)+'</option>').join('');s.value=Object.keys(L).find(c=>c!=='en')||'en'}
+  txLoad();
+}
+async function txLoad(){
+  const l=$('#txlang').value;st.tx.lang=l;st.tx.rows=[];$('#txlist').innerHTML='';$('#txstats').textContent=__('Loading…');
+  try{st.tx.rows=await window.butcheryApi('GET','/api/translations/'+l)}catch(x){$('#txstats').textContent=x.message;return}
+  if(st.tx.lang===l)txDraw();
+}
+function txDraw(){
+  const q=$('#txq').value.trim().toLowerCase(),show=$('#txshow').value,en=st.tx.lang==='en';
+  const rows=st.tx.rows.filter(r=>(!q||r.key.toLowerCase().includes(q)||String(txShown(r)||'').toLowerCase().includes(q))
+    &&(!show||(show==='changed'?r.value!=null:r.original==null&&r.value==null)));
+  $('#txstats').textContent=__(':n texts shown · :c changed in this language',{n:rows.length,c:st.tx.rows.filter(r=>r.value!=null).length});
+  fill($('#txlist'),[en?'Original English':'English',en?'Shown as':'Translation','Status'],
+    rows.map(r=>[raw(r.key),txShown(r)!=null?raw(txShown(r)):'<i>–</i>',r.value!=null?__('Changed'):r.original!=null?__('Original'):'<b>'+esc(__('Not translated'))+'</b>']),
+    null,null,i=>mkb(__('Edit'),()=>txOpen(rows[i])));
+}
+$('#txlang').onchange=()=>{st.pg={};txLoad()};
+$('#txshow').onchange=$('#txq').oninput=()=>{st.pg={};txDraw()};
+function txOpen(r){
+  st.tx.cur=r;$('#txstat').textContent='';
+  $('#txen').textContent=r.key;$('#txorig').textContent=r.original!=null?r.original:__('Not translated');
+  $('#txval').value=txShown(r)||'';
+  const ph=[...new Set(r.key.match(/:[a-z]+/g)||[])];
+  $('#txph').textContent=ph.length?__('Keep these exactly as they are, they are filled in by the app: :list',{list:ph.join(' ')}):'';
+  $('#resetTx').hidden=r.value==null;
+  $('#txdlg').showModal();$('#txval').focus();
+}
+$('#closeTx').onclick=()=>$('#txdlg').close();
+$('#saveTx').onclick=async e=>{
+  const r=st.tx.cur,v=$('#txval').value.trim();if(!r)return;
+  if(!v)return say('Enter the new wording.',1);
+  e.target.disabled=true;
+  try{await window.butcheryApi('PUT','/api/translations/'+st.tx.lang,{key:r.key,value:v});r.value=v;$('#txdlg').close();txDraw();say('Translation saved. It shows when a page is opened again.')}
+  catch(x){say(x.message||'Could not save. Try again.',1)}
+  e.target.disabled=false;
+};
+$('#resetTx').onclick=async e=>{
+  const r=st.tx.cur;if(!r)return;
+  e.target.disabled=true;
+  try{await window.butcheryApi('POST','/api/translations/'+st.tx.lang+'/reset',{key:r.key});r.value=null;$('#txdlg').close();txDraw();say('Back to the original wording.')}
+  catch(x){say(x.message||'Could not save. Try again.',1)}
+  e.target.disabled=false;
+};
 // ---- settings: name, description and logo (administrators) ----
 function setMsg(t,w){const e=$('#setstat');e.textContent=__(t);e.className='msg'+(w?' warn':'')}
 function setPrev(src){const p=$('#setprev');p.textContent='';if(src){const i=document.createElement('img');i.src=src;i.alt='';p.append(i)}else p.textContent='🐐'}

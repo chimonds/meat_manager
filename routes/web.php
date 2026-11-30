@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandingController;
+use App\Http\Controllers\TranslationController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -24,4 +25,9 @@ Route::middleware(['auth', EnsureActiveUser::class])->group(function () {
 
     // Name, description and logo: changed on the web Settings page only.
     Route::post('/api/branding', [BrandingController::class, 'update'])->name('branding.update');
+
+    // Translations page (administrators, web only).
+    Route::get('/api/translations/{locale}', [TranslationController::class, 'index'])->name('translations.index');
+    Route::put('/api/translations/{locale}', [TranslationController::class, 'update'])->name('translations.update');
+    Route::post('/api/translations/{locale}/reset', [TranslationController::class, 'reset'])->name('translations.reset');
 });

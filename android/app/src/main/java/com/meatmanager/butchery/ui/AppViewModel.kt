@@ -69,11 +69,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // The account's language once someone has signed in; before that, the one picked on the sign-in screen.
             I18n.use(saved.user?.locale ?: store.language() ?: "en")
             saved.serverUrl?.let { serverUrl = it }
+            I18n.languages.forEach { (code, _) -> I18n.setOverrides(code, store.translations(code)) }
             store.brand().let { (b, bytes) ->
                 b?.let { _brand.value = it }
                 _logo.value = bytes?.let(::decode)
             }
             loadBrand()
+            loadTranslations()
             if (saved.token != null && saved.user != null) {
                 connect(serverUrl, saved.token)
                 _session.value = Session.SignedIn(saved.user)
@@ -168,13 +170,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Reloads the signed-in person's permissions, the form lookups and the name and logo. */
+    /** Fetches wording an administrator changed for the current language (public, works before sign-in). */
+    fun loadTranslations(url: String = serverUrl) {
+        val code = I18n.locale
+        viewModelScope.launch {
+            val api = runCatching { ApiClient.create(url) { null } }.getOrNull() ?: return@launch
+            ApiClient.call { api.translations(code) }.onSuccess {
+                store.saveTranslations(it)
+                I18n.setOverrides(code, it.overrides)
+            }
+        }
+    }
+
+    /** Reloads the signed-in person's permissions, the form lookups, the name and logo, and changed wording. */
     fun refresh() {
         loadBrand()
+        loadTranslations()
         viewModelScope.launch {
             api { me() }.onSuccess {
                 store.updateUser(it)
+                val switched = it.locale != I18n.locale
                 I18n.use(it.locale)
+                if (switched) loadTranslations() // language changed on the web: fetch its changed wording
                 _session.value = Session.SignedIn(it)
             }
             api { lookups() }
@@ -197,6 +214,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             store.setLanguage(code)
             I18n.use(code)
             loadBrand() // the standard description comes in the chosen language
+            loadTranslations()
             return null
         }
         return api { setLocale(LocaleRequest(code)) }.fold(
