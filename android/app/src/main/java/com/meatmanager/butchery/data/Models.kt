@@ -134,7 +134,29 @@ data class Lot(
     val cost: Double = 0.0,
     val tags: List<String>? = null,
     val by: String = "",
+    /** The animals delivered, with what became of each. */
+    val animals: List<DeliveryAnimal> = emptyList(),
 )
+
+/** An animal of a delivery. [status] is "waiting", "slaughtered" or "condemned"; [idx] is its position. */
+@Serializable
+data class DeliveryAnimal(
+    val idx: Int,
+    val tag: String,
+    val weight: Double = 0.0,
+    val gender: String? = null,
+    val condition: String = "fit",
+    val status: String = "waiting",
+    val slaughterDate: String? = null,
+    val carcassKg: Double? = null,
+)
+
+/** A delivery as edited: animals with [EditAnimal.idx] are existing ones, without it new ones. */
+@Serializable
+data class UpdateDelivery(val date: String, val supplier: String, val cost: Double?, val animals: List<EditAnimal>)
+
+@Serializable
+data class EditAnimal(val idx: Int?, val tag: String, val weight: Double, val gender: String, val condition: String)
 
 @Serializable
 data class NewAnimal(val tag: String, val weight: Double, val gender: String, val condition: String)

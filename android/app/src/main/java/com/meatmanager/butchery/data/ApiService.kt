@@ -45,6 +45,9 @@ interface ApiService {
     @POST("deliveries")
     suspend fun receive(@Body body: NewDelivery): Lot
 
+    @PUT("deliveries/{id}")
+    suspend fun updateDelivery(@Path("id") id: String, @Body body: UpdateDelivery): Lot
+
     @GET("slaughters")
     suspend fun slaughters(@Query("date") date: String): List<Slaughter>
 

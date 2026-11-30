@@ -15,9 +15,10 @@ abstract class ApiController extends Controller
 {
     public function __construct(protected DocumentStore $store) {}
 
-    protected function fail(string $message, int $status, string $code): JsonResponse
+    /** An error in the person's language; $params fill :placeholders in $message. */
+    protected function fail(string $message, int $status, string $code, array $params = []): JsonResponse
     {
-        return response()->json(['message' => __($message), 'code' => $code], $status);
+        return response()->json(['message' => __($message, $params), 'code' => $code], $status);
     }
 
     /** Stop with an error response. */

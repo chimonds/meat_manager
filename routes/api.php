@@ -34,6 +34,7 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
 
         Route::get('deliveries', [DeliveryController::class, 'index'])->name('deliveries.index');
         Route::post('deliveries', [DeliveryController::class, 'store'])->name('deliveries.store');
+        Route::put('deliveries/{id}', [DeliveryController::class, 'update'])->name('deliveries.update');
 
         Route::get('slaughters', [SlaughterController::class, 'index'])->name('slaughters.index');
         Route::get('slaughters/animals', [SlaughterController::class, 'animals'])->name('slaughters.animals');

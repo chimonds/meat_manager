@@ -3,6 +3,7 @@ package com.meatmanager.butchery.ui.screens
 import com.meatmanager.butchery.data.t
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -39,8 +41,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.meatmanager.butchery.data.ApiClient
 import com.meatmanager.butchery.data.NewDelivery
@@ -53,7 +57,6 @@ import com.meatmanager.butchery.ui.components.ListState
 import com.meatmanager.butchery.ui.components.Message
 import com.meatmanager.butchery.ui.components.NumberField
 import com.meatmanager.butchery.ui.components.Picker
-import com.meatmanager.butchery.ui.components.RecordCard
 import com.meatmanager.butchery.ui.components.f1
 import com.meatmanager.butchery.ui.components.fm
 import com.meatmanager.butchery.ui.components.isoDate
@@ -63,14 +66,32 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 // A getter, so the labels follow the current language.
-private val conditions get() = listOf("fit" to t("Fit to slaughter"), "recovering" to t("Recovering (hold)"), "sick" to t("Sick (do not slaughter)"))
+internal val conditions get() = listOf("fit" to t("Fit to slaughter"), "recovering" to t("Recovering (hold)"), "sick" to t("Sick (do not slaughter)"))
 
 @Composable
 fun ReceivingScreen(vm: AppViewModel, user: User, back: () -> Unit) {
     val date by vm.workDate.collectAsState()
     val lookups by vm.lookups.collectAsState()
     var adding by rememberSaveable { mutableStateOf(false) }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Deliveries opened to show their animals.
+    var expanded by rememberSaveable { mutableStateOf(listOf<String>()) }
     val lots = rememberLoad(vm, date) { deliveries(date.format(isoDate)) }
+    // Editing a delivery needs the edit-and-remove right, as on the web.
+    val canEdit = user.canAdd("recv") && (user.admin || user.manage)
+
+    val editing = lots.data?.firstOrNull { it.id == editingId }
+    if (editing != null) {
+        BackHandler { editingId = null }
+        EditDeliveryForm(vm, editing, close = { saved ->
+            editingId = null
+            if (saved) {
+                lots.reload()
+                vm.refresh()
+            }
+        })
+        return
+    }
 
     if (adding) {
         BackHandler { adding = false }
@@ -99,11 +120,25 @@ fun ReceivingScreen(vm: AppViewModel, user: User, back: () -> Unit) {
                 LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(data, key = { it.id }) { lot ->
                         val animal = lookups?.animalName(lot.animal) ?: lot.animal
-                        RecordCard(
-                            title = "${lot.code} · $animal · ${lot.supplier}",
-                            subtitle = t(":n animals · :kg kg live · cost :cost · by :name", "n" to lot.count, "kg" to f1(lot.liveKg), "cost" to fm(lot.cost), "name" to lot.by),
-                            trailing = "${lot.count}",
-                        )
+                        val open = lot.id in expanded
+                        Card(Modifier.fillMaxWidth()) {
+                            Row(
+                                Modifier.fillMaxWidth().clickable { expanded = if (open) expanded - lot.id else expanded + lot.id }.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text((if (open) "▾ " else "▸ ") + "${lot.code} · $animal · ${lot.supplier}", style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        t(":n animals · :kg kg live · cost :cost · by :name", "n" to lot.count, "kg" to f1(lot.liveKg), "cost" to fm(lot.cost), "name" to lot.by),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Text("${lot.count}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            }
+                            if (open) {
+                                DeliveryAnimals(lot, canEdit) { editingId = lot.id }
+                            }
+                        }
                     }
                 }
             }
