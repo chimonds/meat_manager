@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Support\Collections;
+use App\Support\SlaughterFees;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -11,6 +12,13 @@ use Illuminate\Support\Str;
 /** Slaughter: one record per animal, taken from a delivery. Limits come from the animal type. */
 class SlaughterController extends ApiController
 {
+    /** Message when a fee is charged but its provider was not chosen. */
+    private const CHOOSE = [
+        'owner' => 'Choose the slaughter owner.',
+        'slaughter' => 'Choose the slaughter guy.',
+        'vet' => 'Choose the vet.',
+    ];
+
     public function index(Request $r): JsonResponse
     {
         $this->mustView($r, 'slau');
@@ -72,6 +80,9 @@ class SlaughterController extends ApiController
             'carcassKg' => ['nullable', 'numeric', 'min:0'],
             'tripeKg' => ['nullable', 'numeric', 'min:0'],
             'coldRoom' => ['nullable', 'string', 'max:40'],
+            'owner' => ['nullable', 'string', 'max:40'],
+            'slaughterer' => ['nullable', 'string', 'max:40'],
+            'vet' => ['nullable', 'string', 'max:40'],
         ]);
         $lot = $this->store->find('lots', $data['lot']);
         $i = (int) $data['idx'];
@@ -109,6 +120,19 @@ class SlaughterController extends ApiController
             }
         }
 
+        // Whoever did the work is owed the fee of this animal type (see SlaughterFees).
+        $providers = [];
+        foreach (SlaughterFees::KINDS as $kind => [$rateField, $field]) {
+            $id = (string) ($data[$field] ?? '');
+            if ((float) ($type[$rateField] ?? 0) > 0) {
+                $p = $id !== '' ? $this->store->find('providers', $id) : null;
+                if (! $p || $p['role'] !== $kind || ! $p['active']) {
+                    return $this->fail(self::CHOOSE[$kind], 422, 'invalid_argument');
+                }
+            }
+            $providers[$field] = $id;
+        }
+
         // The claim record ("goatclaims") predates animal types; it works the same for every animal.
         $claimId = $lot['id'].'_'.$i;
         $isRecorded = fn () => DB::table('slaughters')->where('lot_id', $lot['id'])->where('goat_index', $i)->exists();
@@ -135,6 +159,7 @@ class SlaughterController extends ApiController
             'tripeKg' => $tripe,
             'condemned' => $condemned,
             'cr' => $room,
+            ...$providers,
             'by' => $r->user()->name,
             'at' => $this->now(),
         ]);

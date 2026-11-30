@@ -46,6 +46,7 @@ class DocumentStore
         $id = self::newId();
         $this->table($col)->insert(['id' => $id] + $this->toRow($col, $data, true));
         $this->bump($col);
+        $this->afterWrite($col, $id, true);
 
         return $id;
     }
@@ -55,12 +56,14 @@ class DocumentStore
     {
         $row = $this->toRow($col, $data, true);
         $q = $this->table($col);
-        if ($q->clone()->where('id', $id)->exists()) {
+        $existed = $q->clone()->where('id', $id)->exists();
+        if ($existed) {
             $q->where('id', $id)->update($row);
         } else {
             $q->insert(['id' => $id] + $row);
         }
         $this->bump($col);
+        $this->afterWrite($col, $id, ! $existed);
     }
 
     /** Merge fields into an existing record. Returns false if it does not exist. */
@@ -80,6 +83,7 @@ class DocumentStore
             $q->update($row);
         }
         $this->bump($col);
+        $this->afterWrite($col, $id, false);
 
         return true;
     }
@@ -88,6 +92,17 @@ class DocumentStore
     {
         $this->table($col)->where('id', $id)->delete();
         $this->bump($col);
+        if ($col === 'slaughters') {
+            app(SlaughterFees::class)->removed($id);
+        }
+    }
+
+    /** Keeps records that follow a slaughter (its fees) in step, whichever page or app wrote it. */
+    private function afterWrite(string $col, string $id, bool $created): void
+    {
+        if ($col === 'slaughters') {
+            $created ? app(SlaughterFees::class)->created($id) : app(SlaughterFees::class)->changed($id);
+        }
     }
 
     /** Short lease on a record: true when granted to $holder (set-if-not-busy). */

@@ -6,6 +6,7 @@
  */
 
 use App\Http\Controllers\DbController;
+use App\Http\Controllers\FeeController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,10 @@ Route::delete('db/{col}/{id}', [DbController::class, 'destroy']);
 Route::post('db/{col}/{id}/acquire', [DbController::class, 'acquire']);
 
 Route::put('me/locale', [UserController::class, 'locale']);
+
+Route::post('fees/pay', [FeeController::class, 'pay']);
+Route::delete('fees/payments/{id}', [FeeController::class, 'undo']);
+
 Route::post('users/profiles', [UserController::class, 'profiles']);
 Route::get('users/search', [UserController::class, 'search']);
 Route::get('users', [UserController::class, 'accounts']);

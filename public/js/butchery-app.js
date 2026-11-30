@@ -17,10 +17,20 @@ const recAn=x=>(x&&x.animal)||AN0;
 // Limits for an animal type: carcass at most pct% of live weight, tripe at most tmax kg (null = no limit), usual yield lo..hi %.
 function lim(id){const a=anOf(id)||{};return {pct:a.carcassPct!=null?num(a.carcassPct):60,tmax:a.tripeMax!=null&&a.tripeMax!==''?num(a.tripeMax):null,lo:a.yieldLo!=null?num(a.yieldLo):45,hi:a.yieldHi!=null?num(a.yieldHi):60}}
 const lc=t=>t.charAt(0).toLowerCase()+t.slice(1);
+// Slaughter fees: kind → rate field on the animal type, provider field on the slaughter, label.
+const FEEK=[['owner','feeOwner','owner','Slaughter owner'],['slaughter','feeSlaughter','slaughterer','Slaughter guy'],['vet','feeVet','vet','Vet']];
+const feeLab=k=>__((FEEK.find(f=>f[0]===k)||[,,,k])[3]);
+const pvOf=id=>st.pvs.find(p=>p.id===id);
+const pvName=id=>id?((pvOf(id)||{}).name||__('Unknown')):__('Not chosen');
+const feeRate=(an,k)=>{const a=anOf(an)||{},f=FEEK.find(x=>x[0]===k);return num(a[f[1]])};
+// Provider choices for a fee kind; keep the current one even if it was switched off.
+function pvSel(el,kind,keep){const k=keep!=null?keep:el.value,ps=st.pvs.filter(p=>p.role===kind&&(p.active||p.id===k)).sort((a,b)=>a.name.localeCompare(b.name));el.innerHTML='<option value="">'+esc(__('Choose'))+'</option>'+ps.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');if(ps.some(p=>p.id===k))el.value=k}
+// The providers on the latest slaughter, offered first on the next one.
+function lastPv(field){const s=st.sl.filter(x=>x[field]).sort((a,b)=>num(b.at)-num(a.at))[0];return s?s[field]:''}
 // A product is an item of an animal type: "Goat carcass", "Cow tripe (Matumbo)".
 const pil=x=>__(':animal :item',{animal:anName(recAn(x)),item:lc(__(il(x.item)))});
 const PS=20;
-const st={ans:[],lots:[],sl:[],db:null,me:'Staff',edit:false,got:0,gws:[],gts:[],ggs:[],gcs:[],sups:[],cust:[],sales:[],pays:[],prices:[],pls:[],settings:[],reps:[],adjs:[],sadj:[],trs:[],chi:[],chd:[],staff:[],roles:[],seen:[],admin:false,meId:null,user:null,crs:[],ecs:[],exs:[],ecRen:null,crRen:null,plRen:null,plEdit:null,repRen:null,repOpen:new Set(),cuEdit:null,pg:{},ren:null,open:new Set()};
+const st={pvs:[],fees:[],fps:[],ans:[],lots:[],sl:[],db:null,me:'Staff',edit:false,got:0,gws:[],gts:[],ggs:[],gcs:[],sups:[],cust:[],sales:[],pays:[],prices:[],pls:[],settings:[],reps:[],adjs:[],sadj:[],trs:[],chi:[],chd:[],staff:[],roles:[],seen:[],admin:false,meId:null,user:null,crs:[],ecs:[],exs:[],ecRen:null,crRen:null,plRen:null,plEdit:null,repRen:null,repOpen:new Set(),cuEdit:null,pg:{},ren:null,open:new Set()};
 const localDay=()=>today();
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 $('#date').value=today();
@@ -30,7 +40,7 @@ $('#rfrom').onchange=$('#rto').onchange=$('#rcond').onchange=live;
 $('#rtag').oninput=$('#rsup').onchange=live;
 $('#sfrom').onchange=$('#sto').onchange=live;
 $('#ssearch').oninput=$('#ssup').onchange=$('#syld').onchange=live;
-const SUB={sum:'Overview',recv:'Deliveries',slau:'Slaughtered animals',sales:'Sales list',paysec:'Payments list',custsec:'Customer list',prices:'Price lists',repsec:'Sales rep list',sups:'Supplier list',cold:'Cold rooms',exps:'Expense list',expcat:'Category list',pnl:'Matched to animal cost',anim:'Animal types',usr:'User list',rol:'Role list',chk:'Daily tasks',reg:'Daily carcass stock'};
+const SUB={sum:'Overview',recv:'Deliveries',slau:'Slaughtered animals',sales:'Sales list',paysec:'Payments list',custsec:'Customer list',prices:'Price lists',repsec:'Sales rep list',sups:'Supplier list',cold:'Cold rooms',exps:'Expense list',expcat:'Category list',pnl:'Matched to animal cost',anim:'Animal types',fees:'Owed to providers',usr:'User list',rol:'Role list',chk:'Daily tasks',reg:'Daily carcass stock'};
 function setCrumb(b){
   $('#crSec').textContent=b.title;
   const s=SUB[b.dataset.t]||'';
@@ -57,14 +67,14 @@ try{if(localStorage.getItem('sideCollapsed')==='1')$('#side').classList.add('col
 $('#menuBtn').setAttribute('aria-expanded',String(wide()&&!$('#side').classList.contains('collapsed')));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','custprof','exps','expcat','pnl','usr','rol','chk','reg','anim'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
+  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','custprof','exps','expcat','pnl','usr','rol','chk','reg','anim','fees'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
   if(b.dataset.t==='usr'||b.dataset.t==='rol')usrTab();
   setCrumb(b);
   if(b.dataset.t==='pnl')pnlTab();
   if(!wide())closeMenu();
   window.scrollTo(0,0);
 });
-const say=(t,w)=>{if(w&&st.denyAt>Date.now()-2000)t=st.denyMsg;if(st.noAccess){t='Your account has no access to any page. Ask an administrator for a role.';w=1}const e=$('#status');e.textContent=t;e.className='msg'+(w?' warn':'');const d=$('#dstat');d.textContent=$('#rdlg').open?t:'';d.className='msg'+(w?' warn':'');const s2=$('#sstat');s2.textContent=$('#sdlg').open?t:'';s2.className='msg'+(w?' warn':'');[['lstat','ldlg'],['pstat','pdlg'],['cstat','cdlg'],['npstat','npdlg'],['repstat','rpdlg'],['custat','cudlg'],['spstat','spdlg'],['crstat','crdlg'],['erstat','erdlg'],['exstat','exdlg'],['adjstat','adjdlg'],['sastat','sadlg'],['ckstat','ckdlg'],['anstat','andlg'],['rlstat','rldlg'],['usstat','usdlg'],['trstat','trdlg'],['ecstat','ecdlg']].forEach(x=>{const n=$('#'+x[0]);n.textContent=$('#'+x[1]).open?t:'';n.className='msg'+(w?' warn':'')})};
+const say=(t,w)=>{if(w&&st.denyAt>Date.now()-2000)t=st.denyMsg;if(st.noAccess){t='Your account has no access to any page. Ask an administrator for a role.';w=1}const e=$('#status');e.textContent=t;e.className='msg'+(w?' warn':'');const d=$('#dstat');d.textContent=$('#rdlg').open?t:'';d.className='msg'+(w?' warn':'');const s2=$('#sstat');s2.textContent=$('#sdlg').open?t:'';s2.className='msg'+(w?' warn':'');[['lstat','ldlg'],['pstat','pdlg'],['cstat','cdlg'],['npstat','npdlg'],['repstat','rpdlg'],['custat','cudlg'],['spstat','spdlg'],['crstat','crdlg'],['erstat','erdlg'],['exstat','exdlg'],['adjstat','adjdlg'],['sastat','sadlg'],['ckstat','ckdlg'],['anstat','andlg'],['pvstat','pvdlg'],['fpstat','fpdlg'],['rlstat','rldlg'],['usstat','usdlg'],['trstat','trdlg'],['ecstat','ecdlg']].forEach(x=>{const n=$('#'+x[0]);n.textContent=$('#'+x[1]).open?t:'';n.className='msg'+(w?' warn':'')})};
 function left(l){return num(l.count)-st.sl.filter(s=>s.lot===l.id).length}
 function lotOf(id){return st.lots.find(l=>l.id===id)}
 function yieldOf(s){const l=lotOf(s.lot);const lv=num(s.liveKg)||(l&&num(l.count)?num(l.liveKg)/num(l.count):0);return lv?num(s.carcassKg)/lv*100:0}
@@ -74,6 +84,8 @@ function delBlock(path){
   const [c,id]=path.split('/');
   if(c==='lots'&&lotUsed(id))return 'This delivery cannot be removed because some of its animals were already slaughtered. Remove those slaughter records first.';
   if(c==='sales'&&st.adjs.some(a=>a.sale===id))return 'This sale has credit or debit adjustments. Remove those adjustments first.';
+  if(c==='slaughters'&&st.fees.some(f=>f.slaughter===id&&f.payment))return 'Fees for this animal have already been paid, so it cannot be removed. Undo the payment first.';
+  if(c==='providers'&&st.fees.some(f=>f.provider===id))return 'This provider has slaughter fees, so it cannot be removed. Switch it off instead.';
   if(c==='slaughters'){
     const s=st.sl.find(x=>x.id===id);
     if(s&&!s.condemned&&s.cr){
@@ -178,7 +190,7 @@ function live(){
   const sel=$('#lotsel'),keep=sel.value;
   const open=st.lots.filter(l=>ready(l).length>0).sort(byNew);
   sel.innerHTML=open.length?open.map(l=>`<option value="${l.id}">${esc(l.code)} · ${esc(anName(lotAn(l)))} · ${esc(l.supplier)} · ${__(':n ready',{n:ready(l).length})}</option>`).join(''):'<option value="">No animals cleared for slaughter</option>';
-  if(open.some(l=>l.id===keep))sel.value=keep;goats();supplierList();supTab();coldTab();profTab();chartsTab();expTab();pnlTab();salesTab();plTab();repTab();custTab();payTab();chkTab();regTab();anTab();
+  if(open.some(l=>l.id===keep))sel.value=keep;goats();supplierList();supTab();coldTab();profTab();chartsTab();expTab();pnlTab();salesTab();plTab();repTab();custTab();payTab();chkTab();regTab();anTab();feeTab();
   const ok=ss.filter(s=>!s.condemned),ck=ok.reduce((a,s)=>a+num(s.carcassKg),0),tr=ok.reduce((a,s)=>a+num(s.tripeKg),0);
   const ys=ok.map(yieldOf).filter(Boolean),ay=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;
   const rec=ls.reduce((a,l)=>a+num(l.count),0),paid=ls.reduce((a,l)=>a+num(l.cost),0);
@@ -210,7 +222,8 @@ function goats(){
   fillLive();slimTxt();
 }
 // The slaughter limits of the chosen delivery's animal type.
-function slimTxt(){const l=lotOf($('#lotsel').value),a=lotAn(l),L=lim(a),e=$('#slim');if(!e)return;e.textContent=__('* Required. Carcass and tripe (Matumbo) weights are not needed for condemned animals.')+' '+(l?__(':animal: carcass weight can be up to :pct% of the live weight.',{animal:anName(a),pct:L.pct}):__('Carcass weight can be up to :pct% of the live weight.',{pct:L.pct}))+(L.tmax!=null?' '+__('Tripe (Matumbo) weight must be between 0 and :kg kg.',{kg:L.tmax}):'')}
+function slFeeTxt(){const l=lotOf($('#lotsel').value),a=lotAn(l),e=$('#slfee');if(!e)return;const parts=FEEK.filter(f=>feeRate(a,f[0])>0).map(f=>feeLab(f[0])+' '+fm(feeRate(a,f[0])));e.textContent=l?(parts.length?__('Fees charged for this :animal: :fees',{animal:lc(anName(a)),fees:parts.join(' · ')}):__('No slaughter fees are set for :animal.',{animal:lc(anName(a))})):''}
+function slimTxt(){slFeeTxt();const l=lotOf($('#lotsel').value),a=lotAn(l),L=lim(a),e=$('#slim');if(!e)return;e.textContent=__('* Required. Carcass and tripe (Matumbo) weights are not needed for condemned animals.')+' '+(l?__(':animal: carcass weight can be up to :pct% of the live weight.',{animal:anName(a),pct:L.pct}):__('Carcass weight can be up to :pct% of the live weight.',{pct:L.pct}))+(L.tmax!=null?' '+__('Tripe (Matumbo) weight must be between 0 and :kg kg.',{kg:L.tmax}):'')}
 function avgp(){
   const c=num($('#cost').value),n=st.gws.length;
   $('#avgp').textContent=n&&c?__('Average price per animal: :price (:n animals)',{price:fm(c/n),n}):'';
@@ -409,7 +422,7 @@ async function migrateDefaultRole(){
   }catch(e){st.migrating=0}
 }
 const perm=s=>{const r=myRole();return st.admin?'add':((r.perms||{})[s]||'none')};
-const COLMAP={lots:'recv',slaughters:'slau',suppliers:'sups',customers:'custsec',sales:'sales',adjustments:'sales',payments:'paysec',pricelists:'prices',settings:'pnl',reps:'repsec',coldrooms:'cold',stockadj:'cold',transfers:'cold',expcats:'expcat',expenses:'exps',checkitems:'chk'};
+const COLMAP={providers:'exps',lots:'recv',slaughters:'slau',suppliers:'sups',customers:'custsec',sales:'sales',adjustments:'sales',payments:'paysec',pricelists:'prices',settings:'pnl',reps:'repsec',coldrooms:'cold',stockadj:'cold',transfers:'cold',expcats:'expcat',expenses:'exps',checkitems:'chk'};
 function guardDb(db){
   const deny=m=>{st.denyAt=Date.now();st.denyMsg=m;return Promise.reject(new Error('perm'))};
   const chk=(col,edit)=>{const s=COLMAP[col];if(!s)return null;if(perm(s)!=='add')return 'Your role cannot add or change records on this page.';if(edit&&!(st.admin||myRole().manage))return 'Your role cannot edit or remove records.';return null};
@@ -424,7 +437,7 @@ function applyRole(){
   let first=null,cur=null;
   document.querySelectorAll('nav button').forEach(b=>{
     const s=b.dataset.t;if(s==='usr'||s==='rol'||s==='anim'){if(b.getAttribute('aria-selected')==='true')cur=b;return}
-    const lv=perm(s);b.hidden=lv==='none';
+    const lv=perm(s==='fees'?'exps':s);b.hidden=lv==='none';
     if(!b.hidden&&!first)first=b;
     if(b.getAttribute('aria-selected')==='true')cur=b;
     const sec=$('#'+s);if(sec)sec.classList.toggle('ro',lv==='view');
@@ -921,6 +934,7 @@ function pnlCalc(f,t){
   const woL=M.wo.filter(w=>inR(w.a.date)),woT=woL.reduce((s,w)=>s+w.v,0);
   const exp={};let expT=0;
   st.exs.filter(x=>inR(x.date)).forEach(x=>{const k=ecPath(x.cat);exp[k]=(exp[k]||0)+num(x.amount);expT+=num(x.amount)});
+  st.fees.filter(x=>inR(x.date)).forEach(x=>{const k=__('Slaughter fees')+' › '+feeLab(x.kind);exp[k]=(exp[k]||0)+num(x.amount);expT+=num(x.amount)});
   // stock on hand value (all time)
   const stockVal=M.stockVal;
   const bought=st.lots.filter(l=>inR(l.date)).reduce((a,l)=>a+num(l.cost),0);
@@ -965,12 +979,90 @@ function pnlTab(){
   ck.forEach(x=>{const d=document.createElement('div');d.className='msg warn';d.textContent=x;el.append(d)});
 }
 const crOfId=id=>st.crs.find(c=>c.id===id);
+// ---- slaughter fees ----
+const slOf=id=>st.sl.find(s=>s.id===id);
+function feeTab(){
+  const el=$('#pvlist');if(!el)return;
+  const can=perm('exps')==='add';
+  $('#openPv').hidden=!can;
+  const owed={},paid={};st.fees.forEach(f=>{if(!f.provider)return;(f.payment?paid:owed)[f.provider]=((f.payment?paid:owed)[f.provider]||0)+num(f.amount)});
+  const tot=Object.values(owed).reduce((a,b)=>a+b,0),unassigned=st.fees.filter(f=>!f.provider&&!f.payment);
+  const f0=$('#ffrom').value,t0=$('#fto').value,inR=d=>(!f0||d>=f0)&&(!t0||d<=t0);
+  $('#fstats').innerHTML=[[fm(tot),__('Owed to providers')],[st.fees.filter(f=>!f.payment).length,__('Unpaid fees')],[fm(st.fps.filter(p=>inR(p.date)).reduce((a,p)=>a+num(p.amount),0)),__('Paid in this period')]]
+    .map(x=>`<div><b>${x[0]}</b><span>${esc(x[1])}</span></div>`).join('');
+  const pvs=st.pvs.slice().sort((a,b)=>(FEEK.findIndex(k=>k[0]===a.role)-FEEK.findIndex(k=>k[0]===b.role))||a.name.localeCompare(b.name));
+  fill(el,['Name','Paid as','Phone','Owed','Paid so far','Status'],pvs.map(p=>[esc(p.name),esc(feeLab(p.role)),esc(p.phone||'–'),'<b>'+fm(owed[p.id]||0)+'</b>',fm(paid[p.id]||0),p.active?__('Active'):__('Switched off')]),
+    pvs.map(p=>'providers/'+p.id),null,i=>{const p=pvs[i],w=document.createElement('span');w.style.cssText='display:inline-flex;gap:6px';if(can&&owed[p.id])w.append(mkb(__('Pay'),()=>openFp(p)));if(st.edit)w.append(mkb(__('Edit'),()=>openPv(p)));return w});
+  if(unassigned.length){const m=document.createElement('div');m.className='msg warn';m.textContent=__(':n unpaid fees have no provider. Choose the providers by editing those slaughter entries.',{n:unassigned.length});el.append(m)}
+  const ps=$('#fprov'),kp=ps.value;ps.innerHTML='<option value="">'+esc(__('All providers'))+'</option>'+pvs.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');if(pvs.some(p=>p.id===kp))ps.value=kp;
+  const fs=$('#fstatus').value,pv=ps.value;
+  const rows=st.fees.filter(f=>inR(f.date)&&(!pv||f.provider===pv)&&(!fs||(fs==='paid')===!!f.payment)).sort(byNew);
+  const payOf=id=>st.fps.find(p=>p.id===id);
+  fill($('#flist'),['Date','Animal','Fee','Provider','Amount','Status'],rows.map(f=>{const s=slOf(f.slaughter),py=payOf(f.payment);
+    return [esc(f.date),esc(anName(f.animal)+' '+(s?s.tag:'')),esc(feeLab(f.kind)),esc(pvName(f.provider)),fm(f.amount),f.payment?esc(__('Paid :date',{date:py?py.date:''})):'<b>'+esc(__('Unpaid'))+'</b>']}));
+  const pays=st.fps.filter(p=>inR(p.date)&&(!pv||p.provider===pv)).sort(byNew);
+  fill($('#fplistAll'),['Date','Provider','Amount','Method','Note','By'],pays.map(p=>[esc(p.date),esc(pvName(p.provider)),fm(p.amount),esc(__(p.method||'')),esc(p.note||'–'),esc(p.by)]),null,null,
+    st.edit?i=>mkb(__('Undo'),e=>undoFp(e,pays[i])):null);
+}
+['ffrom','fto','fprov','fstatus'].forEach(i=>$('#'+i).onchange=()=>{st.pg={};feeTab()});
+function openPv(p){
+  st.pvEd=p?p.id:null;
+  $('#pvttl').textContent=__(p?'Edit provider':'Add provider');$('#pvstat').textContent='';
+  $('#pvname').value=p?p.name:'';$('#pvrole').value=p?p.role:'owner';$('#pvphone').value=p?(p.phone||''):'';$('#pvactive').checked=p?!!p.active:true;
+  $('#pvrole').disabled=!!(p&&st.fees.some(f=>f.provider===p.id));
+  $('#pvdlg').showModal();$('#pvname').focus();
+}
+$('#openPv').onclick=()=>openPv(null);
+$('#closePv').onclick=()=>$('#pvdlg').close();
+$('#savePv').onclick=async e=>{
+  const n=$('#pvname').value.trim(),ed=st.pvEd,role=$('#pvrole').value;
+  if(!n)return say('Enter the provider name.',1);
+  if(st.pvs.some(x=>x.id!==ed&&x.role===role&&x.name.toLowerCase()===n.toLowerCase()))return say('That provider is already in the list.',1);
+  if(!st.db)return say('Saving is not available here.',1);
+  const data={name:n,role,phone:$('#pvphone').value.trim(),active:$('#pvactive').checked};
+  e.target.disabled=true;
+  try{
+    if(ed)await st.db.doc('providers/'+ed).update(data);else await st.db.collection('providers').add({...data,at:Date.now()});
+    $('#pvdlg').close();say(ed?'Provider updated.':'Provider added.');
+  }catch(x){say('Could not save. Try again.',1)}
+  e.target.disabled=false;
+};
+function fpTotal(){const ids=[...document.querySelectorAll('#fplist input:checked')].map(c=>c.value),sum=st.fees.filter(f=>ids.includes(f.id)).reduce((a,f)=>a+num(f.amount),0);$('#fptot').textContent=__('Paying :amount for :n fees.',{amount:fm(sum),n:ids.length});return ids}
+function openFp(p){
+  st.fpFor=p.id;
+  $('#fpttl').textContent=__('Pay :name',{name:p.name});$('#fpstat').textContent='';
+  $('#fpdate').value=$('#date').value||today();$('#fpnote').value='';
+  const rows=st.fees.filter(f=>f.provider===p.id&&!f.payment).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:num(a.at)-num(b.at));
+  const t=document.createElement('table');
+  t.innerHTML='<tr><th></th><th>'+esc(__('Date'))+'</th><th>'+esc(__('Animal'))+'</th><th>'+esc(__('Fee'))+'</th><th>'+esc(__('Amount'))+'</th></tr>'+rows.map(f=>{const s=slOf(f.slaughter);
+    return '<tr><td><input type="checkbox" value="'+f.id+'" checked style="width:auto;margin:0"></td><td>'+esc(f.date)+'</td><td>'+esc(anName(f.animal)+' '+(s?s.tag:''))+'</td><td>'+esc(feeLab(f.kind))+'</td><td>'+fm(f.amount)+'</td></tr>'}).join('');
+  t.onchange=fpTotal;
+  const box=$('#fplist');box.innerHTML='';box.append(t);fpTotal();
+  $('#fpdlg').showModal();
+}
+$('#closeFp').onclick=()=>$('#fpdlg').close();
+$('#saveFp').onclick=async e=>{
+  const ids=fpTotal(),d=$('#fpdate').value;
+  if(!ids.length)return say('Tick at least one fee to pay.',1);
+  if(!d)return say('Choose the payment date.',1);
+  if(d>today())return say('The payment date cannot be in the future.',1);
+  e.target.disabled=true;
+  try{await window.butcheryApi('POST','/api/fees/pay',{provider:st.fpFor,fees:ids,date:d,method:$('#fpmeth').value,note:$('#fpnote').value.trim()});$('#fpdlg').close();say('Payment saved.')}
+  catch(x){say(x.message||'Could not save. Try again.',1)}
+  e.target.disabled=false;
+};
+async function undoFp(e,p){
+  const b=e.target;
+  if(!b.dataset.a){b.dataset.a=1;b.textContent=__('Tap again');setTimeout(()=>{delete b.dataset.a;b.textContent=__('Undo')},3000);return}
+  try{await window.butcheryApi('DELETE','/api/fees/payments/'+p.id);say('Payment undone. Its fees are unpaid again.')}
+  catch(x){say(x.message||'Could not update. Try again.',1)}
+}
 function anTab(){
   const el=$('#anlist');if(!el)return;
   $('#openAn').hidden=!st.admin;
   const rows=anList(),got=id=>st.lots.filter(l=>lotAn(l)===id).reduce((a,l)=>a+num(l.count),0);
-  fill(el,['Animal type','Carcass at most','Tripe (Matumbo) at most','Usual yield','Cost split (carcass / tripe / head)','Animals received'],
-    rows.map(a=>{const L=lim(a.id),x=allocOf(a.id);return [esc(a.name),__(':pct% of live weight',{pct:fm(L.pct)}),L.tmax!=null?fm(L.tmax)+' kg':'No limit',__(':from% to :to%',{from:fm(L.lo),to:fm(L.hi)}),fm(x.c)+' / '+fm(x.t)+' / '+fm(x.h)+' %',got(a.id)]}),
+  fill(el,['Animal type','Carcass at most','Tripe (Matumbo) at most','Usual yield','Cost split (carcass / tripe / head)','Fees (owner / slaughter guy / vet)','Animals received'],
+    rows.map(a=>{const L=lim(a.id),x=allocOf(a.id);return [esc(a.name),__(':pct% of live weight',{pct:fm(L.pct)}),L.tmax!=null?fm(L.tmax)+' kg':'No limit',__(':from% to :to%',{from:fm(L.lo),to:fm(L.hi)}),fm(x.c)+' / '+fm(x.t)+' / '+fm(x.h)+' %',fm(a.feeOwner)+' / '+fm(a.feeSlaughter)+' / '+fm(a.feeVet),got(a.id)]}),
     st.admin?rows.map(a=>'animals/'+a.id):null,null,st.admin?i=>mkb('Edit',()=>openAn(rows[i])):null);
 }
 function openAn(a){
@@ -979,6 +1071,7 @@ function openAn(a){
   const L=a?lim(a.id):{pct:60,tmax:null,lo:45,hi:60},x=allocOf(a?a.id:AN0);
   $('#anname').value=a?a.name:'';$('#anpct').value=L.pct;$('#antmax').value=L.tmax!=null?L.tmax:'';$('#anylo').value=L.lo;$('#anyhi').value=L.hi;
   $('#anac').value=x.c;$('#anat').value=x.t;$('#anah').value=x.h;
+  $('#anfo').value=a?num(a.feeOwner):0;$('#anfs').value=a?num(a.feeSlaughter):0;$('#anfv').value=a?num(a.feeVet):0;
   $('#andlg').showModal();$('#anname').focus();
 }
 $('#openAn').onclick=()=>openAn(null);
@@ -992,8 +1085,10 @@ $('#saveAn').onclick=async e=>{
   if(tv!==''&&num(tv)<0)return say('The tripe (Matumbo) limit cannot be less than zero.',1);
   if(lo<0||hi>100||lo>hi)return say('The usual yield must run from a lower to a higher percentage, between 0 and 100.',1);
   if(c<0||t<0||h<0||Math.abs(c+t+h-100)>0.01)return say('The three cost shares must be zero or more and add up to 100.',1);
+  const fo=num($('#anfo').value),fsl=num($('#anfs').value),fv=num($('#anfv').value);
+  if(fo<0||fsl<0||fv<0)return say('Fees cannot be less than zero.',1);
   if(!st.raw)return say('Saving is not available here.',1);
-  const data={name:n,carcassPct:pct,tripeMax:tv===''?null:num(tv),yieldLo:lo,yieldHi:hi,allocC:c,allocT:t,allocH:h};
+  const data={name:n,carcassPct:pct,tripeMax:tv===''?null:num(tv),yieldLo:lo,yieldHi:hi,allocC:c,allocT:t,allocH:h,feeOwner:fo,feeSlaughter:fsl,feeVet:fv};
   e.target.disabled=true;
   try{
     if(ed)await st.raw.doc('animals/'+ed).update(data);else await st.raw.collection('animals').add({...data,at:Date.now()});
@@ -1070,7 +1165,7 @@ $('#sup').onchange=()=>{$('#supnl').hidden=$('#sup').value!=='__new'};
 $('#addG').onclick=addG;
 $('#openR').onclick=()=>{anSel($('#ran'));$('#dstat').textContent='';$('#ddate').textContent=__('Delivery date: :date',{date:$('#date').value});$('#rdlg').showModal()};
 $('#closeR').onclick=()=>$('#rdlg').close();
-$('#openS').onclick=()=>{$('#sstat').textContent='';$('#sdate').textContent=__('Slaughter date: :date',{date:$('#date').value});$('#sdlg').showModal();$('#tagq').focus()};
+$('#openS').onclick=()=>{[['#slow','owner','owner'],['#slsg','slaughter','slaughterer'],['#slvet','vet','vet']].forEach(([s,k,f])=>pvSel($(s),k,$(s).value||lastPv(f)));slFeeTxt();$('#sstat').textContent='';$('#sdate').textContent=__('Slaughter date: :date',{date:$('#date').value});$('#sdlg').showModal();$('#tagq').focus()};
 $('#closeS').onclick=()=>$('#sdlg').close();
 $('#gw').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addG()}};
 function fillLive(){
@@ -1158,11 +1253,13 @@ async function saveSl(e,more){
     if(tw<0||(L.tmax!=null&&tw>L.tmax))return say(L.tmax!=null?__('Tripe (Matumbo) weight must be between 0 and :kg kg.',{kg:L.tmax}):'Tripe (Matumbo) weight cannot be less than zero.',1);
   }
   const l=lotOf(lot),i=Number(gi);
-  if(cnd(l,i)!=='fit')return say('This animal is not cleared for slaughter.',1);
+  if(cnd(l,i)!=='fit')return say(__('This animal is not cleared for slaughter.'),1);
+  const who={owner:$('#slow').value,slaughterer:$('#slsg').value,vet:$('#slvet').value};
+  for(const [k,,f,lab] of FEEK)if(feeRate(lotAn(l),k)>0&&!who[f])return say(st.pvs.some(p=>p.role===k&&p.active)?__('Choose the :role.',{role:lc(__(lab))}):__('Add a :role on the Slaughter fees page first: this animal type has a fee for them.',{role:lc(__(lab))}),1);
   if(st.sl.some(z=>z.lot===lot&&z.idx===i))return say('This animal has already been recorded as slaughtered.',1);
   const claim=await claimGoat(lot,i);
   if(claim!=='ok')return say(claim,1);
-  const okS=await save('slaughters',{animal:lotAn(l),date:$('#date').value,lot,idx:i,tag:(l.tags||[])[i]||l.code+'-'+(i+1),liveKg:num($('#slk').value)||num((l.weights||[])[i]),carcassKg:c,tripeKg:num($('#tkg').value),condemned:$('#cond').checked,cr:$('#cond').checked?'':$('#crsel').value},e.target);
+  const okS=await save('slaughters',{...who,animal:lotAn(l),date:$('#date').value,lot,idx:i,tag:(l.tags||[])[i]||l.code+'-'+(i+1),liveKg:num($('#slk').value)||num((l.weights||[])[i]),carcassKg:c,tripeKg:num($('#tkg').value),condemned:$('#cond').checked,cr:$('#cond').checked?'':$('#crsel').value},e.target);
   if(!okS){if(st.raw)st.raw.doc(claimPath(lot,i)).delete().catch(()=>{});return}
   ['ckg','tkg','slk','tagq'].forEach(i=>$('#'+i).value='');st.lwk='';$('#tagres').textContent='';$('#cond').checked=false;
   if(more){$('#tagq').focus();say('Saved. Enter the next animal.')}else $('#sdlg').close();
@@ -1176,6 +1273,7 @@ function openSlEdit(r){
   $('#sedate').value=r.date||today();$('#sek').value=r.liveKg||'';$('#sec').value=r.condemned?'':(r.carcassKg??'');$('#set').value=r.condemned?'':(r.tripeKg??'');
   $('#secr').innerHTML='<option value="">Choose a cold room</option>'+st.crs.slice().sort((x,y)=>x.name.localeCompare(y.name)).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
   $('#secr').value=r.cr||'';$('#second').checked=!!r.condemned;
+  pvSel($('#seow'),'owner',r.owner||'');pvSel($('#sesg'),'slaughter',r.slaughterer||'');pvSel($('#sevet'),'vet',r.vet||'');
   $('#sedlg').showModal();$('#sek').focus();
 }
 $('#closeSE').onclick=()=>$('#sedlg').close();
@@ -1204,7 +1302,7 @@ $('#saveSE').onclick=async e=>{
   }
   if(!st.db)return m('Saving is not available here.',1);
   e.target.disabled=true;
-  try{await st.db.doc('slaughters/'+r.id).update({date:d,liveKg:lw,carcassKg:cond?0:c,tripeKg:cond?0:tw,condemned:cond,cr:cond?'':cr});$('#sedlg').close();say('Slaughter entry updated.')}
+  try{await st.db.doc('slaughters/'+r.id).update({date:d,liveKg:lw,carcassKg:cond?0:c,tripeKg:cond?0:tw,condemned:cond,cr:cond?'':cr,owner:$('#seow').value,slaughterer:$('#sesg').value,vet:$('#sevet').value});$('#sedlg').close();say('Slaughter entry updated.')}
   catch(x){m('Could not save. Check your connection and try again.',1)}
   e.target.disabled=false;
 };
@@ -1889,7 +1987,7 @@ setTimeout(()=>{if(!st.got)say('Cannot reach saved data yet. Entries may be out 
     if(user){try{st.admin=!!(await user.canEdit())}catch(e){}try{const m=await user.me();st.me=m.name||'Staff';st.meId=m.id||null}catch(e){}}
     applyRole();
     const sub=(col,key)=>db.collection(col).onSnapshot(s=>{st[key]=s.docs.map(d=>({id:d.id,...d.data()}));st.got=1;if(key==='settings'){st.settingsGot=1;applyRole();migrateDefaultRole()}say('Connected. Records are shared with all staff.');live()},e=>say(__('Could not load records (:code).',{code:e.code||'error'}),1));
-    sub('animals','ans');sub('lots','lots');sub('slaughters','sl');sub('suppliers','sups');sub('customers','cust');sub('sales','sales');sub('payments','pays');sub('pricelists','pls');sub('settings','settings');sub('reps','reps');sub('coldrooms','crs');sub('expcats','ecs');sub('adjustments','adjs');sub('stockadj','sadj');sub('checkitems','chi');sub('checkdone','chd');
+    sub('animals','ans');sub('providers','pvs');sub('slfees','fees');sub('feepays','fps');sub('lots','lots');sub('slaughters','sl');sub('suppliers','sups');sub('customers','cust');sub('sales','sales');sub('payments','pays');sub('pricelists','pls');sub('settings','settings');sub('reps','reps');sub('coldrooms','crs');sub('expcats','ecs');sub('adjustments','adjs');sub('stockadj','sadj');sub('checkitems','chi');sub('checkdone','chd');
     db.collection('staff').onSnapshot(s=>{st.staff=s.docs.map(d=>({id:d.id,...d.data()}));st.staffGot=1;applyRole();live();migrateDefaultRole()},()=>{st.staffGot=1;applyRole()});
     db.collection('roles').onSnapshot(s=>{st.roles=s.docs.map(d=>({id:d.id,...d.data()}));applyRole();live()},()=>{});
     db.collection('staffseen').onSnapshot(s=>{st.seen=s.docs.map(d=>({id:d.id,...d.data()}));const m=st.seen.find(x=>x.id===st.meId);if(st.meId&&!st.seenW&&(!m||Date.now()-num(m.at)>864e5)){st.seenW=1;db.doc('staffseen/'+st.meId).set({at:Date.now()}).catch(()=>{})}st.seenGot=1;usrTab();migrateDefaultRole()},()=>{});sub('transfers','trs');sub('expenses','exs');

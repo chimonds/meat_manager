@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\SaleController;
 use App\Http\Controllers\Api\V1\SlaughterController;
+use App\Http\Controllers\FeeController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +45,9 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::get('checklist', [ChecklistController::class, 'index'])->name('checklist.index');
         Route::put('checklist/{date}/{item}', [ChecklistController::class, 'tick'])->name('checklist.tick');
         Route::delete('checklist/{date}/{item}', [ChecklistController::class, 'untick'])->name('checklist.untick');
+
+        // Slaughter fees owed to providers; paying and undoing use the shared fees/pay routes.
+        Route::get('fees', [FeeController::class, 'summary'])->name('fees.index');
     });
 
     // The same generic record API the web page uses, for screens not built natively yet.

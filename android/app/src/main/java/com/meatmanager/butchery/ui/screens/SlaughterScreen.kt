@@ -130,6 +130,9 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
     var tripe by rememberSaveable { mutableStateOf("") }
     var condemned by rememberSaveable { mutableStateOf(false) }
     var room by rememberSaveable { mutableStateOf<String?>(null) }
+    var ownerChoice by rememberSaveable { mutableStateOf<String?>(null) }
+    var slaughtererChoice by rememberSaveable { mutableStateOf<String?>(null) }
+    var vetChoice by rememberSaveable { mutableStateOf<String?>(null) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by rememberSaveable { mutableStateOf(false) }
     var savedCount by rememberSaveable { mutableIntStateOf(0) }
@@ -142,6 +145,14 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
     val maxPct = type?.carcassPct ?: 60.0
     val maxTripe = if (type != null) type.tripeMax else 6.0
     val typeName = picked?.let { lookups?.animalName(it.animal) } ?: t("Animal")
+    // Slaughter fees: who did the work, defaulting to whoever did the last slaughter.
+    val providers = lookups?.providers.orEmpty()
+    fun chosen(kind: String, choice: String?) = (choice ?: lookups?.lastProviders?.get(kind))?.takeIf { id -> providers.any { it.id == id && it.role == kind } }
+    val ownerId = chosen("owner", ownerChoice)
+    val slaughtererId = chosen("slaughter", slaughtererChoice)
+    val vetId = chosen("vet", vetChoice)
+    val fees = type?.fees.orEmpty().filterValues { it > 0 }
+    val feeLabels = mapOf("owner" to t("Slaughter owner"), "slaughter" to t("Slaughter guy"), "vet" to t("Vet"))
 
     fun pick(g: WaitingAnimal) {
         pickedKey = "${g.lot}:${g.idx}"
@@ -165,10 +176,19 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
             room == null -> t("Choose the cold room.")
             else -> null
         }
+        // Condemned or not, the providers of every fee charged must be chosen.
+        if (error == null) {
+            error = when {
+                "owner" in fees && ownerId == null -> t("Choose the slaughter owner.")
+                "slaughter" in fees && slaughtererId == null -> t("Choose the slaughter guy.")
+                "vet" in fees && vetId == null -> t("Choose the vet.")
+                else -> null
+            }
+        }
         if (error != null) return
         busy = true
         scope.launch {
-            val body = NewSlaughter(date.format(isoDate), g.lot, g.idx, lw, condemned, if (condemned) null else c, if (condemned) null else tw, if (condemned) null else room)
+            val body = NewSlaughter(date.format(isoDate), g.lot, g.idx, lw, condemned, if (condemned) null else c, if (condemned) null else tw, if (condemned) null else room, ownerId, slaughtererId, vetId)
             vm.api { slaughter(body) }
                 .onSuccess {
                     savedCount++
@@ -236,6 +256,13 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
                     maxTripe?.let { Message(t("At most :kg kg.", "kg" to fm(it))) }
                     Picker(t("Cold room"), rooms, room, { room = it }, Modifier.fillMaxWidth())
                 }
+                Picker(t("Slaughter owner"), providers.filter { it.role == "owner" }.map { it.id to it.name }, ownerId, { ownerChoice = it }, Modifier.fillMaxWidth())
+                Picker(t("Slaughter guy"), providers.filter { it.role == "slaughter" }.map { it.id to it.name }, slaughtererId, { slaughtererChoice = it }, Modifier.fillMaxWidth())
+                Picker(t("Vet"), providers.filter { it.role == "vet" }.map { it.id to it.name }, vetId, { vetChoice = it }, Modifier.fillMaxWidth())
+                Message(
+                    if (fees.isEmpty()) t("No slaughter fees are set for :animal.", "animal" to typeName.lowercase())
+                    else t("Fees: :fees", "fees" to fees.entries.joinToString(" · ") { "${feeLabels[it.key] ?: it.key} ${fm(it.value)}" }),
+                )
                 Message(error, isError = true)
                 Button(onClick = { save(true) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) t("Saving…") else t("Save and next animal")) }
                 OutlinedButton(onClick = { save(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(t("Save and close")) }

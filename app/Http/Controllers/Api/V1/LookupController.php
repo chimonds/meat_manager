@@ -7,6 +7,7 @@ use App\Support\Ledger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Everything the Android forms need to fill their pickers, in one call:
@@ -28,7 +29,13 @@ class LookupController extends ApiController
                 'name' => $a['name'],
                 'carcassPct' => $a['carcassPct'],
                 'tripeMax' => $a['tripeMax'],
+                'fees' => ['owner' => $a['feeOwner'], 'slaughter' => $a['feeSlaughter'], 'vet' => $a['feeVet']],
             ])->values();
+        $providers = collect($this->store->all('providers'))->where('active', true)->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->map(fn ($p) => ['id' => $p['id'], 'name' => $p['name'], 'role' => $p['role']])->values();
+        // The providers on the latest slaughter, offered first on the next one.
+        $last = DB::table('slaughters')->where(fn ($q) => $q->whereNotNull('owner_id')->orWhereNotNull('slaughterer_id')->orWhereNotNull('vet_id'))
+            ->orderByDesc('at')->first(['owner_id', 'slaughterer_id', 'vet_id']);
         $coldRooms = collect($this->store->all('coldrooms'))->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->map(fn ($c) => ['id' => $c['id'], 'name' => $c['name'], 'stock' => (object) ($stock[$c['id']] ?? [])])->values();
         $reps = collect($this->store->all('reps'))->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
@@ -55,6 +62,8 @@ class LookupController extends ApiController
         return response()->json([
             'today' => Carbon::now('UTC')->toDateString(),
             'animals' => $animals,
+            'providers' => $providers,
+            'lastProviders' => ['owner' => $last->owner_id ?? null, 'slaughter' => $last->slaughterer_id ?? null, 'vet' => $last->vet_id ?? null],
             'items' => Ledger::ITEMS,
             'paymentMethods' => PaymentController::METHODS,
             'coldRooms' => $coldRooms,

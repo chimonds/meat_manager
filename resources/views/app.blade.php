@@ -30,6 +30,7 @@
 <button role="tab" data-t="prices" title="Prices" aria-selected="false"><span class="lbl">Prices</span></button>
 <div class="grp">Finance</div>
 <button role="tab" data-t="exps" title="Expenses" aria-selected="false"><span class="lbl">Expenses</span></button>
+<button role="tab" data-t="fees" title="Slaughter fees" aria-selected="false"><span class="lbl">Slaughter fees</span></button>
 <button role="tab" data-t="expcat" title="Expense categories" aria-selected="false"><span class="lbl">Expense categories</span></button>
 <button role="tab" data-t="pnl" title="Profit and loss" aria-selected="false"><span class="lbl">Profit and loss</span></button>
 <div class="grp" id="grpAdm" hidden>Administration</div>
@@ -118,6 +119,10 @@
 <label>Tripe (Matumbo) weight (kg) *<input id="tkg" type="number" inputmode="decimal" min="0" step="0.1"></label>
 <label>Cold room (carcass and tripe (Matumbo)) *<select id="crsel"></select></label>
 <label class="chk"><input type="checkbox" id="cond"> Condemned or rejected</label>
+<label>Slaughter owner<select id="slow"></select></label>
+<label>Slaughter guy<select id="slsg"></select></label>
+<label>Vet<select id="slvet"></select></label>
+<div id="slfee" class="msg"></div>
 <button class="go" id="saveS2" style="margin-bottom:8px">Save and add next</button>
 <button class="go" id="saveS" style="background:none;color:var(--rd);border:1px solid var(--rd)">Save and close</button>
 </dialog>
@@ -144,6 +149,10 @@
 <label>Tripe (Matumbo) weight (kg) *<input id="set" type="number" inputmode="decimal" min="0" step="0.1"></label>
 <label>Cold room *<select id="secr"></select></label>
 <label class="chk"><input type="checkbox" id="second"> Condemned or rejected</label>
+<label>Slaughter owner<select id="seow"></select></label>
+<label>Slaughter guy<select id="sesg"></select></label>
+<label>Vet<select id="sevet"></select></label>
+<div class="msg">Changing a provider moves the unpaid fees to them. Paid fees stay with whoever was paid.</div>
 <button class="go" id="saveSE">Save changes</button>
 </dialog>
 
@@ -474,6 +483,46 @@
 <div id="pnchk"></div>
 </section>
 
+<section id="fees" hidden>
+<div class="stats" id="fstats"></div>
+<div class="msg">Each slaughtered animal owes the slaughter owner, the slaughter guy and the vet the fees set for its animal type. Pay a provider for what they are owed with Pay.</div>
+<h2>Service providers</h2>
+<button class="go" id="openPv">Add provider</button>
+<div class="wrap" id="pvlist"></div>
+<dialog id="pvdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="pvttl" style="margin:0">Add provider</h2><button class="x" id="closePv" type="button">Close</button></div>
+<div id="pvstat" class="msg" role="status"></div>
+<label>Name *<input id="pvname" autocomplete="off"></label>
+<label>Paid as *<select id="pvrole"><option value="owner">Slaughter owner</option><option value="slaughter">Slaughter guy</option><option value="vet">Vet</option></select></label>
+<label>Phone (optional)<input id="pvphone" type="tel" autocomplete="off"></label>
+<label class="chk"><input type="checkbox" id="pvactive" checked> Active (offered when recording a slaughter)</label>
+<button class="go" id="savePv">Save provider</button>
+</dialog>
+<dialog id="fpdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="fpttl" style="margin:0">Pay provider</h2><button class="x" id="closeFp" type="button">Close</button></div>
+<div id="fpstat" class="msg" role="status"></div>
+<div class="msg">Tick the fees this payment covers. All unpaid fees are ticked, oldest first.</div>
+<div class="wrap" id="fplist"></div>
+<div id="fptot" class="msg"></div>
+<label>Payment date *<input id="fpdate" type="date"></label>
+<label>Method<select id="fpmeth"><option value="Cash">Cash</option><option value="Mobile money">Mobile money</option><option value="Bank">Bank</option><option value="Other">Other</option></select></label>
+<label>Note (optional)<input id="fpnote" autocomplete="off"></label>
+<button class="go" id="saveFp">Save payment</button>
+</dialog>
+<h2>Fees</h2>
+<div class="filters"><div class="row2">
+<label>From<input type="date" id="ffrom"></label>
+<label>To<input type="date" id="fto"></label>
+</div>
+<div class="row2">
+<label>Provider<select id="fprov"></select></label>
+<label>Status<select id="fstatus"><option value="">All</option><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label>
+</div></div>
+<div class="wrap" id="flist"></div>
+<h2>Payments to providers</h2>
+<div class="wrap" id="fplistAll"></div>
+</section>
+
 <section id="anim" hidden>
 <button class="go" id="openAn">Add animal type</button>
 <div class="msg">Each delivery is of one animal type. Stock, prices and costs are kept separately for each animal type. The limits are checked when a slaughter is recorded.</div>
@@ -495,6 +544,12 @@
 <label>Tripe (Matumbo) %<input id="anat" type="number" inputmode="decimal" min="0" max="100" step="1"></label>
 </div>
 <label>Head %<input id="anah" type="number" inputmode="decimal" min="0" max="100" step="1"></label>
+<div class="msg">Slaughter fees charged for each animal of this type (0 if none). They are recorded as expenses when the animal is slaughtered, condemned or not.</div>
+<div class="row2">
+<label>Slaughter owner fee<input id="anfo" type="number" inputmode="decimal" min="0" step="1"></label>
+<label>Slaughter guy fee<input id="anfs" type="number" inputmode="decimal" min="0" step="1"></label>
+</div>
+<label>Vet fee<input id="anfv" type="number" inputmode="decimal" min="0" step="1"></label>
 <button class="go" id="saveAn">Save animal type</button>
 </dialog>
 <div class="wrap" id="anlist"></div>

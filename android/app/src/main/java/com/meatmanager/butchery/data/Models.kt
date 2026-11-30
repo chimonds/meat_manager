@@ -52,13 +52,28 @@ data class Lookups(
     /** Animal type id → item → price. */
     val walkInPrices: Map<String, Map<String, Double?>> = emptyMap(),
     val suppliers: List<String> = emptyList(),
+    /** Active slaughter fee providers. */
+    val providers: List<Provider> = emptyList(),
+    /** Fee kind ("owner", "slaughter", "vet") → provider id on the latest slaughter. */
+    val lastProviders: Map<String, String?> = emptyMap(),
 ) {
     fun animalName(id: String) = t(animals.firstOrNull { it.id == id }?.name ?: if (id == "goat") "Goat" else "Unknown")
 }
 
 /** Goat, sheep, cow, ...: each with its own slaughter limits. [tripeMax] null means no limit. */
 @Serializable
-data class AnimalType(val id: String, val name: String, val carcassPct: Double = 60.0, val tripeMax: Double? = null)
+data class AnimalType(
+    val id: String,
+    val name: String,
+    val carcassPct: Double = 60.0,
+    val tripeMax: Double? = null,
+    /** Slaughter fee per animal by kind: "owner", "slaughter", "vet". */
+    val fees: Map<String, Double> = emptyMap(),
+)
+
+/** Someone paid a slaughter fee: [role] is "owner" (slaughter owner), "slaughter" (slaughter guy) or "vet". */
+@Serializable
+data class Provider(val id: String, val name: String, val role: String)
 
 /** [stock]: animal type id → stock of that animal type's carcass, tripe and heads. */
 @Serializable
@@ -158,6 +173,10 @@ data class NewSlaughter(
     val carcassKg: Double?,
     val tripeKg: Double?,
     val coldRoom: String?,
+    /** Providers who did the work; each is owed the fee of this animal type. */
+    val owner: String?,
+    val slaughterer: String?,
+    val vet: String?,
 )
 
 // Sales and payments
@@ -247,3 +266,46 @@ data class CheckItem(
     val doneBy: String? = null,
     val doneAt: Long? = null,
 )
+
+// Slaughter fees
+
+/** What the app needs to pay providers: each one's unpaid fees, and the latest payments. */
+@Serializable
+data class FeeSummary(
+    val owed: Double = 0.0,
+    /** Unpaid fees with no provider chosen (fix them by editing the slaughter on the web). */
+    val unassigned: Int = 0,
+    val providers: List<ProviderOwed> = emptyList(),
+    val payments: List<FeePayment> = emptyList(),
+)
+
+@Serializable
+data class ProviderOwed(
+    val id: String,
+    val name: String,
+    /** "owner" (slaughter owner), "slaughter" (slaughter guy) or "vet". */
+    val role: String,
+    val phone: String = "",
+    val active: Boolean = true,
+    val owed: Double = 0.0,
+    val paid: Double = 0.0,
+    /** Unpaid, oldest first. */
+    val fees: List<FeeItem> = emptyList(),
+)
+
+@Serializable
+data class FeeItem(val id: String, val date: String = "", val animal: String = "goat", val tag: String = "", val kind: String = "", val amount: Double = 0.0)
+
+@Serializable
+data class FeePayment(
+    val id: String,
+    val provider: String = "",
+    val date: String = "",
+    val amount: Double = 0.0,
+    val method: String = "",
+    val note: String = "",
+    val by: String = "",
+)
+
+@Serializable
+data class NewFeePayment(val provider: String, val fees: List<String>, val date: String, val method: String, val note: String)

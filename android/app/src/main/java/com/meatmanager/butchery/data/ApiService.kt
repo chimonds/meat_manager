@@ -66,4 +66,13 @@ interface ApiService {
 
     @DELETE("checklist/{date}/{item}")
     suspend fun untick(@Path("date") date: String, @Path("item") item: String): OkResponse
+
+    @GET("fees")
+    suspend fun fees(): FeeSummary
+
+    @POST("fees/pay")
+    suspend fun payFees(@Body body: NewFeePayment): Created
+
+    @DELETE("fees/payments/{id}")
+    suspend fun undoFeePayment(@Path("id") id: String): OkResponse
 }

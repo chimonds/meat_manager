@@ -23,6 +23,7 @@ import com.meatmanager.butchery.ui.Session
 import com.meatmanager.butchery.ui.screens.ChecklistScreen
 import com.meatmanager.butchery.ui.screens.CustomerDetailScreen
 import com.meatmanager.butchery.ui.screens.CustomersScreen
+import com.meatmanager.butchery.ui.screens.FeesScreen
 import com.meatmanager.butchery.ui.screens.HomeScreen
 import com.meatmanager.butchery.ui.screens.LoginScreen
 import com.meatmanager.butchery.ui.screens.PaymentsScreen
@@ -64,5 +65,6 @@ private fun AppNav(vm: AppViewModel, user: User) {
         composable("customers") { CustomersScreen(vm, user, back) { id -> nav.navigate("customers/$id") } }
         composable("customers/{id}") { entry -> CustomerDetailScreen(vm, entry.arguments?.getString("id").orEmpty(), back) }
         composable("checklist") { ChecklistScreen(vm, user, back) }
+        composable("fees") { FeesScreen(vm, user, back) }
     }
 }

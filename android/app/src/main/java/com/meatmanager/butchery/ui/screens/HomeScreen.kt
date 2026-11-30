@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Done
@@ -46,6 +47,7 @@ val Pages = listOf(
     Page("sales", "Sales", "sales", Icons.Default.ShoppingCart, "Sell from a sales rep's cold room"),
     Page("payments", "Payments", "paysec", Icons.Default.Done, "Money received from customers"),
     Page("customers", "Customers", "custsec", Icons.Default.Person, "Balances and contact details"),
+    Page("fees", "Slaughter fees", "exps", Icons.Default.AccountCircle, "Pay the slaughter owner, slaughter guy and vet"),
     Page("checklist", "Checklist", "chk", Icons.AutoMirrored.Filled.List, "Today's tasks"),
 )
 

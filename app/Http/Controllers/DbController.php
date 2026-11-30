@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Access;
 use App\Support\Collections;
 use App\Support\DocumentStore;
+use App\Support\SlaughterFees;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -148,6 +149,12 @@ class DbController extends Controller
     {
         if ($g = $this->writeGuard($r, $col, true)) {
             return $g;
+        }
+        if ($col === 'slaughters' && app(SlaughterFees::class)->hasPaid($id)) {
+            return $this->fail('Fees for this animal have already been paid, so it cannot be removed. Undo the payment first.', 400, 'failed_precondition');
+        }
+        if ($col === 'providers' && DB::table('slaughter_fees')->where('provider_id', $id)->exists()) {
+            return $this->fail('This provider has slaughter fees, so it cannot be removed. Switch it off instead.', 400, 'failed_precondition');
         }
         if ($col === 'animals' && $this->animalInUse($id)) {
             return $this->fail('This animal type has deliveries, stock or sales, so it cannot be removed.', 400, 'failed_precondition');

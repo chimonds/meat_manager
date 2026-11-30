@@ -44,7 +44,13 @@ class Collections
         'checkdone' => 'chk',
         'roles' => null,
         'animals' => null,
+        'providers' => 'exps',
+        'slfees' => 'exps',
+        'feepays' => 'exps',
     ];
+
+    /** Written only by the app itself (slaughter fees and their payments), never directly by a page. */
+    public const APP_ONLY = ['slfees', 'feepays'];
 
     /** Animal type of records saved before there were animal types, and of records that name none. */
     public const DEFAULT_ANIMAL = 'goat';
@@ -82,6 +88,10 @@ class Collections
             'tripeKg' => ['tripe_kg', 'num'],
             'condemned' => ['condemned', 'bool'],
             'cr' => ['cold_room_id', 'str'],
+            // Service providers who did the work (see SlaughterFees).
+            'owner' => ['owner_id', 'str'],
+            'slaughterer' => ['slaughterer_id', 'str'],
+            'vet' => ['vet_id', 'str'],
             'by' => ['entered_by', 'str'],
             'at' => ['at', 'ts'],
         ]],
@@ -208,6 +218,33 @@ class Collections
             'by' => ['entered_by', 'str'],
             'at' => ['at', 'ts'],
         ]],
+        'providers' => ['table' => 'service_providers', 'fields' => [
+            'name' => ['name', 'str'],
+            'role' => ['role', 'str'],
+            'phone' => ['phone', 'str'],
+            'active' => ['active', 'bool'],
+            'at' => ['at', 'ts'],
+        ]],
+        'slfees' => ['table' => 'slaughter_fees', 'fields' => [
+            'slaughter' => ['slaughter_id', 'str'],
+            'date' => ['date', 'date'],
+            'animal' => ['animal', 'str', self::DEFAULT_ANIMAL],
+            'kind' => ['kind', 'str'],
+            'provider' => ['provider_id', 'str'],
+            'amount' => ['amount', 'num'],
+            'payment' => ['payment_id', 'str'],
+            'by' => ['entered_by', 'str'],
+            'at' => ['at', 'ts'],
+        ]],
+        'feepays' => ['table' => 'fee_payments', 'fields' => [
+            'provider' => ['provider_id', 'str'],
+            'date' => ['date', 'date'],
+            'amount' => ['amount', 'num'],
+            'method' => ['method', 'str'],
+            'note' => ['note', 'str'],
+            'by' => ['entered_by', 'str'],
+            'at' => ['at', 'ts'],
+        ]],
         'animals' => ['table' => 'animal_types', 'fields' => [
             'name' => ['name', 'str'],
             'carcassPct' => ['carcass_pct', 'num'],
@@ -217,6 +254,10 @@ class Collections
             'allocC' => ['alloc_carcass', 'num'],
             'allocT' => ['alloc_tripe', 'num'],
             'allocH' => ['alloc_head', 'num'],
+            // Slaughter fees per animal of this type.
+            'feeOwner' => ['fee_owner', 'num'],
+            'feeSlaughter' => ['fee_slaughter', 'num'],
+            'feeVet' => ['fee_vet', 'num'],
             'at' => ['at', 'ts'],
         ]],
         'roles' => ['table' => 'roles', 'fields' => [

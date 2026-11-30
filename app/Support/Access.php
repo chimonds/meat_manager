@@ -83,6 +83,9 @@ class Access
      */
     public static function denyWrite(User $u, string $col, bool $change): ?string
     {
+        if (in_array($col, Collections::APP_ONLY, true)) {
+            return 'These records are kept by the app itself.';
+        }
         if ($u->is_admin) {
             return null;
         }
