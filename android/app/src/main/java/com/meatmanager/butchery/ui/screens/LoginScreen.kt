@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -23,10 +24,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -41,7 +45,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun LoginScreen(vm: AppViewModel) {
     var server by rememberSaveable { mutableStateOf(vm.serverUrl) }
-    var email by rememberSaveable { mutableStateOf("") }
+    // The email of the last successful sign-in stays filled in, so only the password is needed.
+    var email by rememberSaveable { mutableStateOf(vm.lastEmail) }
     var password by rememberSaveable { mutableStateOf("") }
     var busy by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
@@ -58,6 +63,11 @@ fun LoginScreen(vm: AppViewModel) {
             error = vm.signIn(server, email, password)
             busy = false
         }
+    }
+
+    val passwordFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (email.isNotBlank()) passwordFocus.requestFocus()
     }
 
     // Show the right name and logo once a server address has been typed.
@@ -85,7 +95,8 @@ fun LoginScreen(vm: AppViewModel) {
             value = password, onValueChange = { password = it }, label = { Text(t("Password")) }, singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth(),
+            keyboardActions = KeyboardActions(onDone = { if (!busy) submit() }),
+            modifier = Modifier.fillMaxWidth().focusRequester(passwordFocus),
         )
         OutlinedTextField(
             value = server, onValueChange = { server = it }, label = { Text(t("Server address")) }, singleLine = true,

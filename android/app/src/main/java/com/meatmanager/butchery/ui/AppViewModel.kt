@@ -56,6 +56,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var serverUrl: String = BuildConfig.DEFAULT_SERVER_URL
         private set
 
+    /** Email of the last successful sign-in, filled in on the sign-in screen. */
+    var lastEmail: String = ""
+        private set
+
     /** Name, description and logo from the web Settings page (the last ones fetched until the server answers). */
     private val _brand = MutableStateFlow(Brand())
     val brand: StateFlow<Brand> = _brand.asStateFlow()
@@ -69,6 +73,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // The account's language once someone has signed in; before that, the one picked on the sign-in screen.
             I18n.use(saved.user?.locale ?: store.language() ?: "en")
             saved.serverUrl?.let { serverUrl = it }
+            lastEmail = store.lastEmail().orEmpty()
             I18n.languages.forEach { (code, _) -> I18n.setOverrides(code, store.translations(code)) }
             store.brand().let { (b, bytes) ->
                 b?.let { _brand.value = it }
@@ -105,6 +110,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 serverUrl = cleanUrl
                 token = it.token
                 store.signIn(cleanUrl, it.token, it.user)
+                lastEmail = it.user.email
                 I18n.use(it.user.locale)
                 _session.value = Session.SignedIn(it.user)
                 refresh()

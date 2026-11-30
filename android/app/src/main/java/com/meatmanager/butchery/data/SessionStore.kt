@@ -16,6 +16,7 @@ class SessionStore(private val context: Context) {
     private val serverKey = stringPreferencesKey("server_url")
     private val tokenKey = stringPreferencesKey("token")
     private val userKey = stringPreferencesKey("user")
+    private val emailKey = stringPreferencesKey("last_email")
     private val languageKey = stringPreferencesKey("language")
     private val brandKey = stringPreferencesKey("brand")
     private val logoKey = stringPreferencesKey("brand_logo")
@@ -63,14 +64,18 @@ class SessionStore(private val context: Context) {
             it[serverKey] = serverUrl
             it[tokenKey] = token
             it[userKey] = ApiClient.json.encodeToString(User.serializer(), user)
+            it[emailKey] = user.email
         }
     }
+
+    /** The email of the last successful sign-in; kept after signing out so only the password is needed next time. */
+    suspend fun lastEmail(): String? = context.dataStore.data.first()[emailKey]
 
     suspend fun updateUser(user: User) {
         context.dataStore.edit { it[userKey] = ApiClient.json.encodeToString(User.serializer(), user) }
     }
 
-    /** Forget the token and person; the server address is kept for the next sign-in. */
+    /** Forget the token and person; the server address and the last email are kept for the next sign-in. */
     suspend fun signOut() {
         context.dataStore.edit {
             it.remove(tokenKey)
