@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>Butchery log</title>
+<link rel="stylesheet" href="{{ asset('css/butchery.css') }}?v={{ filemtime(public_path('css/butchery.css')) }}">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+@verbatim
+<div class="app">
+<aside class="side" id="side">
+<div class="sidetop"><button class="menu" id="sideBtn" type="button" aria-label="Collapse or expand the menu">☰</button><span class="lbl">Menu</span></div>
+<nav role="tablist" aria-label="Main menu">
+<button role="tab" data-t="sum" title="Summary" aria-selected="true"><span class="lbl">Summary</span></button>
+<div class="grp">Operations</div>
+<button role="tab" data-t="recv" title="Receiving" aria-selected="false"><span class="lbl">Receiving</span></button>
+<button role="tab" data-t="slau" title="Slaughter" aria-selected="false"><span class="lbl">Slaughter</span></button>
+<button role="tab" data-t="cold" title="Cold rooms" aria-selected="false"><span class="lbl">Cold rooms</span></button>
+<button role="tab" data-t="reg" title="Stock register" aria-selected="false"><span class="lbl">Stock register</span></button>
+<button role="tab" data-t="chk" title="Checklist" aria-selected="false"><span class="lbl">Checklist</span></button>
+<button role="tab" data-t="sups" title="Suppliers" aria-selected="false"><span class="lbl">Suppliers</span></button>
+<div class="grp">Sales</div>
+<button role="tab" data-t="sales" title="Sales" aria-selected="false"><span class="lbl">Sales</span></button>
+<button role="tab" data-t="paysec" title="Payments" aria-selected="false"><span class="lbl">Payments</span></button>
+<button role="tab" data-t="custsec" title="Customers" aria-selected="false"><span class="lbl">Customers</span></button>
+<button role="tab" data-t="repsec" title="Sales reps" aria-selected="false"><span class="lbl">Sales reps</span></button>
+<button role="tab" data-t="prices" title="Prices" aria-selected="false"><span class="lbl">Prices</span></button>
+<div class="grp">Finance</div>
+<button role="tab" data-t="exps" title="Expenses" aria-selected="false"><span class="lbl">Expenses</span></button>
+<button role="tab" data-t="expcat" title="Expense categories" aria-selected="false"><span class="lbl">Expense categories</span></button>
+<button role="tab" data-t="pnl" title="Profit and loss" aria-selected="false"><span class="lbl">Profit and loss</span></button>
+<div class="grp" id="grpAdm" hidden>Administration</div>
+<button role="tab" data-t="usr" id="navUsr" hidden title="Users" aria-selected="false"><span class="lbl">Users</span></button>
+<button role="tab" data-t="rol" id="navRol" hidden title="Roles" aria-selected="false"><span class="lbl">Roles</span></button>
+</nav>
+@endverbatim
+<form method="post" action="{{ route('logout') }}" class="signout">
+@csrf
+<div class="msg">Signed in as <b>{{ $user->name }}</b></div>
+<button class="x" type="submit">Sign out</button>
+</form>
+@verbatim
+
+</aside>
+<div class="scrim" id="scrim" hidden></div>
+<main class="main">
+<div class="mbar"><button class="menu" id="menuBtn" type="button" aria-label="Open or close the menu" aria-expanded="false">☰</button></div>
+<header class="top">
+<div class="brand">
+<div class="logo" aria-hidden="true">🐐</div>
+<div>
+<h1>Butchery log</h1>
+<p class="sub">Receiving, slaughter, sales and payments</p>
+<div id="status" class="msg" role="status">Connecting…</div>
+</div>
+</div>
+<label class="datef">Working date<input type="date" id="date"></label>
+</header>
+<div class="crumbs" role="navigation" aria-label="Breadcrumb"><button type="button" class="crumbbtn" id="crHome">Home</button><span class="sep">›</span><span id="crSec" aria-current="page">Summary</span><span class="sep" id="crSep2">›</span><span id="crSub">Overview</span></div>
+
+<section id="recv" hidden>
+<button class="go" id="openR">Receive goats</button>
+<dialog id="rdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Receive goats</h2><button class="x" id="closeR" type="button">Close</button></div>
+<div id="ddate" class="msg"></div>
+<div id="dstat" class="msg" role="status"></div>
+<label>Supplier<select id="sup"></select></label>
+<label id="supnl" hidden>New supplier name<input id="supnew" autocomplete="off"></label>
+<div class="row2">
+<label>Goat tag<input id="gt" autocomplete="off"></label>
+<label>Live weight (kg)<input id="gw" type="number" inputmode="decimal" min="0" step="0.1"></label>
+</div>
+<label>Gender<select id="gg"><option value="M">Male</option><option value="F">Female</option></select></label>
+<label>Condition<select id="gc"><option value="fit">Fit to slaughter</option><option value="recovering">Recovering (hold)</option><option value="sick">Sick (do not slaughter)</option></select></label>
+<button class="x" id="addG" type="button" style="padding:9px 14px;margin-bottom:8px">Add goat</button>
+<div id="gl" class="msg">No goats added yet.</div>
+<label>Total price paid<input id="cost" type="number" inputmode="decimal" min="0"></label>
+<div id="avgp" class="msg"></div>
+<button class="go" id="saveR">Save delivery</button>
+</dialog>
+<div class="filters">
+<div class="row2">
+<label>From<input type="date" id="rfrom"></label>
+<label>To<input type="date" id="rto"></label>
+</div>
+<label>Goat condition<select id="rcond"><option value="">All</option><option value="fit">Fit to slaughter</option><option value="recovering">Recovering</option><option value="sick">Sick</option></select></label>
+<label>Supplier<select id="rsup"></select></label>
+<label>Search goat by tag (all dates)<input id="rtag" autocomplete="off" placeholder="Type the tag number"></label>
+</div>
+<div class="wrap" id="listR"></div>
+</section>
+
+<section id="slau" hidden>
+<div class="stats" id="slstats"></div>
+<button class="go" id="openS" style="margin-top:14px">Record slaughter</button>
+<dialog id="sdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Record slaughter</h2><button class="x" id="closeS" type="button">Close</button></div>
+<div id="sdate" class="msg"></div>
+<div id="sstat" class="msg" role="status"></div>
+<div class="msg">* Required. Carcass and tripe (Matumbo) weights are not needed for condemned goats. Carcass weight can be up to 60% of the live weight. Tripe (Matumbo) weight must be between 0 and 6 kg.</div>
+<label>Search goat by tag<input id="tagq" autocomplete="off" placeholder="Type the tag number"></label>
+<div id="tagres" class="msg"></div>
+<label>Delivery<select id="lotsel"></select></label>
+<label>Goat<select id="goatsel"></select></label>
+<label>Live weight (kg) *<input id="slk" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Carcass weight (kg) *<input id="ckg" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Tripe (Matumbo) weight (kg) *<input id="tkg" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Cold room (carcass and tripe (Matumbo)) *<select id="crsel"></select></label>
+<label class="chk"><input type="checkbox" id="cond"> Condemned or rejected</label>
+<button class="go" id="saveS2" style="margin-bottom:8px">Save and add next</button>
+<button class="go" id="saveS" style="background:none;color:var(--rd);border:1px solid var(--rd)">Save and close</button>
+</dialog>
+<div class="filters">
+<label>Supplier<select id="ssup"></select></label>
+<label>Yield check<select id="syld"><option value="">All goats</option><option value="bad">Carcass not 45% to 60% of live weight</option><option value="ok">Carcass within 45% to 60%</option></select></label>
+<label>Search goat by tag (all dates)<input id="ssearch" autocomplete="off" placeholder="Type the tag number"></label>
+<div class="row2">
+<label>From<input type="date" id="sfrom"></label>
+<label>To<input type="date" id="sto"></label>
+</div>
+</div>
+<div class="wrap" id="listS"></div>
+</section>
+
+<dialog id="sedlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Edit slaughter entry</h2><button class="x" id="closeSE" type="button">Close</button></div>
+<div id="seinfo" class="msg"></div>
+<div id="sestat" class="msg" role="status"></div>
+<label>Slaughter date *<input id="sedate" type="date"></label>
+<label>Live weight (kg) *<input id="sek" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Carcass weight (kg) *<input id="sec" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Tripe (Matumbo) weight (kg) *<input id="set" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Cold room *<select id="secr"></select></label>
+<label class="chk"><input type="checkbox" id="second"> Condemned or rejected</label>
+<button class="go" id="saveSE">Save changes</button>
+</dialog>
+
+<section id="sum">
+<div class="filters">
+<div class="row2">
+<label>From<input type="date" id="mfrom"></label>
+<label>To<input type="date" id="mto"></label>
+</div>
+</div>
+<div class="stats" id="stats"></div>
+<div class="charts" id="charts"></div>
+<details class="crfloat" id="crfloat" open><summary>Cold room balances</summary><div id="crfbody"></div></details>
+</section>
+
+<section id="sales" hidden>
+<div class="stats" id="lstats"></div>
+<button class="go" id="openL" style="margin-top:14px">Record sale</button>
+<dialog id="ldlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0" id="lttl">Record sale</h2><button class="x" id="closeL" type="button">Close</button></div>
+<div id="ldate" class="msg"></div>
+<label id="ldl" hidden>Sale date *<input id="ldin" type="date"></label>
+<div id="lstat" class="msg" role="status"></div>
+<label>Customer *<select id="lcust"></select></label>
+<div id="lcredit" class="msg"></div>
+<label id="lnewl" hidden>New customer name<input id="lnew" autocomplete="off"></label>
+<label>Sales rep *<select id="lrep"></select></label>
+<label>Item<select id="litem"><option>Carcass</option><option>Head</option><option>Skin</option><option value="Tripe">Tripe (Matumbo)</option><option>Other</option></select></label>
+<div id="lstock" class="msg"></div>
+<div class="row2">
+<label>Quantity *<input id="lqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Unit<select id="lunit"><option>kg</option><option>pcs</option></select></label>
+</div>
+<label>Price per unit (from the price list)<input id="lprice" type="number" inputmode="decimal" min="0" readonly></label>
+<div id="lpn" class="msg"></div>
+<div id="ltot" class="msg"></div>
+<label>Amount paid now (empty = nothing paid; walk-in customers pay in full)<input id="lpaid" type="number" inputmode="decimal" min="0"></label>
+<button class="go" id="saveL">Save sale</button>
+</dialog>
+<div class="filters">
+<label>Search by customer<input id="lcq" autocomplete="off" placeholder="Type a customer name"></label>
+<div class="row2">
+<label>From<input type="date" id="lfrom"></label>
+<label>To<input type="date" id="lto"></label>
+</div>
+</div>
+<div class="wrap" id="listL"></div>
+<h2>Credit and debit adjustments</h2>
+<div class="wrap" id="listAdj"></div>
+<dialog id="adjdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Adjust sale</h2><button class="x" id="closeAdj" type="button">Close</button></div>
+<div id="adjinfo" class="msg"></div>
+<div id="adjstat" class="msg" role="status"></div>
+<label>Date *<input id="adjdate" type="date"></label>
+<label>Type *<select id="adjtype"><option value="credit">Credit (reduces what the customer owes)</option><option value="debit">Debit (increases what the customer owes)</option></select></label>
+<label>Amount *<input id="adjamt" type="number" inputmode="decimal" min="0" step="0.01"></label>
+<label>Reason *<input id="adjwhy" autocomplete="off"></label>
+<div id="adjafter" class="msg"></div>
+<button class="go" id="saveAdj">Save adjustment</button>
+</dialog>
+</section>
+
+<section id="paysec" hidden>
+<div class="stats" id="pstats"></div>
+<button class="go" id="openP" style="margin-top:14px">Record payment</button>
+<dialog id="pdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0" id="pttl">Record payment</h2><button class="x" id="closeP" type="button">Close</button></div>
+<div id="pdate" class="msg"></div>
+<label id="pdl" hidden>Payment date *<input id="pdin" type="date"></label>
+<div id="pstat" class="msg" role="status"></div>
+<label>Customer<select id="pcust"></select></label>
+<div id="pinfo" class="msg"></div>
+<label>Amount received<input id="pamt" type="number" inputmode="decimal" min="0"></label>
+<label>Method<select id="pmeth"><option>Cash</option><option>Mobile money</option><option>Bank</option><option>Other</option></select></label>
+<label>Note (optional)<input id="pnote" autocomplete="off"></label>
+<button class="go" id="saveP">Save payment</button>
+</dialog>
+<div class="filters">
+<div class="row2">
+<label>From<input type="date" id="pfrom"></label>
+<label>To<input type="date" id="pto"></label>
+</div>
+</div>
+<div class="wrap" id="listP"></div>
+</section>
+
+<section id="custsec" hidden>
+<button class="go" id="openCu">Add customer</button>
+<dialog id="cudlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="cuttl" style="margin:0">Add customer</h2><button class="x" id="closeCu" type="button">Close</button></div>
+<div id="custat" class="msg" role="status"></div>
+<label>Customer name<input id="cuname" autocomplete="off"></label>
+<label>Phone (optional)<input id="cuphone" type="tel" autocomplete="off"></label>
+<label>Opening balance (amount the customer already owes, 0 if none) *<input id="cuob" type="number" inputmode="decimal" min="0" step="0.01"></label>
+<label>Credit limit (leave empty for no limit)<input id="cucl" type="number" inputmode="decimal" min="0"></label>
+<label>Sales rep *<select id="curep"></select></label>
+<label>Price list<select id="cupl"></select></label>
+<button class="go" id="saveCu">Save customer</button>
+</dialog>
+<div class="filters">
+<label>Search by name or phone<input id="cfq" autocomplete="off" placeholder="Type a name or phone number"></label>
+<label>Sales rep<select id="cfrep"></select></label>
+<label>Price list<select id="cfpl"></select></label>
+<label>Balance<select id="cfbal"><option value="">All customers</option><option value="owing">Owing money</option><option value="over">Over credit limit</option></select></label>
+</div>
+<div class="wrap" id="culist"></div>
+</section>
+
+<section id="repsec" hidden>
+<button class="go" id="openRep">Add sales rep</button>
+<dialog id="rpdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Add sales rep</h2><button class="x" id="closeRep" type="button">Close</button></div>
+<div id="repstat" class="msg" role="status"></div>
+<label>Sales rep name<input id="repadd" autocomplete="off"></label>
+<label>Cold room (this rep sells only from it) *<select id="repcr"></select></label>
+<button class="go" id="addRep">Save sales rep</button>
+</dialog>
+<dialog id="erdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Edit sales rep</h2><button class="x" id="closeEr" type="button">Close</button></div>
+<div id="erstat" class="msg" role="status"></div>
+<label>Sales rep name<input id="eradd" autocomplete="off"></label>
+<label>Cold room (this rep sells only from it) *<select id="ercr"></select></label>
+<button class="go" id="saveEr">Save changes</button>
+</dialog>
+<div class="filters">
+<label>Sales rep<select id="rpsel"></select></label>
+<div class="row2">
+<label>From<input type="date" id="rpfrom"></label>
+<label>To<input type="date" id="rpto"></label>
+</div>
+</div>
+<div class="msg">Dates filter by the date of the sale. Leave both empty to see all sales. Tap a sales rep to see their sales.</div>
+<div class="wrap" id="replist"></div>
+</section>
+
+<section id="prices" hidden>
+<div id="plmanage" hidden>
+<button class="go" id="addPl">Add price list</button>
+</div>
+<dialog id="npdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Add price list</h2><button class="x" id="closeNp" type="button">Close</button></div>
+<div id="npstat" class="msg" role="status"></div>
+<label>Price list name<input id="plnew" autocomplete="off" placeholder="For example Wholesale"></label>
+<div class="msg">Prices are optional now. You can edit them later.</div>
+<label>Carcass (per kg)<input id="np-Carcass" type="number" inputmode="decimal" min="0"></label>
+<label>Head (per piece)<input id="np-Head" type="number" inputmode="decimal" min="0"></label>
+<label>Skin (per piece)<input id="np-Skin" type="number" inputmode="decimal" min="0"></label>
+<label>Tripe (Matumbo) (per kg)<input id="np-Tripe" type="number" inputmode="decimal" min="0"></label>
+<label>Other (per piece)<input id="np-Other" type="number" inputmode="decimal" min="0"></label>
+<button class="go" id="saveNp">Save price list</button>
+</dialog>
+<div id="pllist"></div>
+<h2>Walk-in customers</h2>
+<label>Walk-in customers use this price list<select id="plwalk"></select></label>
+<div class="msg">Choose each customer’s price list in the Customers tab. Customers without one use the walk-in price list.</div>
+<dialog id="cdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="cname" style="margin:0">Prices</h2><button class="x" id="closeC" type="button">Close</button></div>
+<div id="cstat" class="msg" role="status"></div>
+<label>Carcass (per kg)<input id="pr-Carcass" type="number" inputmode="decimal" min="0"></label>
+<label>Head (per piece)<input id="pr-Head" type="number" inputmode="decimal" min="0"></label>
+<label>Skin (per piece)<input id="pr-Skin" type="number" inputmode="decimal" min="0"></label>
+<label>Tripe (Matumbo) (per kg)<input id="pr-Tripe" type="number" inputmode="decimal" min="0"></label>
+<label>Other (per piece)<input id="pr-Other" type="number" inputmode="decimal" min="0"></label>
+<button class="go" id="savePr">Save prices</button>
+</dialog>
+</section>
+
+<section id="cold" hidden>
+<button class="go" id="openCr">Add cold room</button>
+<dialog id="crdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="crttl" style="margin:0">Add cold room</h2><button class="x" id="closeCr" type="button">Close</button></div>
+<div id="crstat" class="msg" role="status"></div>
+<label>Cold room name<input id="cradd" autocomplete="off"></label>
+<div class="msg">Opening stock already in the room, and what it cost in total (0 if empty) *</div>
+<div class="row2">
+<label>Carcass (kg)<input id="crob1" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Carcass cost<input id="crc1" type="number" inputmode="decimal" min="0" step="0.01"></label>
+</div>
+<div class="row2">
+<label>Tripe (Matumbo) (kg)<input id="crob2" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Tripe (Matumbo) cost<input id="crc2" type="number" inputmode="decimal" min="0" step="0.01"></label>
+</div>
+<div class="row2">
+<label>Heads (pcs)<input id="crob3" type="number" inputmode="numeric" min="0" step="1"></label>
+<label>Heads cost<input id="crc3" type="number" inputmode="decimal" min="0" step="0.01"></label>
+</div>
+<button class="go" id="addCr">Save cold room</button>
+</dialog>
+<div class="msg">Stock in each cold room: what was stored at slaughter, less what the sales reps assigned to that room have sold.</div>
+<div id="crlist"></div>
+<h2>Stock adjustments</h2>
+<div class="wrap" id="listSA"></div>
+<h2>Stock transfers between cold rooms</h2>
+<div class="wrap" id="listTR"></div>
+<dialog id="trdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Transfer stock</h2><button class="x" id="closeTR" type="button">Close</button></div>
+<div id="trinfo" class="msg"></div>
+<div id="trstat" class="msg" role="status"></div>
+<label>Item *<select id="tritem"><option>Carcass</option><option value="Tripe">Tripe (Matumbo)</option><option>Head</option></select></label>
+<label>Move to *<select id="trto"></select></label>
+<label>Quantity *<input id="trqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label>Note (optional)<input id="trwhy" autocomplete="off"></label>
+<div id="trafter" class="msg"></div>
+<button class="go" id="saveTR">Transfer</button>
+</dialog>
+<dialog id="sadlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Adjust cold room stock</h2><button class="x" id="closeSA" type="button">Close</button></div>
+<div id="sainfo" class="msg"></div>
+<div id="sastat" class="msg" role="status"></div>
+<label>Date of adjustment *<input id="sadate" type="date"></label>
+<label>Item *<select id="saitem"><option>Carcass</option><option value="Tripe">Tripe (Matumbo)</option><option>Head</option></select></label>
+<label>Change *<select id="satype"><option value="out">Remove stock (loss, spoilage, count difference)</option><option value="in">Add stock (found, transferred in)</option></select></label>
+<label>Quantity *<input id="saqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
+<label id="sacl" hidden>Cost of the stock added (0 if none)<input id="sacost" type="number" inputmode="decimal" min="0" step="0.01"></label>
+<label>Reason *<input id="sawhy" autocomplete="off"></label>
+<div id="saafter" class="msg"></div>
+<button class="go" id="saveSA">Save adjustment</button>
+</dialog>
+</section>
+
+<section id="custprof" hidden>
+<button class="x" id="pfBack" type="button">← Back to customers</button>
+<h2 id="pfname" style="margin:10px 0 2px"></h2>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<div id="pfinfo" class="msg" style="margin:0"></div>
+<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" id="pfOpenSg" style="width:auto;margin:0;flex:none">Generate statement</button>
+<button class="go" id="pfPay" style="width:auto;margin:0;flex:none">Record payment</button></span>
+</div>
+<div class="stats" id="pfstats"></div>
+<h2>Sales and payments</h2>
+<div id="pfsales"></div>
+<dialog id="sgdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Generate statement</h2><button class="x" id="closeSg" type="button">Close</button></div>
+<div class="row2">
+<label>From<input type="date" id="pffrom"></label>
+<label>To<input type="date" id="pfto"></label>
+</div>
+<div class="msg">Leave both dates empty for the full history.</div>
+<button class="go" id="pfStmt">Generate statement</button>
+</dialog>
+<dialog id="stdlg">
+<div class="noprint" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Statement</h2><span><button class="x" id="stPrint" type="button">Download PDF</button> <button class="x" id="stXlsx" type="button">Download Excel</button> <button class="x" id="stClose" type="button">Close</button></span></div>
+<div id="stmsg" class="msg noprint" role="status"></div>
+<div id="stbody"></div>
+</dialog>
+</section>
+
+<section id="exps" hidden>
+<div class="stats" id="exstats"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+<button class="go" id="openEx" style="width:auto;margin:0">Add expense</button>
+</div>
+<dialog id="exdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0" id="exttl">Add expense</h2><button class="x" id="closeEx" type="button">Close</button></div>
+<div id="exstat" class="msg" role="status"></div>
+<label>Date *<input type="date" id="exdt"></label>
+<label>Category *<select id="excat"></select></label>
+<label>Amount *<input id="examt" type="number" inputmode="decimal" min="0" step="0.01"></label>
+<label>Description (optional)<input id="exnote" autocomplete="off"></label>
+<button class="go" id="saveEx">Save expense</button>
+</dialog>
+<div class="filters">
+<label>Category<select id="exfcat"></select></label>
+<div class="row2">
+<label>From<input type="date" id="exfrom"></label>
+<label>To<input type="date" id="exto"></label>
+</div>
+</div>
+<div id="excharts" class="charts"></div>
+<div class="wrap" id="listEx"></div>
+</section>
+
+<section id="expcat" hidden>
+<button class="go" id="openEc">Add category</button>
+<dialog id="ecdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="ecttl" style="margin:0">Add category</h2><button class="x" id="closeEc" type="button">Close</button></div>
+<div id="ecstat" class="msg" role="status"></div>
+<label>Category name<input id="ecname" autocomplete="off"></label>
+<label>Parent category (optional)<select id="ecpar"></select></label>
+<label class="chk"><input type="checkbox" id="ecgrp"> Placeholder: only groups other categories, no expenses recorded directly</label>
+<button class="go" id="saveEc">Save category</button>
+</dialog>
+<div id="eclist"></div>
+</section>
+
+<section id="reg" hidden>
+<div class="filters"><div class="row2">
+<label>From<input type="date" id="rgfrom"></label>
+<label>To<input type="date" id="rgto"></label>
+</div>
+<label>Cold room<select id="rgcr"></select></label>
+<label class="chk"><input type="checkbox" id="rgall" style="width:auto;margin:0"> Show days with no stock movement</label>
+</div>
+<h2>Carcass (kg)</h2>
+<div class="stats" id="rgstats"></div>
+<div class="wrap" id="rgtab"></div>
+<h2>Tripe (Matumbo) (kg)</h2>
+<div class="stats" id="rgstatsT"></div>
+<div class="wrap" id="rgtabT"></div>
+<h2>Heads (pcs)</h2>
+<div class="stats" id="rgstatsH"></div>
+<div class="wrap" id="rgtabH"></div>
+<div class="msg">Balance b/f is the stock at the end of the previous day. New stock is carcass or tripe (Matumbo) (in kg), or heads (one per goat), from goats slaughtered that day. Total carcass is balance b/f plus new stock. Balance after sales is what is left at the end of the day. Adjustments are stock corrections and transfers (negative means stock taken out). Opening stock set on a cold room counts in the first balance b/f.</div>
+</section>
+
+<section id="chk" hidden>
+<div class="filters"><div class="row2"><label>Date<input type="date" id="ckdate"></label></div></div>
+<div class="stats" id="ckstats"></div>
+<button class="go" id="openCk" hidden>Add checklist item</button>
+<div id="cklist"></div>
+<dialog id="ckdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="ckttl" style="margin:0">Add checklist item</h2><button class="x" id="closeCk" type="button">Close</button></div>
+<div id="ckstat" class="msg" role="status"></div>
+<label>Task *<input id="ckname" autocomplete="off"></label>
+<label>When *<select id="ckwhen"><option>Morning</option><option>During the day</option><option>Closing</option><option>Anytime</option></select></label>
+<button class="go" id="saveCk">Save item</button>
+</dialog>
+</section>
+
+<section id="pnl" hidden>
+<div class="filters"><div class="row2">
+<label>From<input type="date" id="pnfrom"></label>
+<label>To<input type="date" id="pnto"></label>
+</div></div>
+<div class="stats" id="pnstats"></div>
+<div class="wrap"><table id="pntab"></table></div>
+<div id="pnnote" class="msg"></div>
+<h2>How goat cost is charged to sales</h2>
+<div class="msg">The purchase cost of each goat (delivery total paid ÷ goats in the delivery) is split between its carcass, tripe (Matumbo) and head using these shares. When a product is sold, it is charged at the average cost per kg (or per head) of that product in the sales rep's cold room, including the opening stock cost.</div>
+<div class="row2">
+<label>Carcass %<input id="alc" type="number" min="0" max="100" step="1"></label>
+<label>Tripe (Matumbo) %<input id="alt" type="number" min="0" max="100" step="1"></label>
+</div>
+<label>Head %<input id="alh" type="number" min="0" max="100" step="1"></label>
+<div id="alstat" class="msg" role="status"></div>
+<button class="go" id="alsave" style="width:auto">Save cost split</button>
+<h2>Data checks</h2>
+<div id="pnchk"></div>
+</section>
+
+<section id="sups" hidden>
+<button class="go" id="openSup">Add supplier</button>
+<dialog id="spdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Add supplier</h2><button class="x" id="closeSup" type="button">Close</button></div>
+<div id="spstat" class="msg" role="status"></div>
+<label>Supplier name<input id="supadd" autocomplete="off"></label>
+<button class="go" id="addSup">Save supplier</button>
+</dialog>
+<div id="suplist"></div>
+</section>
+<section id="usr" hidden>
+<div class="msg">People with no role assigned get no access until you give them a role here. Administrators always have full access. Create and edit roles on the Roles page.</div>
+<h2>Accounts</h2>
+<div class="msg">Create a sign-in for each member of staff and choose their role. You can change roles later in the list further down.</div>
+<button class="go" id="openAcc" type="button" style="width:auto">Create staff account</button>
+<div class="wrap" id="acclist"></div>
+<dialog id="accdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Create staff account</h2><button class="x" id="closeAcc" type="button">Close</button></div>
+<div id="accstat" class="msg" role="status"></div>
+<label>Full name *<input id="accname" autocomplete="off"></label>
+<label>Email *<input id="accemail" type="email" autocomplete="off"></label>
+<label>Password (at least 8 characters) *<input id="accpw" type="password" autocomplete="new-password"></label>
+<label>Role *<select id="accrole"></select></label>
+<button class="go" id="saveAcc" type="button">Create account</button>
+</dialog>
+<dialog id="pwdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0" id="pwttl">Set a new password</h2><button class="x" id="closePw" type="button">Close</button></div>
+<div id="pwstat" class="msg" role="status"></div>
+<label>New password (at least 8 characters) *<input id="pwnew" type="password" autocomplete="new-password"></label>
+<button class="go" id="savePw" type="button">Save password</button>
+</dialog>
+<h2>Roles of people who have signed in</h2>
+<button class="go" id="openUs">Add user</button>
+<dialog id="usdlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Add user</h2><button class="x" id="closeUs" type="button">Close</button></div>
+<div id="usstat" class="msg" role="status"></div>
+<label>Search by name *<input id="usq" autocomplete="off" placeholder="Type a name to search"></label>
+<div id="usres"></div>
+<div id="uspick" class="msg">No one chosen yet.</div>
+<label>Role *<select id="usrole"></select></label>
+<button class="go" id="saveUs">Add user</button>
+</dialog>
+<div class="wrap" id="uslist"></div>
+</section>
+
+<section id="rol" hidden>
+<div class="msg">A role says which pages a person can see and add records on, and whether they can edit and remove records. Assign roles to people on the Users page.</div>
+<button class="go" id="openRl">Add role</button>
+<div class="wrap" id="rllist"></div>
+<dialog id="rldlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="rlttl" style="margin:0">Add role</h2><button class="x" id="closeRl" type="button">Close</button></div>
+<div id="rlstat" class="msg" role="status"></div>
+<label>Role name *<input id="rlname" autocomplete="off"></label>
+<div class="msg">For each page choose: no access, view only, or view and add records.</div>
+<div id="rlgrid"></div>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rlmanage" style="width:auto;margin:0"> Can also edit and remove records</label>
+<div class="msg">Changing prices and the cost split in profit and loss always needs an administrator.</div>
+<button class="go" id="saveRl">Save role</button>
+</dialog>
+</section>
+</main>
+</div>
+
+@endverbatim
+<script>
+window.BUTCHERY = {{ \Illuminate\Support\Js::from(['user' => ['id' => (string) $user->id, 'name' => $user->name, 'isAdmin' => (bool) $user->is_admin], 'csrf' => csrf_token()]) }};
+</script>
+<script src="{{ asset('js/butchery-shim.js') }}?v={{ filemtime(public_path('js/butchery-shim.js')) }}"></script>
+<script src="{{ asset('js/butchery-app.js') }}?v={{ filemtime(public_path('js/butchery-app.js')) }}"></script>
+<script src="{{ asset('js/butchery-accounts.js') }}?v={{ filemtime(public_path('js/butchery-accounts.js')) }}"></script>
+</body>
+</html>

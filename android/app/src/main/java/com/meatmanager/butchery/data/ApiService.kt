@@ -1,0 +1,66 @@
+package com.meatmanager.butchery.data
+
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+/** The Laravel app's /api/v1 endpoints. */
+interface ApiService {
+    @POST("auth/login")
+    suspend fun login(@Body body: LoginRequest): LoginResponse
+
+    @GET("auth/me")
+    suspend fun me(): User
+
+    @POST("auth/logout")
+    suspend fun logout(): OkResponse
+
+    @GET("lookups")
+    suspend fun lookups(): Lookups
+
+    @GET("deliveries")
+    suspend fun deliveries(@Query("date") date: String): List<Lot>
+
+    @POST("deliveries")
+    suspend fun receive(@Body body: NewDelivery): Lot
+
+    @GET("slaughters")
+    suspend fun slaughters(@Query("date") date: String): List<Slaughter>
+
+    @GET("slaughters/goats")
+    suspend fun goats(@Query("q") query: String? = null): List<Goat>
+
+    @POST("slaughters")
+    suspend fun slaughter(@Body body: NewSlaughter): Slaughter
+
+    @GET("sales")
+    suspend fun sales(@Query("date") date: String): List<Sale>
+
+    @POST("sales")
+    suspend fun sell(@Body body: NewSale): Sale
+
+    @GET("payments")
+    suspend fun payments(@Query("date") date: String): List<Payment>
+
+    @POST("payments")
+    suspend fun pay(@Body body: NewPayment): Payment
+
+    @GET("customers/{id}")
+    suspend fun customer(@Path("id") id: String): CustomerDetail
+
+    @POST("customers")
+    suspend fun addCustomer(@Body body: NewCustomer): Created
+
+    @GET("checklist")
+    suspend fun checklist(@Query("date") date: String): Checklist
+
+    @PUT("checklist/{date}/{item}")
+    suspend fun tick(@Path("date") date: String, @Path("item") item: String): OkResponse
+
+    @DELETE("checklist/{date}/{item}")
+    suspend fun untick(@Path("date") date: String, @Path("item") item: String): OkResponse
+}

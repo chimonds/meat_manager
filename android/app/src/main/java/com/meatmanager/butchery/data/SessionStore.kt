@@ -1,0 +1,44 @@
+package com.meatmanager.butchery.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.first
+
+private val Context.dataStore by preferencesDataStore(name = "session")
+
+/** The server address, access token and signed-in person, kept in the app's private storage. */
+class SessionStore(private val context: Context) {
+    data class Saved(val serverUrl: String?, val token: String?, val user: User?)
+
+    private val serverKey = stringPreferencesKey("server_url")
+    private val tokenKey = stringPreferencesKey("token")
+    private val userKey = stringPreferencesKey("user")
+
+    suspend fun load(): Saved {
+        val p = context.dataStore.data.first()
+        val user = p[userKey]?.let { runCatching { ApiClient.json.decodeFromString(User.serializer(), it) }.getOrNull() }
+        return Saved(p[serverKey], p[tokenKey], user)
+    }
+
+    suspend fun signIn(serverUrl: String, token: String, user: User) {
+        context.dataStore.edit {
+            it[serverKey] = serverUrl
+            it[tokenKey] = token
+            it[userKey] = ApiClient.json.encodeToString(User.serializer(), user)
+        }
+    }
+
+    suspend fun updateUser(user: User) {
+        context.dataStore.edit { it[userKey] = ApiClient.json.encodeToString(User.serializer(), user) }
+    }
+
+    /** Forget the token and person; the server address is kept for the next sign-in. */
+    suspend fun signOut() {
+        context.dataStore.edit {
+            it.remove(tokenKey)
+            it.remove(userKey)
+        }
+    }
+}

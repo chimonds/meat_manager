@@ -1,0 +1,51 @@
+<?php
+
+/*
+ * API for the Android app, served under /api/v1 (see bootstrap/app.php).
+ * Sign in with POST /auth/login to get a token, then send it as "Authorization: Bearer <token>".
+ */
+
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ChecklistController;
+use App\Http\Controllers\Api\V1\CustomerController;
+use App\Http\Controllers\Api\V1\DeliveryController;
+use App\Http\Controllers\Api\V1\LookupController;
+use App\Http\Controllers\Api\V1\PaymentController;
+use App\Http\Controllers\Api\V1\SaleController;
+use App\Http\Controllers\Api\V1\SlaughterController;
+use App\Http\Middleware\EnsureActiveUser;
+use Illuminate\Support\Facades\Route;
+
+Route::post('auth/login', [AuthController::class, 'login'])->name('api.v1.login');
+
+Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () {
+    Route::name('api.v1.')->group(function () {
+        Route::get('auth/me', [AuthController::class, 'me'])->name('me');
+        Route::post('auth/logout', [AuthController::class, 'logout'])->name('logout');
+
+        Route::get('lookups', LookupController::class)->name('lookups');
+
+        Route::get('deliveries', [DeliveryController::class, 'index'])->name('deliveries.index');
+        Route::post('deliveries', [DeliveryController::class, 'store'])->name('deliveries.store');
+
+        Route::get('slaughters', [SlaughterController::class, 'index'])->name('slaughters.index');
+        Route::get('slaughters/goats', [SlaughterController::class, 'goats'])->name('slaughters.goats');
+        Route::post('slaughters', [SlaughterController::class, 'store'])->name('slaughters.store');
+
+        Route::get('sales', [SaleController::class, 'index'])->name('sales.index');
+        Route::post('sales', [SaleController::class, 'store'])->name('sales.store');
+
+        Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
+        Route::post('payments', [PaymentController::class, 'store'])->name('payments.store');
+
+        Route::get('customers/{id}', [CustomerController::class, 'show'])->name('customers.show');
+        Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
+
+        Route::get('checklist', [ChecklistController::class, 'index'])->name('checklist.index');
+        Route::put('checklist/{date}/{item}', [ChecklistController::class, 'tick'])->name('checklist.tick');
+        Route::delete('checklist/{date}/{item}', [ChecklistController::class, 'untick'])->name('checklist.untick');
+    });
+
+    // The same generic record API the web page uses, for screens not built natively yet.
+    Route::group([], base_path('routes/data.php'));
+});

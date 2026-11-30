@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Plain HTTP is allowed so the app can reach a development server (php artisan serve) on the
+  emulator host or the local network. Serve the Laravel app over HTTPS in production and remove
+  cleartextTrafficPermitted here.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Support\Access;
+use App\Support\Ledger;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+
+/**
+ * Everything the Android forms need to fill their pickers, in one call:
+ * cold rooms with stock, sales reps, customers with balance and prices, suppliers.
+ */
+class LookupController extends ApiController
+{
+    public function __invoke(Request $r, Ledger $ledger): JsonResponse
+    {
+        if (! Access::canRead($r->user())) {
+            return $this->fail('Your account has no access to any page.', 403, 'permission_denied');
+        }
+
+        $stock = $ledger->stockByRoom();
+        $coldRooms = collect($this->store->all('coldrooms'))->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->map(fn ($c) => ['id' => $c['id'], 'name' => $c['name'], 'stock' => $stock[$c['id']] ?? null])->values();
+        $reps = collect($this->store->all('reps'))->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->map(fn ($p) => ['id' => $p['id'], 'name' => $p['name'], 'coldRoom' => $p['cr']])->values();
+
+        $balances = $ledger->balances();
+        $prices = [];
+        $customers = collect($this->store->all('customers'))->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->map(function ($c) use ($ledger, $balances, &$prices) {
+                $pl = $c['pl'] ?: '';
+                $prices[$pl] ??= $ledger->prices($pl);
+
+                return [
+                    'id' => $c['id'],
+                    'name' => $c['name'],
+                    'phone' => $c['phone'],
+                    'rep' => $c['rep'],
+                    'balance' => $balances[$c['id']] ?? 0,
+                    'creditLimit' => $c['climit'],
+                    'prices' => $prices[$pl],
+                ];
+            })->values();
+
+        return response()->json([
+            'today' => Carbon::now('UTC')->toDateString(),
+            'items' => Ledger::ITEMS,
+            'paymentMethods' => PaymentController::METHODS,
+            'coldRooms' => $coldRooms,
+            'reps' => $reps,
+            'customers' => $customers,
+            'walkInPrices' => $ledger->prices(null),
+            'suppliers' => collect($this->store->all('suppliers'))->pluck('name')->sort(SORT_NATURAL | SORT_FLAG_CASE)->values(),
+        ]);
+    }
+}

@@ -1,0 +1,203 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use App\Support\Access;
+use App\Support\Collections;
+use App\Support\DocumentStore;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The data API behind the Butchery log screens. Paths mirror the page's
+ * storage calls: /api/db/{collection} and /api/db/{collection}/{id}.
+ *
+ * Two collections are not tables of their own but views of the users table:
+ * "staff" (each person's role) and "staffseen" (when each person last opened the app).
+ */
+class DbController extends Controller
+{
+    public function __construct(private DocumentStore $store) {}
+
+    private function fail(string $msg, int $status, string $code): JsonResponse
+    {
+        return response()->json(['message' => $msg, 'code' => $code], $status);
+    }
+
+    private function now(): int
+    {
+        return (int) floor(microtime(true) * 1000);
+    }
+
+    private function known(string $col): bool
+    {
+        return Collections::has($col) || in_array($col, ['staff', 'staffseen'], true);
+    }
+
+    private function readGuard(Request $r, string $col): ?JsonResponse
+    {
+        if (! $this->known($col)) {
+            return $this->fail('Unknown collection.', 404, 'not_found');
+        }
+        // Everyone signed in may read the role set-up (roles, who has which role, the default role),
+        // so the page can work out what to show them, even when that is nothing.
+        if (! in_array($col, ['settings', 'staff', 'roles'], true) && ! Access::canRead($r->user())) {
+            return $this->fail('Your account has no access to any page.', 403, 'permission_denied');
+        }
+
+        return null;
+    }
+
+    private function writeGuard(Request $r, string $col, bool $change): ?JsonResponse
+    {
+        if (! Collections::has($col)) {
+            return $this->fail('Unknown collection.', 404, 'not_found');
+        }
+        $why = Access::denyWrite($r->user(), $col, $change);
+
+        return $why ? $this->fail($why, 403, 'permission_denied') : null;
+    }
+
+    private function body(Request $r): array
+    {
+        $d = $r->json()->all();
+
+        return is_array($d) ? $d : [];
+    }
+
+    public function versions(Request $r): JsonResponse
+    {
+        return response()->json(Access::canRead($r->user()) ? $this->store->versions() : []);
+    }
+
+    public function index(Request $r, string $col): JsonResponse
+    {
+        if ($g = $this->readGuard($r, $col)) {
+            return $g;
+        }
+        if ($col === 'staff') {
+            return response()->json(User::whereNotNull('role')->get()
+                ->map(fn ($u) => ['id' => (string) $u->id, 'role' => $u->role, 'at' => (int) $u->role_at])->values());
+        }
+        if ($col === 'staffseen') {
+            return response()->json(User::whereNotNull('last_seen_at')->get()
+                ->map(fn ($u) => ['id' => (string) $u->id, 'at' => (int) $u->last_seen_at])->values());
+        }
+
+        return response()->json($this->store->all($col));
+    }
+
+    public function show(Request $r, string $col, string $id): JsonResponse
+    {
+        if ($g = $this->readGuard($r, $col)) {
+            return $g;
+        }
+        if (! Collections::has($col)) {
+            return response()->json(['exists' => false]);
+        }
+        $doc = $this->store->find($col, $id);
+        if ($doc) {
+            unset($doc['id']);
+        }
+
+        return response()->json(['exists' => (bool) $doc, 'data' => $doc]);
+    }
+
+    public function store(Request $r, string $col): JsonResponse
+    {
+        if ($g = $this->writeGuard($r, $col, false)) {
+            return $g;
+        }
+        $id = $this->store->add($col, $this->body($r));
+
+        return response()->json(['id' => $id], 201);
+    }
+
+    public function put(Request $r, string $col, string $id): JsonResponse
+    {
+        if ($col === 'staff') {
+            return $this->setRole($r, $id);
+        }
+        if ($col === 'staffseen') {
+            return $this->markSeen($r, $id);
+        }
+        $exists = Collections::has($col) && $this->store->find($col, $id) !== null;
+        if ($g = $this->writeGuard($r, $col, $exists)) {
+            return $g;
+        }
+        $this->store->set($col, $id, $this->body($r));
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function patch(Request $r, string $col, string $id): JsonResponse
+    {
+        if ($g = $this->writeGuard($r, $col, true)) {
+            return $g;
+        }
+        if (! $this->store->update($col, $id, $this->body($r))) {
+            return $this->fail('That record no longer exists.', 400, 'invalid_argument');
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function destroy(Request $r, string $col, string $id): JsonResponse
+    {
+        if ($g = $this->writeGuard($r, $col, true)) {
+            return $g;
+        }
+        $this->store->delete($col, $id);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function acquire(Request $r, string $col, string $id): JsonResponse
+    {
+        if ($col !== 'goatclaims') {
+            return $this->fail('Leases are only used for goat claims.', 400, 'invalid_argument');
+        }
+        if ($g = $this->writeGuard($r, $col, false)) {
+            return $g;
+        }
+        $holder = (string) $r->input('holder', '');
+        if ($holder === '') {
+            return $this->fail('A lease needs a holder.', 400, 'invalid_argument');
+        }
+
+        return response()->json(['acquired' => $this->store->acquire($col, $id, $holder, (int) $r->input('ttlMs', 15000))]);
+    }
+
+    private function setRole(Request $r, string $id): JsonResponse
+    {
+        if (! $r->user()->is_admin) {
+            return $this->fail('Only an administrator can assign roles.', 403, 'permission_denied');
+        }
+        $u = User::find($id);
+        if (! $u) {
+            return $this->fail('That person does not exist.', 404, 'not_found');
+        }
+        $role = (string) $r->input('role', '');
+        $valid = isset(Access::builtIn()[$role]) || DB::table('roles')->where('id', $role)->exists();
+        if (! $valid) {
+            return $this->fail('That role does not exist.', 422, 'invalid_argument');
+        }
+        $u->forceFill(['role' => $role, 'role_at' => $this->now()])->save();
+        $this->store->bump('staff');
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function markSeen(Request $r, string $id): JsonResponse
+    {
+        if ((string) $r->user()->id !== $id) {
+            return $this->fail('You can only update your own record.', 403, 'permission_denied');
+        }
+        $r->user()->forceFill(['last_seen_at' => $this->now()])->save();
+        $this->store->bump('staffseen');
+
+        return response()->json(['ok' => true]);
+    }
+}
