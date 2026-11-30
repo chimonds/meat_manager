@@ -1,0 +1,4 @@
+# Windows scripts need CRLF line endings; the Unix wrapper needs LF.
+*.bat text eol=crlf
+gradlew text eol=lf
+*.jar binary
