@@ -8,10 +8,13 @@ import com.meatmanager.butchery.BuildConfig
 import com.meatmanager.butchery.data.ApiClient
 import com.meatmanager.butchery.data.ApiException
 import com.meatmanager.butchery.data.ApiService
+import com.meatmanager.butchery.data.I18n
+import com.meatmanager.butchery.data.LocaleRequest
 import com.meatmanager.butchery.data.LoginRequest
 import com.meatmanager.butchery.data.Lookups
 import com.meatmanager.butchery.data.SessionStore
 import com.meatmanager.butchery.data.User
+import com.meatmanager.butchery.data.t
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,8 +53,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     init {
+        I18n.init(app)
         viewModelScope.launch {
             val saved = store.load()
+            // The account's language once someone has signed in; before that, the one picked on the sign-in screen.
+            I18n.use(saved.user?.locale ?: store.language() ?: "en")
             saved.serverUrl?.let { serverUrl = it }
             if (saved.token != null && saved.user != null) {
                 connect(serverUrl, saved.token)
@@ -72,7 +78,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun signIn(url: String, email: String, password: String): String? {
         val cleanUrl = url.trim().trimEnd('/')
         if (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")) {
-            return "The server address must start with http:// or https://"
+            return t("The server address must start with http:// or https://")
         }
         connect(cleanUrl, null)
         val device = "${Build.MANUFACTURER} ${Build.MODEL}".trim().take(120)
@@ -82,6 +88,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 serverUrl = cleanUrl
                 token = it.token
                 store.signIn(cleanUrl, it.token, it.user)
+                I18n.use(it.user.locale)
                 _session.value = Session.SignedIn(it.user)
                 refresh()
                 null
@@ -112,7 +119,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * (signed out elsewhere, or the account was switched off), returns to the sign-in screen.
      */
     suspend fun <T> api(block: suspend ApiService.() -> T): Result<T> {
-        val api = service ?: return Result.failure(ApiException("Please sign in again.", 401))
+        val api = service ?: return Result.failure(ApiException(t("Please sign in again."), 401))
         val result = ApiClient.call { api.block() }
         if ((result.exceptionOrNull() as? ApiException)?.status == 401) {
             forget()
@@ -125,6 +132,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             api { me() }.onSuccess {
                 store.updateUser(it)
+                I18n.use(it.locale)
                 _session.value = Session.SignedIn(it)
             }
             api { lookups() }
@@ -134,6 +142,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 .onFailure { _lookupsError.value = it.message }
         }
+    }
+
+    /**
+     * Changes the language. Signed in, it is saved on the account (so the web page uses it too)
+     * and the screens change once the server has it; before sign-in it is kept on this phone.
+     * Returns an error message, or null.
+     */
+    suspend fun chooseLanguage(code: String): String? {
+        val current = (session.value as? Session.SignedIn)?.user
+        if (current == null) {
+            store.setLanguage(code)
+            I18n.use(code)
+            return null
+        }
+        return api { setLocale(LocaleRequest(code)) }.fold(
+            onSuccess = {
+                val updated = current.copy(locale = code)
+                store.updateUser(updated)
+                I18n.use(code)
+                _session.value = Session.SignedIn(updated)
+                refresh()
+                null
+            },
+            onFailure = { it.message },
+        )
     }
 
     fun setWorkDate(date: LocalDate) {

@@ -23,7 +23,7 @@ class DbController extends Controller
 
     private function fail(string $msg, int $status, string $code): JsonResponse
     {
-        return response()->json(['message' => $msg, 'code' => $code], $status);
+        return response()->json(['message' => __($msg), 'code' => $code], $status);
     }
 
     private function now(): int

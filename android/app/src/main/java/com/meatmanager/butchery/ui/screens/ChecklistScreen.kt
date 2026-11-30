@@ -1,5 +1,6 @@
 package com.meatmanager.butchery.ui.screens
 
+import com.meatmanager.butchery.data.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,23 +48,23 @@ fun ChecklistScreen(vm: AppViewModel, user: User, back: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     val canTick = user.canAdd("chk")
 
-    Scaffold(topBar = { AppTopBar("Checklist", back, list.reload) }) { inner ->
+    Scaffold(topBar = { AppTopBar(t("Checklist"), back, list.reload) }) { inner ->
         Column(Modifier.fillMaxSize().padding(inner)) {
             DateBar(date, vm::setWorkDate)
             val items = list.data?.items.orEmpty()
             val done = items.count { local[it.id] ?: (it.doneBy != null) }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Stats(
-                    "$done" to "Done",
-                    "${items.size - done}" to "Still to do",
-                    (if (items.isEmpty()) "–" else "${done * 100 / items.size}%") to "Complete",
+                    "$done" to t("Done"),
+                    "${items.size - done}" to t("Still to do"),
+                    (if (items.isEmpty()) "–" else "${done * 100 / items.size}%") to t("Complete"),
                 )
                 Message(error, isError = true)
             }
-            ListState(list.loading, list.error, items.isEmpty(), "No checklist items yet. Ask an administrator to add some.", list.reload) {
+            ListState(list.loading, list.error, items.isEmpty(), t("No checklist items yet. Ask an administrator to add some."), list.reload) {
                 LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     items.groupBy { it.slot }.forEach { (slot, group) ->
-                        item(key = "h-$slot") { Text(slot, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp)) }
+                        item(key = "h-$slot") { Text(t(slot), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp)) }
                         items(group, key = { it.id }) { it ->
                             val checked = local[it.id] ?: (it.doneBy != null)
                             Card(Modifier.fillMaxWidth()) {
@@ -82,7 +83,7 @@ fun ChecklistScreen(vm: AppViewModel, user: User, back: () -> Unit) {
                                     Column(Modifier.weight(1f)) {
                                         Text(it.name, textDecoration = if (checked) TextDecoration.LineThrough else null)
                                         if (checked && it.doneBy != null && local[it.id] == null) {
-                                            Text("Done by ${it.doneBy}", style = MaterialTheme.typography.bodySmall)
+                                            Text(t("Done by :name", "name" to it.doneBy), style = MaterialTheme.typography.bodySmall)
                                         }
                                     }
                                 }

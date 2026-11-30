@@ -15,6 +15,14 @@ class SessionStore(private val context: Context) {
     private val serverKey = stringPreferencesKey("server_url")
     private val tokenKey = stringPreferencesKey("token")
     private val userKey = stringPreferencesKey("user")
+    private val languageKey = stringPreferencesKey("language")
+
+    /** Language picked on the sign-in screen, used until an account's own choice is known. */
+    suspend fun language(): String? = context.dataStore.data.first()[languageKey]
+
+    suspend fun setLanguage(code: String) {
+        context.dataStore.edit { it[languageKey] = code }
+    }
 
     suspend fun load(): Saved {
         val p = context.dataStore.data.first()

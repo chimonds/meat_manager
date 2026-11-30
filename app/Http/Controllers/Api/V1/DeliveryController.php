@@ -35,7 +35,7 @@ class DeliveryController extends ApiController
             'animals.*.gender' => ['required', 'in:M,F'],
             'animals.*.condition' => ['required', 'in:'.implode(',', self::CONDITIONS)],
         ], [
-            'animals.*.tag.distinct' => 'Tag :input is entered twice in this delivery.',
+            'animals.*.tag.distinct' => __('Tag :input is entered twice in this delivery.'),
         ]);
         if (! $this->store->find('animals', $data['animal'])) {
             return $this->fail('Choose the animal type.', 422, 'invalid_argument');
@@ -49,7 +49,7 @@ class DeliveryController extends ApiController
             $used = $this->usedTags();
             $taken = $herd->first(fn ($g) => isset($used[Str::lower($g['tag'])]));
             if ($taken) {
-                return $this->fail('Tag '.$taken['tag'].' is already used by another animal. Tags must be unique.', 422, 'invalid_argument');
+                return $this->fail(__('Tag :tag is already used by another animal. Tags must be unique.', ['tag' => $taken['tag']]), 422, 'invalid_argument');
             }
 
             $known = collect($this->store->all('suppliers'))->contains(fn ($s) => Str::lower($s['name']) === Str::lower($supplier));

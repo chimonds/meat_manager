@@ -1,5 +1,6 @@
 package com.meatmanager.butchery.ui.screens
 
+import com.meatmanager.butchery.data.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.meatmanager.butchery.ui.AppViewModel
+import com.meatmanager.butchery.ui.components.LanguagePicker
 import com.meatmanager.butchery.ui.components.Message
 import kotlinx.coroutines.launch
 
@@ -44,7 +46,7 @@ fun LoginScreen(vm: AppViewModel) {
 
     fun submit() {
         if (email.isBlank() || password.isEmpty()) {
-            error = "Enter your email and password."
+            error = t("Enter your email and password.")
             return
         }
         busy = true
@@ -60,28 +62,29 @@ fun LoginScreen(vm: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Spacer(Modifier.height(32.dp))
-        Text("Butchery log", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-        Text("Sign in with the same email and password you use on the web.", style = MaterialTheme.typography.bodyMedium)
+        Text(t("Butchery log"), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+        Text(t("Sign in with the same email and password you use on the web."), style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
-            value = email, onValueChange = { email = it }, label = { Text("Email") }, singleLine = true,
+            value = email, onValueChange = { email = it }, label = { Text(t("Email")) }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
-            value = password, onValueChange = { password = it }, label = { Text("Password") }, singleLine = true,
+            value = password, onValueChange = { password = it }, label = { Text(t("Password")) }, singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
-            value = server, onValueChange = { server = it }, label = { Text("Server address") }, singleLine = true,
-            supportingText = { Text("For example http://192.168.1.20:8000") },
+            value = server, onValueChange = { server = it }, label = { Text(t("Server address")) }, singleLine = true,
+            supportingText = { Text(t("For example http://192.168.1.20:8000")) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
         )
         Message(error, isError = true)
         Button(onClick = ::submit, enabled = !busy, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-            if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text("Sign in")
+            if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text(t("Sign in"))
         }
+        LanguagePicker(vm, Modifier.padding(top = 12.dp))
     }
 }

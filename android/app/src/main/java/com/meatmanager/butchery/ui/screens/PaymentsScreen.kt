@@ -1,5 +1,6 @@
 package com.meatmanager.butchery.ui.screens
 
+import com.meatmanager.butchery.data.t
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -68,10 +69,10 @@ fun PaymentsScreen(vm: AppViewModel, user: User, back: () -> Unit) {
     }
 
     Scaffold(
-        topBar = { AppTopBar("Payments", back, list.reload) },
+        topBar = { AppTopBar(t("Payments"), back, list.reload) },
         floatingActionButton = {
             if (user.canAdd("paysec")) {
-                ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Record payment") })
+                ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(t("Record payment")) })
             }
         },
     ) { inner ->
@@ -80,17 +81,17 @@ fun PaymentsScreen(vm: AppViewModel, user: User, back: () -> Unit) {
             val rows = list.data.orEmpty()
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Stats(
-                    fm(rows.sumOf { it.amount }) to "Received",
-                    "${rows.size}" to "Payments",
-                    fm(lookups?.customers.orEmpty().sumOf { maxOf(0.0, it.balance) }) to "Owed by customers",
+                    fm(rows.sumOf { it.amount }) to t("Received"),
+                    "${rows.size}" to t("Payments"),
+                    fm(lookups?.customers.orEmpty().sumOf { maxOf(0.0, it.balance) }) to t("Owed by customers"),
                 )
             }
-            ListState(list.loading, list.error, rows.isEmpty(), "No payments on this day.", list.reload) {
+            ListState(list.loading, list.error, rows.isEmpty(), t("No payments on this day."), list.reload) {
                 LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(rows, key = { it.id }) { p ->
                         RecordCard(
                             title = customerName(lookups, p.cust),
-                            subtitle = p.method + (if (p.note.isNotBlank()) " · ${p.note}" else "") + " · by ${p.by}",
+                            subtitle = t(p.method) + (if (p.note.isNotBlank()) " · ${p.note}" else "") + " · " + t("by :name", "name" to p.by),
                             trailing = fm(p.amount),
                         )
                     }
@@ -118,8 +119,8 @@ private fun PaymentForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolea
 
     fun save() {
         error = when {
-            customerId == null -> "Choose a customer. Add customers when you record a sale."
-            a <= 0 -> "Enter the amount received."
+            customerId == null -> t("Choose a customer. Add customers when you record a sale.")
+            a <= 0 -> t("Enter the amount received.")
             else -> null
         }
         if (error != null) return
@@ -127,7 +128,7 @@ private fun PaymentForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolea
         scope.launch {
             vm.api { pay(NewPayment(date.format(isoDate), customerId!!, a, method, note.trim())) }
                 .onSuccess {
-                    Toast.makeText(context, "Payment saved. Balance now ${fm(it.balanceAfter)}.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, t("Payment saved. Balance now :amount.", "amount" to fm(it.balanceAfter)), Toast.LENGTH_LONG).show()
                     close(true)
                 }
                 .onFailure { error = it.message }
@@ -135,26 +136,26 @@ private fun PaymentForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolea
         }
     }
 
-    Scaffold(topBar = { AppTopBar("Record payment", onBack = { close(false) }) }) { inner ->
+    Scaffold(topBar = { AppTopBar(t("Record payment"), onBack = { close(false) }) }) { inner ->
         Column(
             Modifier.fillMaxSize().padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Message("Payment date: ${date.format(isoDate)}")
-            Picker("Customer", customers.map { it.id to it.name }, customerId, { customerId = it }, Modifier.fillMaxWidth())
-            NumberField("Amount received", amount, { amount = it }, Modifier.fillMaxWidth())
-            Picker("Method", lookups?.paymentMethods.orEmpty().map { it to it }, method, { method = it }, Modifier.fillMaxWidth())
-            OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Message(t("Payment date: :date", "date" to date.format(isoDate)))
+            Picker(t("Customer"), customers.map { it.id to it.name }, customerId, { customerId = it }, Modifier.fillMaxWidth())
+            NumberField(t("Amount received"), amount, { amount = it }, Modifier.fillMaxWidth())
+            Picker(t("Method"), lookups?.paymentMethods.orEmpty().map { it to t(it) }, method, { method = it }, Modifier.fillMaxWidth())
+            OutlinedTextField(note, { note = it }, label = { Text(t("Note (optional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             if (customer != null) {
                 val after = customer.balance - a
-                var text = "Outstanding balance: ${fm(customer.balance)}."
+                var text = t("Outstanding balance: :amount.", "amount" to fm(customer.balance))
                 if (a > 0) {
-                    text += if (after < -1e-9) " After this payment: ${fm(-after)} overpaid (credit)." else " Expected balance after payment: ${fm(after)}."
+                    text += " " + if (after < -1e-9) t("After this payment: :amount overpaid (credit).", "amount" to fm(-after)) else t("Expected balance after payment: :amount.", "amount" to fm(after))
                 }
                 Message(text, isError = a > 0 && after < -1e-9)
             }
             Message(error, isError = true)
-            Button(onClick = ::save, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Saving…" else "Save payment") }
+            Button(onClick = ::save, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) t("Saving…") else t("Save payment")) }
         }
     }
 }

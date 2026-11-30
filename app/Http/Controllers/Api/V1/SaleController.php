@@ -14,6 +14,12 @@ use Illuminate\Support\Str;
  */
 class SaleController extends ApiController
 {
+    /** "goat carcass" in English; each language orders the animal and item its own way. */
+    private function product(string $animal, string $item): string
+    {
+        return Str::lower(__(':animal :item', ['animal' => __($animal), 'item' => __($item === 'Tripe' ? 'Tripe (Matumbo)' : $item)]));
+    }
+
     public function index(Request $r): JsonResponse
     {
         $this->mustView($r, 'sales');
@@ -69,12 +75,12 @@ class SaleController extends ApiController
         $qty = (float) $data['qty'];
         $price = $ledger->price($customer['pl'] ?? null, $animal['id'], $item);
         if ($price === null) {
-            return $this->fail('No price is set for '.Str::lower($animal['name'].' '.$item).' for this customer. Ask an administrator to add it in the Prices tab.', 422, 'invalid_argument');
+            return $this->fail(__('No price is set for :product for this customer. Ask an administrator to add it in the Prices tab.', ['product' => $this->product($animal['name'], $item)]), 422, 'invalid_argument');
         }
         $total = round($qty * $price, 2);
         $paid = array_key_exists('paid', $data) && $data['paid'] !== null ? (float) $data['paid'] : ($walkIn ? $total : 0.0);
         if ($paid > $total + 1e-9) {
-            return $this->fail('Amount paid cannot be more than the sale total ('.number_format($total, 2).'). Record extra money as a payment.', 422, 'invalid_argument');
+            return $this->fail(__('Amount paid cannot be more than the sale total (:total). Record extra money as a payment.', ['total' => number_format($total, 2)]), 422, 'invalid_argument');
         }
         if ($walkIn && $paid < $total - 1e-9) {
             return $this->fail('Walk-in customers pay in full at the sale. To sell on credit, choose or add a named customer.', 422, 'invalid_argument');
@@ -89,12 +95,21 @@ class SaleController extends ApiController
         return Cache::lock('sales:'.$room['id'], 10)->block(5, function () use ($r, $ledger, $data, $customer, $newName, $rep, $room, $animal, $item, $qty, $price, $total, $paid, $unit) {
             $stock = $ledger->stock($animal['id'], $item, $room['id']);
             if ($stock !== null && $qty > $stock + 1e-9) {
-                return $this->fail('Not enough stock. Only '.rtrim(rtrim(number_format($stock, 3, '.', ''), '0'), '.').' '.($item === 'Head' ? 'pcs' : 'kg').' of '.Str::lower($animal['name'].' '.$item).' left in '.$room['name'].'.', 422, 'invalid_argument');
+                return $this->fail(__('Not enough stock. Only :qty :unit of :product left in :room.', [
+                    'qty' => rtrim(rtrim(number_format($stock, 3, '.', ''), '0'), '.'),
+                    'unit' => $item === 'Head' ? 'pcs' : 'kg',
+                    'product' => $this->product($animal['name'], $item),
+                    'room' => $room['name'],
+                ]), 422, 'invalid_argument');
             }
             if ($customer && $customer['climit'] !== null) {
                 $after = $ledger->balance($customer['id']) + ($total - $paid);
                 if ($after > $customer['climit'] + 1e-9) {
-                    return $this->fail('This sale would take '.$customer['name'].'’s balance to '.number_format($after, 2).', above the credit limit of '.number_format($customer['climit'], 2).'. Reduce the sale or record a payment first.', 422, 'invalid_argument');
+                    return $this->fail(__('This sale would take the balance of :customer to :balance, above the credit limit of :limit. Reduce the sale or record a payment first.', [
+                        'customer' => $customer['name'],
+                        'balance' => number_format($after, 2),
+                        'limit' => number_format($customer['climit'], 2),
+                    ]), 422, 'invalid_argument');
                 }
             }
             $customerId = $customer['id'] ?? '';

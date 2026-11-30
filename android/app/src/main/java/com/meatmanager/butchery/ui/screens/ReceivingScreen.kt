@@ -1,5 +1,6 @@
 package com.meatmanager.butchery.ui.screens
 
+import com.meatmanager.butchery.data.t
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -61,7 +62,8 @@ import com.meatmanager.butchery.ui.components.num
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-private val conditions = listOf("fit" to "Fit to slaughter", "recovering" to "Recovering (hold)", "sick" to "Sick (do not slaughter)")
+// A getter, so the labels follow the current language.
+private val conditions get() = listOf("fit" to t("Fit to slaughter"), "recovering" to t("Recovering (hold)"), "sick" to t("Sick (do not slaughter)"))
 
 @Composable
 fun ReceivingScreen(vm: AppViewModel, user: User, back: () -> Unit) {
@@ -83,23 +85,23 @@ fun ReceivingScreen(vm: AppViewModel, user: User, back: () -> Unit) {
     }
 
     Scaffold(
-        topBar = { AppTopBar("Receiving", back, lots.reload) },
+        topBar = { AppTopBar(t("Receiving"), back, lots.reload) },
         floatingActionButton = {
             if (user.canAdd("recv")) {
-                ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Receive animals") })
+                ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(t("Receive animals")) })
             }
         },
     ) { inner ->
         Column(Modifier.fillMaxSize().padding(inner)) {
             DateBar(date, vm::setWorkDate)
             val data = lots.data.orEmpty()
-            ListState(lots.loading, lots.error, data.isEmpty(), "No deliveries on this day.", lots.reload) {
+            ListState(lots.loading, lots.error, data.isEmpty(), t("No deliveries on this day."), lots.reload) {
                 LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(data, key = { it.id }) { lot ->
                         val animal = lookups?.animalName(lot.animal) ?: lot.animal
                         RecordCard(
                             title = "${lot.code} · $animal · ${lot.supplier}",
-                            subtitle = "${lot.count} animals · ${f1(lot.liveKg)} kg live · cost ${fm(lot.cost)} · by ${lot.by}",
+                            subtitle = t(":n animals · :kg kg live · cost :cost · by :name", "n" to lot.count, "kg" to f1(lot.liveKg), "cost" to fm(lot.cost), "name" to lot.by),
                             trailing = "${lot.count}",
                         )
                     }
@@ -135,16 +137,16 @@ private fun ReceiveForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolea
     val animal = animalChoice?.takeIf { id -> animals.any { it.id == id } } ?: animals.firstOrNull()?.id
 
     fun addAnimal() {
-        val t = tag.trim()
+        val tg = tag.trim()
         val w = num(weight)
         error = when {
-            t.isEmpty() -> "Enter the animal's tag."
-            herd.any { it.tag.equals(t, ignoreCase = true) } -> "That tag is already in this delivery."
-            w == null || w <= 0 -> "Enter the animal's live weight in kg."
+            tg.isEmpty() -> t("Enter the animal's tag.")
+            herd.any { it.tag.equals(tg, ignoreCase = true) } -> t("That tag is already in this delivery.")
+            w == null || w <= 0 -> t("Enter the animal's live weight in kg.")
             else -> null
         }
         if (error == null) {
-            herd.add(NewAnimal(t, w!!, gender, condition))
+            herd.add(NewAnimal(tg, w!!, gender, condition))
             tag = ""
             weight = ""
             condition = "fit"
@@ -153,8 +155,8 @@ private fun ReceiveForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolea
 
     fun save() {
         error = when {
-            animal == null -> "Choose the animal type."
-            supplier.isBlank() || herd.isEmpty() -> "Enter the supplier and add at least one animal."
+            animal == null -> t("Choose the animal type.")
+            supplier.isBlank() || herd.isEmpty() -> t("Enter the supplier and add at least one animal.")
             else -> null
         }
         if (error != null) return
@@ -162,7 +164,7 @@ private fun ReceiveForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolea
         scope.launch {
             vm.api { receive(NewDelivery(date.format(isoDate), animal!!, supplier.trim(), num(cost), herd.toList())) }
                 .onSuccess {
-                    Toast.makeText(context, "Saved delivery ${it.code}.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, t("Saved delivery :code.", "code" to it.code), Toast.LENGTH_SHORT).show()
                     close(true)
                 }
                 .onFailure { error = it.message }
@@ -170,14 +172,14 @@ private fun ReceiveForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolea
         }
     }
 
-    Scaffold(topBar = { AppTopBar("Receive animals", onBack = { close(false) }) }) { inner ->
+    Scaffold(topBar = { AppTopBar(t("Receive animals"), onBack = { close(false) }) }) { inner ->
         Column(
             Modifier.fillMaxSize().padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Message("Delivery date: ${date.format(isoDate)}")
-            Picker("Animal type (one type per delivery)", animals.map { it.id to it.name }, animal, { animalChoice = it }, Modifier.fillMaxWidth())
-            OutlinedTextField(supplier, { supplier = it }, label = { Text("Supplier") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Message(t("Delivery date: :date", "date" to date.format(isoDate)))
+            Picker(t("Animal type (one type per delivery)"), animals.map { it.id to t(it.name) }, animal, { animalChoice = it }, Modifier.fillMaxWidth())
+            OutlinedTextField(supplier, { supplier = it }, label = { Text(t("Supplier")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             val suggestions = lookups?.suppliers.orEmpty()
                 .filter { supplier.isBlank() || (it.contains(supplier.trim(), ignoreCase = true) && !it.equals(supplier.trim(), ignoreCase = true)) }
                 .take(6)
@@ -186,37 +188,37 @@ private fun ReceiveForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolea
                     suggestions.forEach { SuggestionChip(onClick = { supplier = it }, label = { Text(it) }) }
                 }
             }
-            NumberField("Total cost paid", cost, { cost = it }, Modifier.fillMaxWidth())
+            NumberField(t("Total cost paid"), cost, { cost = it }, Modifier.fillMaxWidth())
             val c = num(cost)
             if (c != null && herd.isNotEmpty()) {
-                Message("Average price per animal: ${fm(c / herd.size)} (${herd.size} animals)")
+                Message(t("Average price per animal: :price (:n animals)", "price" to fm(c / herd.size), "n" to herd.size))
             }
 
-            Text("Add animals", style = MaterialTheme.typography.titleMedium)
+            Text(t("Add animals"), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(tag, { tag = it }, label = { Text("Tag") }, singleLine = true, modifier = Modifier.weight(1f))
-                NumberField("Live weight", weight, { weight = it }, Modifier.weight(1f), suffix = "kg")
+                OutlinedTextField(tag, { tag = it }, label = { Text(t("Tag")) }, singleLine = true, modifier = Modifier.weight(1f))
+                NumberField(t("Live weight"), weight, { weight = it }, Modifier.weight(1f), suffix = "kg")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = gender == "M", onClick = { gender = "M" }, label = { Text("Male") })
-                FilterChip(selected = gender == "F", onClick = { gender = "F" }, label = { Text("Female") })
+                FilterChip(selected = gender == "M", onClick = { gender = "M" }, label = { Text(t("Male")) })
+                FilterChip(selected = gender == "F", onClick = { gender = "F" }, label = { Text(t("Female")) })
             }
-            Picker("Condition", conditions, condition, { condition = it }, Modifier.fillMaxWidth())
-            OutlinedButton(onClick = ::addAnimal, modifier = Modifier.fillMaxWidth()) { Text("Add animal") }
+            Picker(t("Condition"), conditions, condition, { condition = it }, Modifier.fillMaxWidth())
+            OutlinedButton(onClick = ::addAnimal, modifier = Modifier.fillMaxWidth()) { Text(t("Add animal")) }
 
             if (herd.isEmpty()) {
-                Message("No animals added yet.")
+                Message(t("No animals added yet."))
             } else {
-                Message("${herd.size} animals · ${f1(herd.sumOf { it.weight })} kg total")
+                Message(t(":n animals · :kg kg total", "n" to herd.size, "kg" to f1(herd.sumOf { it.weight })))
                 herd.forEachIndexed { i, g ->
                     val cond = if (g.condition == "fit") "" else " · " + conditions.first { it.first == g.condition }.second
                     Text("${i + 1}. ${g.tag} · ${if (g.gender == "F") "Female" else "Male"} · ${f1(g.weight)} kg$cond")
                 }
-                OutlinedButton(onClick = { herd.removeAt(herd.lastIndex) }) { Text("Remove last") }
+                OutlinedButton(onClick = { herd.removeAt(herd.lastIndex) }) { Text(t("Remove last")) }
             }
 
             Message(error, isError = true)
-            Button(onClick = ::save, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Saving…" else "Save delivery") }
+            Button(onClick = ::save, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) t("Saving…") else t("Save delivery")) }
         }
     }
 }

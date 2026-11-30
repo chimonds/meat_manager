@@ -124,3 +124,6 @@ tr.bad td{background:#fde2e0;color:#8a1c14}
 .signout{margin:18px 4px 0;padding-top:12px;border-top:1px solid var(--ln)}
 .signout .msg{padding:0 0 8px;font-size:.85rem}
 .side.collapsed .signout{display:none}
+.langf{display:block;margin:12px 4px 0;font-size:.85rem;color:var(--mu)}
+.langf select{margin-top:4px}
+.side.collapsed .langf{display:none}

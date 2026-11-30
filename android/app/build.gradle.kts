@@ -39,6 +39,15 @@ android {
     }
 }
 
+// Translations live in the Laravel project's lang/ folder (shared with the web page and the
+// server); copy them into the app's assets so there is one set of translations.
+val copyTranslations by tasks.registering(Copy::class) {
+    from(rootProject.file("../lang")) { include("*.json") }
+    into(layout.buildDirectory.dir("generated/i18n-assets/i18n"))
+}
+android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/i18n-assets"))
+tasks.named("preBuild") { dependsOn(copyTranslations) }
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)

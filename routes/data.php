@@ -18,6 +18,7 @@ Route::patch('db/{col}/{id}', [DbController::class, 'patch']);
 Route::delete('db/{col}/{id}', [DbController::class, 'destroy']);
 Route::post('db/{col}/{id}/acquire', [DbController::class, 'acquire']);
 
+Route::put('me/locale', [UserController::class, 'locale']);
 Route::post('users/profiles', [UserController::class, 'profiles']);
 Route::get('users/search', [UserController::class, 'search']);
 Route::get('users', [UserController::class, 'accounts']);

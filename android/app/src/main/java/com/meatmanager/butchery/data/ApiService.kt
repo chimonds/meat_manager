@@ -19,6 +19,9 @@ interface ApiService {
     @POST("auth/logout")
     suspend fun logout(): OkResponse
 
+    @PUT("me/locale")
+    suspend fun setLocale(@Body body: LocaleRequest): OkResponse
+
     @GET("lookups")
     suspend fun lookups(): Lookups
 

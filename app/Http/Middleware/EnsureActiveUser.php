@@ -21,10 +21,10 @@ class EnsureActiveUser
                 $request->session()->invalidate();
             }
             if ($request->expectsJson() || $request->is('api/*')) {
-                return response()->json(['message' => 'Your account is switched off.', 'code' => 'unauthenticated'], 401);
+                return response()->json(['message' => __('Your account is switched off.'), 'code' => 'unauthenticated'], 401);
             }
 
-            return redirect('/login')->withErrors(['email' => 'Your account is switched off. Ask an administrator.']);
+            return redirect('/login')->withErrors(['email' => __('Your account is switched off. Ask an administrator.')]);
         }
 
         return $next($request);

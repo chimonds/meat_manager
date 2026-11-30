@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -40,9 +40,14 @@
 @endverbatim
 <form method="post" action="{{ route('logout') }}" class="signout">
 @csrf
-<div class="msg">Signed in as <b>{{ $user->name }}</b></div>
-<button class="x" type="submit">Sign out</button>
+<div class="msg">{!! __('Signed in as :name', ['name' => '<b>'.e($user->name).'</b>']) !!}</div>
+<button class="x" type="submit">{{ __('Sign out') }}</button>
 </form>
+<label class="langf" data-no-i18n>{{ __('Language') }}<select id="langsel">
+@foreach (config('app.locales') as $code => $name)
+<option value="{{ $code }}" @selected($code === app()->getLocale())>{{ $name }}</option>
+@endforeach
+</select></label>
 @verbatim
 
 </aside>
@@ -560,8 +565,17 @@
 
 @endverbatim
 <script>
-window.BUTCHERY = {{ \Illuminate\Support\Js::from(['user' => ['id' => (string) $user->id, 'name' => $user->name, 'isAdmin' => (bool) $user->is_admin], 'csrf' => csrf_token()]) }};
+window.BUTCHERY = {{ \Illuminate\Support\Js::from([
+    'user' => ['id' => (string) $user->id, 'name' => $user->name, 'isAdmin' => (bool) $user->is_admin],
+    'csrf' => csrf_token(),
+    'locale' => app()->getLocale(),
+    // lang/<locale>.json: the same translations the server and the Android app use.
+    'i18n' => app()->getLocale() === 'en' || ! is_file(lang_path(app()->getLocale().'.json'))
+        ? (object) []
+        : json_decode(file_get_contents(lang_path(app()->getLocale().'.json'))),
+]) }};
 </script>
+<script src="{{ asset('js/butchery-i18n.js') }}?v={{ filemtime(public_path('js/butchery-i18n.js')) }}"></script>
 <script src="{{ asset('js/butchery-shim.js') }}?v={{ filemtime(public_path('js/butchery-shim.js')) }}"></script>
 <script src="{{ asset('js/butchery-app.js') }}?v={{ filemtime(public_path('js/butchery-app.js')) }}"></script>
 <script src="{{ asset('js/butchery-accounts.js') }}?v={{ filemtime(public_path('js/butchery-accounts.js')) }}"></script>

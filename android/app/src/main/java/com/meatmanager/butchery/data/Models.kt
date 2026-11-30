@@ -24,6 +24,8 @@ data class User(
     val admin: Boolean = false,
     val manage: Boolean = false,
     val perms: Map<String, String> = emptyMap(),
+    /** Language code chosen on the account, such as "en" or "sw". */
+    val locale: String = "en",
 ) {
     fun canView(section: String) = admin || perms[section] == "view" || perms[section] == "add"
     fun canAdd(section: String) = admin || perms[section] == "add"
@@ -31,6 +33,9 @@ data class User(
 
 @Serializable
 data class OkResponse(val ok: Boolean = true)
+
+@Serializable
+data class LocaleRequest(val locale: String)
 
 @Serializable
 data class ErrorBody(val message: String? = null, val errors: Map<String, List<String>>? = null)
@@ -48,7 +53,7 @@ data class Lookups(
     val walkInPrices: Map<String, Map<String, Double?>> = emptyMap(),
     val suppliers: List<String> = emptyList(),
 ) {
-    fun animalName(id: String) = animals.firstOrNull { it.id == id }?.name ?: if (id == "goat") "Goat" else "Unknown"
+    fun animalName(id: String) = t(animals.firstOrNull { it.id == id }?.name ?: if (id == "goat") "Goat" else "Unknown")
 }
 
 /** Goat, sheep, cow, ...: each with its own slaughter limits. [tripeMax] null means no limit. */

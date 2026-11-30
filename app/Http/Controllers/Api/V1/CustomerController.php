@@ -42,8 +42,8 @@ class CustomerController extends ApiController
             'priceList' => ['nullable', 'string', 'max:40'],
             'creditLimit' => ['nullable', 'numeric', 'min:0'],
         ], [
-            'rep.required' => 'Choose a sales rep for this customer.',
-            'openingBalance.required' => 'Enter the opening balance (0 if the customer owes nothing).',
+            'rep.required' => __('Choose a sales rep for this customer.'),
+            'openingBalance.required' => __('Enter the opening balance (0 if the customer owes nothing).'),
         ]);
         $name = trim($data['name']);
         if (collect($this->store->all('customers'))->contains(fn ($c) => Str::lower($c['name']) === Str::lower($name))) {

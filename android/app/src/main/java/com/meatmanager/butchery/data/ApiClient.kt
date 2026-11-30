@@ -26,7 +26,9 @@ object ApiClient {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .addInterceptor { chain ->
+                // The language matters before sign-in (error messages); afterwards the account's choice wins.
                 val request = chain.request().newBuilder().header("Accept", "application/json")
+                    .header("Accept-Language", I18n.locale)
                 token()?.let { request.header("Authorization", "Bearer $it") }
                 chain.proceed(request.build())
             }
@@ -46,9 +48,9 @@ object ApiClient {
     } catch (e: HttpException) {
         Result.failure(ApiException(messageOf(e), e.code()))
     } catch (e: IOException) {
-        Result.failure(ApiException("Cannot reach the server. Check your connection and the server address.", 0))
+        Result.failure(ApiException(t("Cannot reach the server. Check your connection and the server address."), 0))
     } catch (e: IllegalArgumentException) {
-        Result.failure(ApiException("The server address is not valid.", 0))
+        Result.failure(ApiException(t("The server address is not valid."), 0))
     }
 
     private fun messageOf(e: HttpException): String {
@@ -58,10 +60,10 @@ object ApiClient {
         return parsed?.errors?.values?.firstOrNull()?.firstOrNull()
             ?: parsed?.message?.takeIf { it.isNotBlank() }
             ?: when (e.code()) {
-                401 -> "Please sign in again."
-                403 -> "Your role does not allow this."
-                404 -> "Not found on the server. Check the server address."
-                else -> "The server had a problem (${e.code()}). Try again."
+                401 -> t("Please sign in again.")
+                403 -> t("Your role does not allow this.")
+                404 -> t("Not found on the server. Check the server address.")
+                else -> t("The server had a problem (:code). Try again.", "code" to e.code())
             }
     }
 }

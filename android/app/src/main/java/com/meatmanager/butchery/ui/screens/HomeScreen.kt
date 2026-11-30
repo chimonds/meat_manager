@@ -1,5 +1,6 @@
 package com.meatmanager.butchery.ui.screens
 
+import com.meatmanager.butchery.data.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.meatmanager.butchery.data.User
 import com.meatmanager.butchery.ui.AppViewModel
 import com.meatmanager.butchery.ui.components.AppTopBar
+import com.meatmanager.butchery.ui.components.LanguagePicker
 import com.meatmanager.butchery.ui.components.Message
 import com.meatmanager.butchery.ui.components.fm
 
@@ -54,8 +56,8 @@ fun HomeScreen(vm: AppViewModel, user: User, open: (String) -> Unit) {
     val pages = Pages.filter { user.canView(it.section) }
 
     Scaffold(topBar = {
-        AppTopBar("Butchery log", onBack = null, onRefresh = vm::refresh) {
-            IconButton(onClick = vm::signOut) { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Sign out") }
+        AppTopBar(t("Butchery log"), onBack = null, onRefresh = vm::refresh) {
+            IconButton(onClick = vm::signOut) { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = t("Sign out")) }
         }
     }) { inner ->
         LazyColumn(
@@ -63,24 +65,24 @@ fun HomeScreen(vm: AppViewModel, user: User, open: (String) -> Unit) {
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item { Text("Hello, ${user.name}", style = MaterialTheme.typography.titleLarge) }
+            item { Text(t("Hello, :name", "name" to user.name), style = MaterialTheme.typography.titleLarge) }
             if (pages.isEmpty()) {
-                item { Message("Your account has no access to any page yet. Ask an administrator to give you a role.") }
+                item { Message(t("Your account has no access to any page yet. Ask an administrator to give you a role.")) }
             }
             items(pages) { page ->
                 Card(onClick = { open(page.route) }, modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(page.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Column(Modifier.padding(start = 16.dp)) {
-                            Text(page.title, style = MaterialTheme.typography.titleMedium)
-                            Text(page.hint, style = MaterialTheme.typography.bodySmall)
+                            Text(t(page.title), style = MaterialTheme.typography.titleMedium)
+                            Text(t(page.hint), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
             }
             val rooms = lookups?.coldRooms.orEmpty()
             if (rooms.isNotEmpty()) {
-                item { Text("Cold room stock", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp)) }
+                item { Text(t("Cold room stock"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp)) }
                 items(rooms) { room ->
                     // One line per animal type with stock; goat always shows, as before animal types.
                     val lines = room.stock.filter { (animal, s) -> animal == "goat" || s.carcass != 0.0 || s.tripe != 0.0 || s.head != 0.0 }
@@ -88,11 +90,11 @@ fun HomeScreen(vm: AppViewModel, user: User, open: (String) -> Unit) {
                         Column(Modifier.padding(14.dp)) {
                             Text(room.name, style = MaterialTheme.typography.titleSmall)
                             if (lines.isEmpty()) {
-                                Text("No stock", style = MaterialTheme.typography.bodySmall)
+                                Text(t("No stock"), style = MaterialTheme.typography.bodySmall)
                             }
                             lines.forEach { (animal, s) ->
                                 Text(
-                                    "${lookups?.animalName(animal) ?: animal}: carcass ${fm(s.carcass)} kg · tripe ${fm(s.tripe)} kg · heads ${fm(s.head)}",
+                                    t(":animal: carcass :carcass kg · tripe :tripe kg · heads :heads", "animal" to (lookups?.animalName(animal) ?: animal), "carcass" to fm(s.carcass), "tripe" to fm(s.tripe), "heads" to fm(s.head)),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
@@ -101,6 +103,7 @@ fun HomeScreen(vm: AppViewModel, user: User, open: (String) -> Unit) {
                 }
             }
             lookupsError?.let { item { Message(it, isError = true) } }
+            item { LanguagePicker(vm, Modifier.padding(top = 12.dp)) }
         }
     }
 }

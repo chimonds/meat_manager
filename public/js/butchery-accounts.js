@@ -24,7 +24,7 @@
       list.forEach(function (u) {
         var tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td"),
           c = document.createElement("td"), d = document.createElement("td");
-        a.textContent = u.name + (u.id === st.meId ? " (you)" : "");
+        a.textContent = u.id === st.meId ? __(":name (you)", {name: u.name}) : u.name;
         b.textContent = u.email;
         c.textContent = u.admin ? "Administrator" : (u.active ? "Active" : "Switched off");
         d.style.cssText = "display:flex;gap:6px";
@@ -44,7 +44,7 @@
 
   function openPw(u) {
     pwFor = u.id;
-    $("#pwttl").textContent = "Set a new password for " + u.name;
+    $("#pwttl").textContent = __("Set a new password for :name", {name: u.name});
     $("#pwnew").value = ""; msg("pwstat", "");
     $("#pwdlg").showModal(); $("#pwnew").focus();
   }
@@ -74,7 +74,7 @@
     if (d.password.length < 8) return msg("accstat", "The password must be at least 8 characters.", 1);
     e.target.disabled = true;
     api("POST", "/api/users", d).then(function () {
-      $("#accdlg").close(); say("Account created. Give " + d.name + " their email and password.");
+      $("#accdlg").close(); say(__("Account created. Give :name their email and password.", {name: d.name}));
       renderAccounts();
     }, function (er) {
       var m = errText(er);

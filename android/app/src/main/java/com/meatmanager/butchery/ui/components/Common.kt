@@ -1,5 +1,7 @@
 package com.meatmanager.butchery.ui.components
 
+import com.meatmanager.butchery.data.I18n
+import com.meatmanager.butchery.data.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,7 +56,8 @@ fun f1(v: Double): String = String.format("%.1f", v)
 fun num(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()
 
 val isoDate: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
-private val showDate = DateTimeFormatter.ofPattern("EEE d MMM yyyy")
+/** Day names and months in the app's language. */
+private fun showDate() = DateTimeFormatter.ofPattern("EEE d MMM yyyy", I18n.javaLocale)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,12 +66,12 @@ fun AppTopBar(title: String, onBack: (() -> Unit)?, onRefresh: (() -> Unit)? = n
         title = { Text(title) },
         navigationIcon = {
             if (onBack != null) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("Back")) }
             }
         },
         actions = {
             if (onRefresh != null) {
-                IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, contentDescription = "Reload") }
+                IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, contentDescription = t("Reload")) }
             }
             actions()
         },
@@ -81,15 +84,15 @@ fun DateBar(date: LocalDate, onChange: (LocalDate) -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { onChange(date.minusDays(1)) }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Day before")
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = t("Day before"))
             }
             Text(
-                (if (date == LocalDate.now()) "Today · " else "") + date.format(showDate),
+                (if (date == LocalDate.now()) t("Today") + " · " else "") + date.format(showDate()),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.titleSmall,
             )
             IconButton(onClick = { onChange(date.plusDays(1)) }, enabled = date.isBefore(LocalDate.now())) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Day after")
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = t("Day after"))
             }
         }
     }
@@ -164,7 +167,7 @@ fun ListState(loading: Boolean, error: String?, empty: Boolean, emptyText: Strin
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Message(error, isError = true)
-            OutlinedButton(onClick = onRetry, modifier = Modifier.padding(top = 12.dp)) { Text("Try again") }
+            OutlinedButton(onClick = onRetry, modifier = Modifier.padding(top = 12.dp)) { Text(t("Try again")) }
         }
         empty -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Message(emptyText) }
         else -> content()

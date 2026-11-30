@@ -27,13 +27,13 @@ class AuthController extends Controller
             $s = RateLimiter::availableIn($key);
 
             return back()->withInput($r->only('email'))
-                ->withErrors(['email' => "Too many attempts. Try again in {$s} seconds."]);
+                ->withErrors(['email' => __('Too many attempts. Try again in :seconds seconds.', ['seconds' => $s])]);
         }
         if (! Auth::attempt(['email' => $data['email'], 'password' => $data['password'], 'active' => true], $r->boolean('remember'))) {
             RateLimiter::hit($key, 60);
 
             return back()->withInput($r->only('email'))
-                ->withErrors(['email' => 'The email or password is not correct.']);
+                ->withErrors(['email' => __('The email or password is not correct.')]);
         }
         RateLimiter::clear($key);
         $r->session()->regenerate();

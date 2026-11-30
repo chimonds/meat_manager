@@ -82,6 +82,16 @@ return [
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
+    /*
+    | Languages people can choose for the web page and the Android app, with the name
+    | each is shown under. Translations are in lang/<code>.json, keyed by the English text.
+    */
+
+    'locales' => [
+        'en' => 'English',
+        'sw' => 'Kiswahili',
+    ],
+
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 
     /*

@@ -96,13 +96,13 @@ class SlaughterController extends ApiController
                 return $this->fail('Enter the carcass weight.', 422, 'invalid_argument');
             }
             if ($carcass > $live * $maxPct / 100) {
-                return $this->fail('Carcass weight cannot be more than '.$this->pct($maxPct).'% of the live weight ('.number_format($live * $maxPct / 100, 1).' kg).', 422, 'invalid_argument');
+                return $this->fail(__('Carcass weight cannot be more than :pct% of the live weight (:kg kg).', ['pct' => $this->pct($maxPct), 'kg' => number_format($live * $maxPct / 100, 1)]), 422, 'invalid_argument');
             }
             if ($tripe < 0) {
                 return $this->fail('Enter the tripe (Matumbo) weight.', 422, 'invalid_argument');
             }
             if ($maxTripe !== null && $tripe > $maxTripe) {
-                return $this->fail('Tripe (Matumbo) weight must be between 0 and '.$this->pct((float) $maxTripe).' kg.', 422, 'invalid_argument');
+                return $this->fail(__('Tripe (Matumbo) weight must be between 0 and :kg kg.', ['kg' => $this->pct((float) $maxTripe)]), 422, 'invalid_argument');
             }
             if ($room === '' || ! $this->store->find('coldrooms', $room)) {
                 return $this->fail('Choose the cold room.', 422, 'invalid_argument');

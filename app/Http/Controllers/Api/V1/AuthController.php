@@ -24,7 +24,7 @@ class AuthController extends ApiController
         if (RateLimiter::tooManyAttempts($key, 5)) {
             $s = RateLimiter::availableIn($key);
 
-            return $this->fail("Too many attempts. Try again in {$s} seconds.", 429, 'too_many_attempts');
+            return $this->fail(__('Too many attempts. Try again in :seconds seconds.', ['seconds' => $s]), 429, 'too_many_attempts');
         }
         $user = User::where('email', $data['email'])->first();
         if (! $user || ! Hash::check($data['password'], $user->password)) {
@@ -56,7 +56,7 @@ class AuthController extends ApiController
     /**
      * Who is signed in and what their role lets them do on each page.
      *
-     * @return array{id: string, name: string, email: string, admin: bool, manage: bool, perms: array<string, string>}
+     * @return array{id: string, name: string, email: string, admin: bool, manage: bool, perms: array<string, string>, locale: string}
      */
     private function profile(User $u): array
     {
@@ -73,6 +73,7 @@ class AuthController extends ApiController
             'admin' => (bool) $u->is_admin,
             'manage' => (bool) $role['manage'],
             'perms' => $perms,
+            'locale' => $u->locale ?: config('app.fallback_locale'),
         ];
     }
 }

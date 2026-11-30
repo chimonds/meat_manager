@@ -17,7 +17,7 @@ abstract class ApiController extends Controller
 
     protected function fail(string $message, int $status, string $code): JsonResponse
     {
-        return response()->json(['message' => $message, 'code' => $code], $status);
+        return response()->json(['message' => __($message), 'code' => $code], $status);
     }
 
     /** Stop with an error response. */

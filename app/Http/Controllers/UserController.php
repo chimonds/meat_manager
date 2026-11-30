@@ -19,7 +19,16 @@ class UserController extends Controller
     private function adminOnly(Request $r): ?JsonResponse
     {
         return $r->user()->is_admin ? null
-            : response()->json(['message' => 'Only an administrator can manage accounts.', 'code' => 'permission_denied'], 403);
+            : response()->json(['message' => __('Only an administrator can manage accounts.'), 'code' => 'permission_denied'], 403);
+    }
+
+    /** Saves the signed-in person's language, for the web page and the Android app. */
+    public function locale(Request $r): JsonResponse
+    {
+        $data = $r->validate(['locale' => ['required', Rule::in(array_keys(config('app.locales')))]]);
+        $r->user()->forceFill(['locale' => $data['locale']])->save();
+
+        return response()->json(['ok' => true, 'locale' => $data['locale']]);
     }
 
     /** {id: {name}} for the given ids. */
@@ -71,7 +80,7 @@ class UserController extends Controller
             'role' => ['required', 'string', 'max:40'],
         ]);
         if (! isset(Access::builtIn()[$data['role']]) && ! DB::table('roles')->where('id', $data['role'])->exists()) {
-            return response()->json(['message' => 'That role does not exist.', 'code' => 'invalid_argument'], 422);
+            return response()->json(['message' => __('That role does not exist.'), 'code' => 'invalid_argument'], 422);
         }
         $u = User::create(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password']]);
         $u->forceFill(['role' => $data['role'], 'role_at' => (int) floor(microtime(true) * 1000)])->save();
@@ -98,7 +107,7 @@ class UserController extends Controller
             return $g;
         }
         if ($user->id === $r->user()->id) {
-            return response()->json(['message' => 'You cannot switch off your own account.', 'code' => 'invalid_argument'], 422);
+            return response()->json(['message' => __('You cannot switch off your own account.'), 'code' => 'invalid_argument'], 422);
         }
         $user->forceFill(['active' => $r->boolean('active'), 'remember_token' => null])->save();
         if (! $user->active) {
