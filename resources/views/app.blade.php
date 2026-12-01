@@ -363,7 +363,7 @@
 <label>Quantity *<input id="saqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
 <label id="sacl" hidden>Cost of the stock added (0 if none)<input id="sacost" type="number" inputmode="decimal" min="0" step="0.01"></label>
 <label>Reason *<select id="sareason"></select></label>
-<label>Details (required for Other)<input id="sawhy" autocomplete="off"></label>
+<label id="sadetl">Details<input id="sawhy" autocomplete="off"></label>
 <div id="saafter" class="msg"></div>
 <button class="go" id="saveSA">Save adjustment</button>
 </dialog>
@@ -562,6 +562,19 @@
 </div>
 </div>
 <button class="go" id="saveSet" style="width:auto">Save settings</button>
+<h2 style="margin-top:32px">Reasons for stock adjustments</h2>
+<div class="msg">Offered when stock in a cold room is removed or added. Changing or removing a reason does not change adjustments already saved.</div>
+<button class="go" id="openRsn" style="width:auto">Add reason</button>
+<div id="rsnlist"></div>
+<dialog id="rsndlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="rsnttl" style="margin:0">Add reason</h2><button class="x" id="closeRsn" type="button">Close</button></div>
+<div id="rsnstat" class="msg" role="status"></div>
+<label>Reason *<input id="rsnname" maxlength="80" autocomplete="off" placeholder="For example Spoiled"></label>
+<label>Offered when *<select id="rsndir"><option value="out">Removing stock</option><option value="in">Adding stock</option><option value="both">Removing or adding stock</option></select></label>
+<label>Position in the list<input id="rsnpos" type="number" inputmode="numeric" min="0" step="1"></label>
+<label class="chk"><input type="checkbox" id="rsndetail"> Details must be entered with this reason</label>
+<button class="go" id="saveRsn">Save reason</button>
+</dialog>
 </section>
 
 <section id="anim" hidden>

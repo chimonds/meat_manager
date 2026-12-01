@@ -30,7 +30,7 @@ function lastPv(field){const s=st.sl.filter(x=>x[field]).sort((a,b)=>num(b.at)-n
 // A product is an item of an animal type: "Goat carcass", "Cow tripe (Matumbo)".
 const pil=x=>__(':animal :item',{animal:anName(recAn(x)),item:lc(__(il(x.item)))});
 const PS=20;
-const st={pvs:[],fees:[],fps:[],ans:[],lots:[],sl:[],db:null,me:'Staff',edit:false,got:0,gws:[],gts:[],ggs:[],gcs:[],sups:[],cust:[],sales:[],pays:[],prices:[],pls:[],settings:[],reps:[],adjs:[],sadj:[],trs:[],chi:[],chd:[],staff:[],roles:[],seen:[],admin:false,meId:null,user:null,crs:[],ecs:[],exs:[],ecRen:null,crRen:null,plRen:null,plEdit:null,repRen:null,repOpen:new Set(),cuEdit:null,pg:{},ren:null,open:new Set()};
+const st={rsns:[],pvs:[],fees:[],fps:[],ans:[],lots:[],sl:[],db:null,me:'Staff',edit:false,got:0,gws:[],gts:[],ggs:[],gcs:[],sups:[],cust:[],sales:[],pays:[],prices:[],pls:[],settings:[],reps:[],adjs:[],sadj:[],trs:[],chi:[],chd:[],staff:[],roles:[],seen:[],admin:false,meId:null,user:null,crs:[],ecs:[],exs:[],ecRen:null,crRen:null,plRen:null,plEdit:null,repRen:null,repOpen:new Set(),cuEdit:null,pg:{},ren:null,open:new Set()};
 const localDay=()=>today();
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 $('#date').value=today();
@@ -202,7 +202,7 @@ function live(){
   const sel=$('#lotsel'),keep=sel.value;
   const open=st.lots.filter(l=>ready(l).length>0).sort(byNew);
   sel.innerHTML=open.length?open.map(l=>`<option value="${l.id}">${esc(l.code)} · ${esc(anName(lotAn(l)))} · ${esc(l.supplier)} · ${__(':n ready',{n:ready(l).length})}</option>`).join(''):'<option value="">No animals cleared for slaughter</option>';
-  if(open.some(l=>l.id===keep))sel.value=keep;goats();supplierList();supTab();coldTab();profTab();chartsTab();expTab();pnlTab();salesTab();plTab();repTab();custTab();payTab();chkTab();regTab();anTab();feeTab();
+  if(open.some(l=>l.id===keep))sel.value=keep;goats();supplierList();supTab();coldTab();profTab();chartsTab();expTab();pnlTab();salesTab();plTab();repTab();custTab();payTab();chkTab();regTab();anTab();feeTab();rsnTab();
   const ok=ss.filter(s=>!s.condemned),ck=ok.reduce((a,s)=>a+num(s.carcassKg),0),tr=ok.reduce((a,s)=>a+num(s.tripeKg),0);
   const ys=ok.map(yieldOf).filter(Boolean),ay=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;
   const rec=ls.reduce((a,l)=>a+num(l.count),0),paid=ls.reduce((a,l)=>a+num(l.cost),0);
@@ -350,13 +350,21 @@ function openSA(c){
   $('#sastat').textContent='';anSel($('#saan'));$('#saitem').value='Carcass';$('#satype').value='out';saReasons();$('#saqty').value='';$('#sacost').value='';$('#sawhy').value='';$('#sadate').value=today();
   saAfter();$('#sadlg').showModal();$('#saqty').focus();
 }
-/** The fixed reasons a stock adjustment can be given, by direction. The English value is what is saved. */
-const SA_REASONS={out:['Waste','Take home','Count correction','Other'],in:['Count correction','Found stock','Other']};
+/** Reasons for stock adjustments, as set on the Settings page, in list order. */
+const rsnList=()=>st.rsns.slice().sort((a,b)=>num(a.pos)-num(b.pos)||String(a.name).localeCompare(String(b.name)));
+/** The reasons offered for removing ("out") or adding ("in") stock. Its name is what is saved on the adjustment. */
 function saReasons(){
-  const s=$('#sareason'),keep=s.value,list=SA_REASONS[$('#satype').value]||SA_REASONS.out;
-  s.innerHTML=list.map(r=>`<option value="${r}">${__(r)}</option>`).join('');
-  if(list.includes(keep))s.value=keep;
+  const s=$('#sareason'),keep=s.value,dir=$('#satype').value,list=rsnList().filter(r=>(r.dir||'both')==='both'||r.dir===dir);
+  s.innerHTML=list.length?list.map(r=>`<option value="${esc(r.name)}">${esc(__(r.name))}</option>`).join(''):'<option value="">No reasons set up. Ask an administrator.</option>';
+  if(list.some(r=>r.name===keep))s.value=keep;
+  saDetail();
 }
+/** Marks the details box as required when the chosen reason needs details. */
+function saDetail(){
+  const r=st.rsns.find(x=>x.name===$('#sareason').value);
+  $('#sadetl').firstChild.textContent=r&&r.detail?__('Details *'):__('Details');
+}
+$('#sareason').onchange=saDetail;
 function saAfter(){
   const an=$('#saan').value,it=$('#saitem').value,out=$('#satype').value==='out',q=num($('#saqty').value),u=it==='Head'?'pcs':'kg',e=$('#saafter');
   $('#sacl').hidden=out;
@@ -379,7 +387,7 @@ $('#saveSA').onclick=async e=>{
   if(q<=0)return say('Enter the quantity.',1);
   if(it==='Head'&&Math.abs(q-Math.round(q))>1e-9)return say('Heads must be a whole number.',1);
   if(!reason)return say('Choose the reason for the adjustment.',1);
-  if(reason==='Other'&&!detail)return say('Describe the reason for the adjustment.',1);
+  if(st.rsns.find(x=>x.name===reason)?.detail&&!detail)return say('Describe the reason for the adjustment.',1);
   const why=detail?reason+' – '+detail:reason;
   if(out&&q>stockOf(an,it,cr)+1e-9)return say(__('You cannot remove more than is in stock (:qty).',{qty:fm(stockOf(an,it,cr))}),1);
   const cost=out?0:num($('#sacost').value);
@@ -1056,6 +1064,38 @@ $('#resetTx').onclick=async e=>{
 // ---- settings: name, description and logo (administrators) ----
 function setMsg(t,w){const e=$('#setstat');e.textContent=__(t);e.className='msg'+(w?' warn':'')}
 function setPrev(src){const p=$('#setprev');p.textContent='';if(src){const i=document.createElement('img');i.src=src;i.alt='';p.append(i)}else p.textContent='🐐'}
+const RSN_DIRS={out:'Removing stock',in:'Adding stock',both:'Removing or adding stock'};
+/** The Settings page list of reasons for stock adjustments. */
+function rsnTab(){
+  const el=$('#rsnlist');if(!el)return;
+  const rows=rsnList();
+  fill(el,['Reason','Offered when','Details','Position'],
+    rows.map(r=>[esc(__(r.name)),__(RSN_DIRS[r.dir]||RSN_DIRS.both),r.detail?__('Must be entered'):__('Optional'),num(r.pos)]),
+    rows.map(r=>'adjreasons/'+r.id),null,i=>mkb('Edit',()=>openRsn(rows[i])));
+}
+function openRsn(r){
+  st.rsnEd=r?r.id:null;
+  $('#rsnttl').textContent=r?'Edit reason':'Add reason';$('#rsnstat').textContent='';$('#rsnstat').className='msg';
+  $('#rsnname').value=r?r.name:'';$('#rsndir').value=r?(r.dir||'both'):'out';$('#rsndetail').checked=!!(r&&r.detail);
+  $('#rsnpos').value=r?num(r.pos):st.rsns.reduce((m,x)=>Math.max(m,num(x.pos)),0)+1;
+  $('#rsndlg').showModal();$('#rsnname').focus();
+}
+$('#openRsn').onclick=()=>openRsn(null);
+$('#closeRsn').onclick=()=>$('#rsndlg').close();
+$('#saveRsn').onclick=async e=>{
+  const m=t=>{$('#rsnstat').textContent=__(t);$('#rsnstat').className='msg warn'};
+  const name=$('#rsnname').value.trim(),ed=st.rsnEd;
+  if(!name)return m('Enter the reason.');
+  if(st.rsns.some(x=>x.id!==ed&&String(x.name).toLowerCase()===name.toLowerCase()))return m('That reason is already in the list.');
+  if(!st.db)return m('Saving is not available here.');
+  const data={name,dir:$('#rsndir').value,detail:$('#rsndetail').checked,pos:Math.max(0,Math.round(num($('#rsnpos').value)))};
+  e.target.disabled=true;
+  try{
+    if(ed)await st.db.doc('adjreasons/'+ed).update(data);else await st.db.collection('adjreasons').add({...data,at:Date.now()});
+    $('#rsndlg').close();say(ed?'Reason updated.':'Reason added.');
+  }catch(x){m('Could not save. Try again.')}
+  e.target.disabled=false;
+};
 function setTab(){
   const b=(window.BUTCHERY||{}).brand||{},c=b.custom||{};
   $('#setname').value=c.name||'';$('#setdesc').value=c.description||'';$('#setfile').value='';$('#setnologo').checked=false;
@@ -2085,7 +2125,7 @@ setTimeout(()=>{if(!st.got)say('Cannot reach saved data yet. Entries may be out 
     if(user){try{st.admin=!!(await user.canEdit())}catch(e){}try{const m=await user.me();st.me=m.name||'Staff';st.meId=m.id||null}catch(e){}}
     applyRole();
     const sub=(col,key)=>db.collection(col).onSnapshot(s=>{st[key]=s.docs.map(d=>({id:d.id,...d.data()}));st.got=1;if(key==='settings'){st.settingsGot=1;applyRole();migrateDefaultRole()}say('Connected. Records are shared with all staff.');live()},e=>say(__('Could not load records (:code).',{code:e.code||'error'}),1));
-    sub('animals','ans');sub('providers','pvs');sub('slfees','fees');sub('feepays','fps');sub('lots','lots');sub('slaughters','sl');sub('suppliers','sups');sub('customers','cust');sub('sales','sales');sub('payments','pays');sub('pricelists','pls');sub('settings','settings');sub('reps','reps');sub('coldrooms','crs');sub('expcats','ecs');sub('adjustments','adjs');sub('stockadj','sadj');sub('checkitems','chi');sub('checkdone','chd');
+    sub('animals','ans');sub('adjreasons','rsns');sub('providers','pvs');sub('slfees','fees');sub('feepays','fps');sub('lots','lots');sub('slaughters','sl');sub('suppliers','sups');sub('customers','cust');sub('sales','sales');sub('payments','pays');sub('pricelists','pls');sub('settings','settings');sub('reps','reps');sub('coldrooms','crs');sub('expcats','ecs');sub('adjustments','adjs');sub('stockadj','sadj');sub('checkitems','chi');sub('checkdone','chd');
     db.collection('staff').onSnapshot(s=>{st.staff=s.docs.map(d=>({id:d.id,...d.data()}));st.staffGot=1;applyRole();live();migrateDefaultRole()},()=>{st.staffGot=1;applyRole()});
     db.collection('roles').onSnapshot(s=>{st.roles=s.docs.map(d=>({id:d.id,...d.data()}));applyRole();live()},()=>{});
     db.collection('staffseen').onSnapshot(s=>{st.seen=s.docs.map(d=>({id:d.id,...d.data()}));const m=st.seen.find(x=>x.id===st.meId);if(st.meId&&!st.seenW&&(!m||Date.now()-num(m.at)>864e5)){st.seenW=1;db.doc('staffseen/'+st.meId).set({at:Date.now()}).catch(()=>{})}st.seenGot=1;usrTab();migrateDefaultRole()},()=>{});sub('transfers','trs');sub('expenses','exs');

@@ -37,6 +37,7 @@ class Collections
         'reps' => 'repsec',
         'coldrooms' => 'cold',
         'stockadj' => 'cold',
+        'adjreasons' => 'cold',
         'transfers' => 'cold',
         'expcats' => 'expcat',
         'expenses' => 'exps',
@@ -56,7 +57,7 @@ class Collections
     public const DEFAULT_ANIMAL = 'goat';
 
     /** Only administrators may change these. */
-    public const ADMIN_ONLY = ['pricelists', 'settings', 'roles', 'animals'];
+    public const ADMIN_ONLY = ['pricelists', 'settings', 'roles', 'animals', 'adjreasons'];
 
     /** People with "view and add" on the page may also change or remove these, without the "edit and remove" right. */
     public const ADD_MAY_CHANGE = ['checkdone', 'goatclaims'];
@@ -180,6 +181,14 @@ class Collections
             'date' => ['date', 'date'],
             'reason' => ['reason', 'str'],
             'by' => ['entered_by', 'str'],
+            'at' => ['at', 'ts'],
+        ]],
+        // Reasons offered when adjusting cold room stock; direction is out, in or both.
+        'adjreasons' => ['table' => 'adjustment_reasons', 'fields' => [
+            'name' => ['name', 'str'],
+            'dir' => ['direction', 'str', 'both'],
+            'detail' => ['needs_detail', 'bool'],
+            'pos' => ['position', 'int'],
             'at' => ['at', 'ts'],
         ]],
         'transfers' => ['table' => 'stock_transfers', 'fields' => [
