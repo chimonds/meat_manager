@@ -24,23 +24,24 @@
 <button role="tab" data-t="cold" title="Cold rooms" aria-selected="false"><span class="lbl">Cold rooms</span></button>
 <button role="tab" data-t="reg" title="Stock register" aria-selected="false"><span class="lbl">Stock register</span></button>
 <button role="tab" data-t="chk" title="Checklist" aria-selected="false"><span class="lbl">Checklist</span></button>
-<button role="tab" data-t="sups" title="Suppliers" aria-selected="false"><span class="lbl">Suppliers</span></button>
 <div class="grp">Sales</div>
 <button role="tab" data-t="sales" title="Sales" aria-selected="false"><span class="lbl">Sales</span></button>
 <button role="tab" data-t="paysec" title="Payments" aria-selected="false"><span class="lbl">Payments</span></button>
 <button role="tab" data-t="custsec" title="Customers" aria-selected="false"><span class="lbl">Customers</span></button>
-<button role="tab" data-t="repsec" title="Sales reps" aria-selected="false"><span class="lbl">Sales reps</span></button>
-<button role="tab" data-t="prices" title="Prices" aria-selected="false"><span class="lbl">Prices</span></button>
 <div class="grp">Finance</div>
 <button role="tab" data-t="exps" title="Expenses" aria-selected="false"><span class="lbl">Expenses</span></button>
 <button role="tab" data-t="fees" title="Slaughter fees" aria-selected="false"><span class="lbl">Slaughter fees</span></button>
-<button role="tab" data-t="expcat" title="Expense categories" aria-selected="false"><span class="lbl">Expense categories</span></button>
 <button role="tab" data-t="pnl" title="Profit and loss" aria-selected="false"><span class="lbl">Profit and loss</span></button>
+<div class="grp">Setup</div>
+<button role="tab" data-t="sups" title="Suppliers" aria-selected="false"><span class="lbl">Suppliers</span></button>
+<button role="tab" data-t="repsec" title="Sales reps" aria-selected="false"><span class="lbl">Sales reps</span></button>
+<button role="tab" data-t="prices" title="Prices" aria-selected="false"><span class="lbl">Prices</span></button>
+<button role="tab" data-t="expcat" title="Expense categories" aria-selected="false"><span class="lbl">Expense categories</span></button>
+<button role="tab" data-t="anim" id="navAnim" hidden title="Animal types" aria-selected="false"><span class="lbl">Animal types</span></button>
+<button role="tab" data-t="rsn" id="navRsn" hidden title="Adjustment reasons" aria-selected="false"><span class="lbl">Adjustment reasons</span></button>
 <div class="grp" id="grpAdm" hidden>Administration</div>
 <button role="tab" data-t="usr" id="navUsr" hidden title="Users" aria-selected="false"><span class="lbl">Users</span></button>
 <button role="tab" data-t="rol" id="navRol" hidden title="Roles" aria-selected="false"><span class="lbl">Roles</span></button>
-<button role="tab" data-t="anim" id="navAnim" hidden title="Animal types" aria-selected="false"><span class="lbl">Animal types</span></button>
-<button role="tab" data-t="rsn" id="navRsn" hidden title="Adjustment reasons" aria-selected="false"><span class="lbl">Adjustment reasons</span></button>
 <button role="tab" data-t="appset" id="navSet" hidden title="Settings" aria-selected="false"><span class="lbl">Settings</span></button>
 <button role="tab" data-t="texts" id="navTx" hidden title="Translations" aria-selected="false"><span class="lbl">Translations</span></button>
 </nav>

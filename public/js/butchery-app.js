@@ -472,6 +472,8 @@ function applyRole(){
     if(b.getAttribute('aria-selected')==='true')cur=b;
     const sec=$('#'+s);if(sec)sec.classList.toggle('ro',lv==='view');
   });
+  // A menu heading shows only when at least one page under it does.
+  document.querySelectorAll('nav .grp').forEach(g=>{let n=g.nextElementSibling,any=false;while(n&&!n.classList.contains('grp')){if(!n.hidden)any=true;n=n.nextElementSibling}g.hidden=!any});
   const cp=$('#custprof');if(cp)cp.classList.toggle('ro',perm('custsec')==='view');
   st.noAccess=!first&&!st.admin&&st.staffGot&&st.settingsGot;
   // Hide every page (Summary is visible by default) for people with no access, and for everyone until their role is known.
