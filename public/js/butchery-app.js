@@ -40,7 +40,7 @@ $('#rfrom').onchange=$('#rto').onchange=$('#rcond').onchange=live;
 $('#rtag').oninput=$('#rsup').onchange=live;
 $('#sfrom').onchange=$('#sto').onchange=live;
 $('#ssearch').oninput=$('#ssup').onchange=$('#syld').onchange=live;
-const SUB={sum:'Overview',recv:'Deliveries',slau:'Slaughtered animals',sales:'Sales list',paysec:'Payments list',custsec:'Customer list',prices:'Price lists',repsec:'Sales rep list',sups:'Supplier list',cold:'Cold rooms',exps:'Expense list',expcat:'Category list',pnl:'Matched to animal cost',anim:'Animal types',fees:'Owed to providers',appset:'Name, description and logo',texts:'Words shown in the app',usr:'User list',rol:'Role list',chk:'Daily tasks',reg:'Daily carcass stock'};
+const SUB={sum:'Overview',recv:'Deliveries',slau:'Slaughtered animals',sales:'Sales list',paysec:'Payments list',custsec:'Customer list',prices:'Price lists',repsec:'Sales rep list',sups:'Supplier list',cold:'Cold rooms',exps:'Expense list',expcat:'Category list',pnl:'Matched to animal cost',anim:'Animal types',rsn:'Reasons for stock adjustments',fees:'Owed to providers',appset:'Name, description and logo',texts:'Words shown in the app',usr:'User list',rol:'Role list',chk:'Daily tasks',reg:'Daily carcass stock'};
 function setCrumb(b){
   $('#crSec').textContent=b.title;
   const s=SUB[b.dataset.t]||'';
@@ -67,7 +67,7 @@ try{if(localStorage.getItem('sideCollapsed')==='1')$('#side').classList.add('col
 $('#menuBtn').setAttribute('aria-expanded',String(wide()&&!$('#side').classList.contains('collapsed')));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','custprof','exps','expcat','pnl','usr','rol','chk','reg','anim','fees','appset','texts'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
+  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','custprof','exps','expcat','pnl','usr','rol','chk','reg','anim','fees','appset','rsn','texts'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
   if(b.dataset.t==='usr'||b.dataset.t==='rol')usrTab();
   setCrumb(b);
   if(b.dataset.t==='pnl')pnlTab();
@@ -350,7 +350,7 @@ function openSA(c){
   $('#sastat').textContent='';anSel($('#saan'));$('#saitem').value='Carcass';$('#satype').value='out';saReasons();$('#saqty').value='';$('#sacost').value='';$('#sawhy').value='';$('#sadate').value=today();
   saAfter();$('#sadlg').showModal();$('#saqty').focus();
 }
-/** Reasons for stock adjustments, as set on the Settings page, in list order. */
+/** Reasons for stock adjustments, as set on the Adjustment reasons page, in list order. */
 const rsnList=()=>st.rsns.slice().sort((a,b)=>num(a.pos)-num(b.pos)||String(a.name).localeCompare(String(b.name)));
 /** The reasons offered for removing ("out") or adding ("in") stock. Its name is what is saved on the adjustment. */
 function saReasons(){
@@ -463,10 +463,10 @@ function guardDb(db){
 }
 function applyRole(){
   const r=myRole();st.edit=!!(st.admin||r.manage);
-  $('#navUsr').hidden=!st.admin;$('#navRol').hidden=!st.admin;$('#navAnim').hidden=!st.admin;$('#navSet').hidden=!st.admin;$('#navTx').hidden=!st.admin;$('#grpAdm').hidden=!st.admin;
+  $('#navUsr').hidden=!st.admin;$('#navRol').hidden=!st.admin;$('#navAnim').hidden=!st.admin;$('#navSet').hidden=!st.admin;$('#navRsn').hidden=!st.admin;$('#navTx').hidden=!st.admin;$('#grpAdm').hidden=!st.admin;
   let first=null,cur=null;
   document.querySelectorAll('nav button').forEach(b=>{
-    const s=b.dataset.t;if(s==='usr'||s==='rol'||s==='anim'||s==='appset'||s==='texts'){if(b.getAttribute('aria-selected')==='true')cur=b;return}
+    const s=b.dataset.t;if(s==='usr'||s==='rol'||s==='anim'||s==='appset'||s==='rsn'||s==='texts'){if(b.getAttribute('aria-selected')==='true')cur=b;return}
     const lv=perm(s==='fees'?'exps':s);b.hidden=lv==='none';
     if(!b.hidden&&!first)first=b;
     if(b.getAttribute('aria-selected')==='true')cur=b;
@@ -1065,10 +1065,13 @@ $('#resetTx').onclick=async e=>{
 function setMsg(t,w){const e=$('#setstat');e.textContent=__(t);e.className='msg'+(w?' warn':'')}
 function setPrev(src){const p=$('#setprev');p.textContent='';if(src){const i=document.createElement('img');i.src=src;i.alt='';p.append(i)}else p.textContent='🐐'}
 const RSN_DIRS={out:'Removing stock',in:'Adding stock',both:'Removing or adding stock'};
-/** The Settings page list of reasons for stock adjustments. */
+/** The Adjustment reasons page: the reasons, narrowed by the search and filters. */
 function rsnTab(){
   const el=$('#rsnlist');if(!el)return;
-  const rows=rsnList();
+  const q=$('#rsnq').value.trim().toLowerCase(),dir=$('#rsnfdir').value,det=$('#rsnfdet').value;
+  const all=rsnList(),rows=all.filter(r=>(!q||String(r.name).toLowerCase().includes(q)||String(__(r.name)).toLowerCase().includes(q))
+    &&(!dir||(r.dir||'both')===dir)&&(!det||(det==='req')===!!r.detail));
+  $('#rsnstats').textContent=__(':n of :total reasons shown.',{n:rows.length,total:all.length});
   fill(el,['Reason','Offered when','Details','Position'],
     rows.map(r=>[esc(__(r.name)),__(RSN_DIRS[r.dir]||RSN_DIRS.both),r.detail?__('Must be entered'):__('Optional'),num(r.pos)]),
     rows.map(r=>'adjreasons/'+r.id),null,i=>mkb('Edit',()=>openRsn(rows[i])));
@@ -1081,6 +1084,7 @@ function openRsn(r){
   $('#rsndlg').showModal();$('#rsnname').focus();
 }
 $('#openRsn').onclick=()=>openRsn(null);
+$('#rsnq').oninput=$('#rsnfdir').onchange=$('#rsnfdet').onchange=()=>{st.pg={};rsnTab()};
 $('#closeRsn').onclick=()=>$('#rsndlg').close();
 $('#saveRsn').onclick=async e=>{
   const m=t=>{$('#rsnstat').textContent=__(t);$('#rsnstat').className='msg warn'};
@@ -2114,7 +2118,7 @@ function payInfo(){
 }
 $('#pcust').onchange=$('#pamt').oninput=payInfo;
 $('#pfrom').onchange=$('#pto').onchange=payTab;
-['openCk','openUs','openRl','openR','openS','openL','openP','openCu','openRep','addPl','openSup','openCr','openEx','openEc'].forEach(id=>$('#'+id).classList.add('fab'));
+['openCk','openUs','openRl','openR','openS','openL','openP','openCu','openRep','addPl','openSup','openCr','openEx','openEc','openPv','openAn','openRsn'].forEach(id=>$('#'+id).classList.add('fab'));
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.filters'))st.pg={}},true));
 setTimeout(()=>{if(!st.got)say('Cannot reach saved data yet. Entries may be out of date.',1)},10000);
 (async()=>{

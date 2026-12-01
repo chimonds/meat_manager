@@ -40,6 +40,7 @@
 <button role="tab" data-t="usr" id="navUsr" hidden title="Users" aria-selected="false"><span class="lbl">Users</span></button>
 <button role="tab" data-t="rol" id="navRol" hidden title="Roles" aria-selected="false"><span class="lbl">Roles</span></button>
 <button role="tab" data-t="anim" id="navAnim" hidden title="Animal types" aria-selected="false"><span class="lbl">Animal types</span></button>
+<button role="tab" data-t="rsn" id="navRsn" hidden title="Adjustment reasons" aria-selected="false"><span class="lbl">Adjustment reasons</span></button>
 <button role="tab" data-t="appset" id="navSet" hidden title="Settings" aria-selected="false"><span class="lbl">Settings</span></button>
 <button role="tab" data-t="texts" id="navTx" hidden title="Translations" aria-selected="false"><span class="lbl">Translations</span></button>
 </nav>
@@ -524,6 +525,28 @@
 <div class="wrap" id="fplistAll"></div>
 </section>
 
+<section id="rsn" hidden>
+<div class="msg">Offered when stock in a cold room is removed or added. Changing or removing a reason does not change adjustments already saved.</div>
+<button class="go" id="openRsn">Add reason</button>
+<div class="filters"><div class="row2">
+<label>Offered when<select id="rsnfdir"><option value="">Any time</option><option value="out">Removing stock</option><option value="in">Adding stock</option><option value="both">Removing or adding stock</option></select></label>
+<label>Details<select id="rsnfdet"><option value="">All reasons</option><option value="req">Must be entered</option><option value="opt">Optional</option></select></label>
+</div>
+<label>Search<input id="rsnq" autocomplete="off" placeholder="Search the reason"></label>
+</div>
+<div id="rsnstats" class="msg"></div>
+<div class="wrap" id="rsnlist"></div>
+<dialog id="rsndlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="rsnttl" style="margin:0">Add reason</h2><button class="x" id="closeRsn" type="button">Close</button></div>
+<div id="rsnstat" class="msg" role="status"></div>
+<label>Reason *<input id="rsnname" maxlength="80" autocomplete="off" placeholder="For example Spoiled"></label>
+<label>Offered when *<select id="rsndir"><option value="out">Removing stock</option><option value="in">Adding stock</option><option value="both">Removing or adding stock</option></select></label>
+<label>Position in the list<input id="rsnpos" type="number" inputmode="numeric" min="0" step="1"></label>
+<label class="chk"><input type="checkbox" id="rsndetail"> Details must be entered with this reason</label>
+<button class="go" id="saveRsn">Save reason</button>
+</dialog>
+</section>
+
 <section id="texts" hidden>
 <div class="msg">Change the words the app shows, in any language. A change shows when a page is opened again, and in the Android app when it next refreshes. Reset goes back to the original wording.</div>
 <div class="filters"><div class="row2">
@@ -562,19 +585,6 @@
 </div>
 </div>
 <button class="go" id="saveSet" style="width:auto">Save settings</button>
-<h2 style="margin-top:32px">Reasons for stock adjustments</h2>
-<div class="msg">Offered when stock in a cold room is removed or added. Changing or removing a reason does not change adjustments already saved.</div>
-<button class="go" id="openRsn" style="width:auto">Add reason</button>
-<div id="rsnlist"></div>
-<dialog id="rsndlg">
-<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="rsnttl" style="margin:0">Add reason</h2><button class="x" id="closeRsn" type="button">Close</button></div>
-<div id="rsnstat" class="msg" role="status"></div>
-<label>Reason *<input id="rsnname" maxlength="80" autocomplete="off" placeholder="For example Spoiled"></label>
-<label>Offered when *<select id="rsndir"><option value="out">Removing stock</option><option value="in">Adding stock</option><option value="both">Removing or adding stock</option></select></label>
-<label>Position in the list<input id="rsnpos" type="number" inputmode="numeric" min="0" step="1"></label>
-<label class="chk"><input type="checkbox" id="rsndetail"> Details must be entered with this reason</label>
-<button class="go" id="saveRsn">Save reason</button>
-</dialog>
 </section>
 
 <section id="anim" hidden>
