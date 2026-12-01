@@ -362,7 +362,8 @@
 <label>Change *<select id="satype"><option value="out">Remove stock (loss, spoilage, count difference)</option><option value="in">Add stock (found, transferred in)</option></select></label>
 <label>Quantity *<input id="saqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
 <label id="sacl" hidden>Cost of the stock added (0 if none)<input id="sacost" type="number" inputmode="decimal" min="0" step="0.01"></label>
-<label>Reason *<input id="sawhy" autocomplete="off"></label>
+<label>Reason *<select id="sareason"></select></label>
+<label>Details (required for Other)<input id="sawhy" autocomplete="off"></label>
 <div id="saafter" class="msg"></div>
 <button class="go" id="saveSA">Save adjustment</button>
 </dialog>

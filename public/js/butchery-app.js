@@ -347,8 +347,15 @@ function coldTab(){
 function openSA(c){
   st.saCr=c.id;
   $('#sainfo').textContent=__('Cold room: :room. Use this to correct what the system shows against what is really in the room.',{room:c.name});
-  $('#sastat').textContent='';anSel($('#saan'));$('#saitem').value='Carcass';$('#satype').value='out';$('#saqty').value='';$('#sacost').value='';$('#sawhy').value='';$('#sadate').value=today();
+  $('#sastat').textContent='';anSel($('#saan'));$('#saitem').value='Carcass';$('#satype').value='out';saReasons();$('#saqty').value='';$('#sacost').value='';$('#sawhy').value='';$('#sadate').value=today();
   saAfter();$('#sadlg').showModal();$('#saqty').focus();
+}
+/** The fixed reasons a stock adjustment can be given, by direction. The English value is what is saved. */
+const SA_REASONS={out:['Waste','Take home','Count correction','Other'],in:['Count correction','Found stock','Other']};
+function saReasons(){
+  const s=$('#sareason'),keep=s.value,list=SA_REASONS[$('#satype').value]||SA_REASONS.out;
+  s.innerHTML=list.map(r=>`<option value="${r}">${__(r)}</option>`).join('');
+  if(list.includes(keep))s.value=keep;
 }
 function saAfter(){
   const an=$('#saan').value,it=$('#saitem').value,out=$('#satype').value==='out',q=num($('#saqty').value),u=it==='Head'?'pcs':'kg',e=$('#saafter');
@@ -360,17 +367,20 @@ function saAfter(){
   if(out&&q){const M=costModel(),v=q*M.avg(st.saCr,an,it);txt+=' '+__('Estimated cost written off in profit and loss: :cost.',{cost:fm(v)})}
   e.textContent=txt;
 }
-$('#saan').onchange=$('#saitem').onchange=$('#satype').onchange=$('#saqty').oninput=saAfter;
+$('#saan').onchange=$('#saitem').onchange=$('#saqty').oninput=saAfter;
+$('#satype').onchange=()=>{saReasons();saAfter()};
 $('#closeSA').onclick=()=>$('#sadlg').close();
 $('#saveSA').onclick=async e=>{
-  const cr=st.saCr,an=$('#saan').value,it=$('#saitem').value,out=$('#satype').value==='out',q=num($('#saqty').value),why=$('#sawhy').value.trim();
+  const cr=st.saCr,an=$('#saan').value,it=$('#saitem').value,out=$('#satype').value==='out',q=num($('#saqty').value),reason=$('#sareason').value,detail=$('#sawhy').value.trim();
   if(!st.ans.some(a=>a.id===an))return say('Choose the animal type.',1);
   const sd=$('#sadate').value;
   if(!sd)return say('Pick the date of the adjustment.',1);
   if(sd>today())return say('The date cannot be in the future.',1);
   if(q<=0)return say('Enter the quantity.',1);
   if(it==='Head'&&Math.abs(q-Math.round(q))>1e-9)return say('Heads must be a whole number.',1);
-  if(!why)return say('Enter the reason for the adjustment.',1);
+  if(!reason)return say('Choose the reason for the adjustment.',1);
+  if(reason==='Other'&&!detail)return say('Describe the reason for the adjustment.',1);
+  const why=detail?reason+' – '+detail:reason;
   if(out&&q>stockOf(an,it,cr)+1e-9)return say(__('You cannot remove more than is in stock (:qty).',{qty:fm(stockOf(an,it,cr))}),1);
   const cost=out?0:num($('#sacost').value);
   if(cost<0)return say('The cost cannot be less than zero.',1);
