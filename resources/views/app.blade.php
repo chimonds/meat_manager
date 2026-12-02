@@ -167,7 +167,6 @@
 </div>
 <div class="stats" id="stats"></div>
 <div class="charts" id="charts"></div>
-<details class="crfloat" id="crfloat" open><summary>Cold room balances</summary><div id="crfbody"></div></details>
 </section>
 
 <section id="sales" hidden>
@@ -680,6 +679,7 @@
 <button class="go" id="saveRl">Save role</button>
 </dialog>
 </section>
+<details class="crfloat" id="crfloat" open hidden><summary>Cold room balances</summary><div id="crfbody"></div></details>
 </main>
 </div>
 

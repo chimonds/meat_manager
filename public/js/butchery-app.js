@@ -64,6 +64,9 @@ const toggleMenu=()=>{
 $('#menuBtn').onclick=$('#sideBtn').onclick=toggleMenu;
 $('#scrim').onclick=closeMenu;
 try{if(localStorage.getItem('sideCollapsed')==='1')$('#side').classList.add('collapsed')}catch(e){}
+// The cold room balances box floats over every page; keep it open or collapsed as last left.
+try{if(localStorage.getItem('crfClosed')==='1')$('#crfloat').open=false}catch(e){}
+$('#crfloat').ontoggle=()=>{try{localStorage.setItem('crfClosed',$('#crfloat').open?'0':'1')}catch(e){}};
 $('#menuBtn').setAttribute('aria-expanded',String(wide()&&!$('#side').classList.contains('collapsed')));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
@@ -1493,7 +1496,8 @@ const trQty=(cr,an,item)=>st.trs.filter(a=>a.item===item&&recAn(a)===an).reduce(
 const saQty=(cr,an,item)=>st.sadj.filter(a=>a.cr===cr&&a.item===item&&recAn(a)===an).reduce((s,a)=>s+num(a.qty),0)+trQty(cr,an,item);
 function crFloat(){
   const b=$('#crfbody'),d=$('#crfloat');if(!b)return;
-  if(!st.crs.length){d.hidden=true;return}
+  // Shown on every page to people who can see the Summary or Cold rooms page.
+  if(!st.crs.length||st.noAccess||(perm('sum')==='none'&&perm('cold')==='none')){d.hidden=true;return}
   d.hidden=false;
   const cell=v=>'<td'+(v<-1e-9?' class="neg"':'')+'>'+fm(v)+'</td>';
   const rows=st.crs.slice().sort((x,y)=>x.name.localeCompare(y.name)),multi=st.ans.length>1;
