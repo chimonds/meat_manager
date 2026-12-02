@@ -210,11 +210,10 @@ function live(){
   const ys=ok.map(yieldOf).filter(Boolean),ay=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;
   const rec=ls.reduce((a,l)=>a+num(l.count),0),paid=ls.reduce((a,l)=>a+num(l.cost),0);
   const waiting=st.lots.reduce((a,l)=>a+Math.max(0,left(l)),0);
-  const GP=pnlCalc($('#mfrom').value,$('#mto').value);
   const sok=sr.filter(s=>!s.condemned);
   $('#slstats').innerHTML=[[sr.length,'Heads slaughtered'],[sr.filter(s=>s.condemned).length,'Condemned'],[f1(sok.reduce((a,s)=>a+num(s.carcassKg),0))+' kg','Carcass total'],[f1(sok.reduce((a,s)=>a+num(s.tripeKg),0))+' kg','Tripe (Matumbo) total']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
   crFloat();
-  $('#stats').innerHTML=[[rec,__('Animals received')+recBy(ls)],[ss.length,'Heads slaughtered'],[ss.length-ok.length,'Condemned'],[f1(ck)+' kg','Carcass weight'],[f1(tr)+' kg','Tripe (Matumbo) weight'],[ys.length?f1(ay)+'%':'–','Average yield'],...wasteTiles(ok,inM),[waiting,'Animals still waiting'],[fm(GP.gp),'Gross profit',1],[ok.length?fm(GP.gp/ok.length):'–','Gross profit per animal',1]].map((x,i)=>`<div${x[2]?' class="hl"':` class="ct" style="--c:${TILEC[i%TILEC.length]}"`}><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')+`<div class="ct" style="--c:#c0587a"><b>${fm(paid)}</b><span>Paid for animals received</span></div><div class="ct" style="--c:#3a7ca5"><b>${rec?fm(paid/rec):'–'}</b><span>Average price per animal</span></div>`;
+  $('#stats').innerHTML=[[rec,__('Animals received')+recBy(ls)],[ss.length,'Heads slaughtered'],[ss.length-ok.length,'Condemned'],[f1(ck)+' kg','Carcass weight'],[f1(tr)+' kg','Tripe (Matumbo) weight'],[ys.length?f1(ay)+'%':'–','Average yield'],...wasteTiles(ok,inM),[waiting,'Animals still waiting']].map((x,i)=>`<div${x[2]?' class="hl"':` class="ct" style="--c:${TILEC[i%TILEC.length]}"`}><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')+`<div class="ct" style="--c:#c0587a"><b>${fm(paid)}</b><span>Paid for animals received</span></div><div class="ct" style="--c:#3a7ca5"><b>${rec?fm(paid/rec):'–'}</b><span>Average price per animal</span></div>`;
 }
 // " (12 goat, 2 cow)" when deliveries of more than one animal type are counted.
 function recBy(ls){const m={};ls.forEach(l=>{const a=lotAn(l);m[a]=(m[a]||0)+num(l.count)});const k=Object.keys(m);return k.length>1?' ('+k.map(a=>__(':n :animal',{n:m[a],animal:lc(anName(a))})).join(', ')+')':''}
@@ -981,7 +980,9 @@ function pnlTab(){
   // "goat|Carcass" → "Goat carcass"
   const pk=k=>{const i=k.indexOf('|');return pil({animal:k.slice(0,i),item:k.slice(i+1)})},byLab=(a,b)=>pk(a).localeCompare(pk(b));
   const f=$('#pnfrom').value,t=$('#pnto').value,P=pnlCalc(f,t);
-  $('#pnstats').innerHTML=[[fm(P.revT),'Sales'],[fm(P.gp),'Gross profit'],[fm(P.net),'Net profit'],[P.revT?Math.round(P.net/P.revT*1000)/10+'%':'–','Net margin']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  // Animals slaughtered in the period and not condemned.
+  const nOk=st.sl.filter(s=>!s.condemned&&(!f||s.date>=f)&&(!t||s.date<=t)).length;
+  $('#pnstats').innerHTML=[[fm(P.revT),'Sales'],[fm(P.gp),'Gross profit'],[nOk?fm(P.gp/nOk):'–','Gross profit per animal'],[fm(P.net),'Net profit'],[P.revT?Math.round(P.net/P.revT*1000)/10+'%':'–','Net margin']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
   const tb=$('#pntab');tb.innerHTML='';
   const row=(label,val,o)=>{o=o||{};const tr=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td');a.textContent=label;b.textContent=val===''?'':fm(val);b.style.textAlign='right';
     a.style.paddingLeft=(o.ind||0)*18+8+'px';if(o.b){a.style.fontWeight=b.style.fontWeight='700';tr.style.borderTop='1px solid var(--ln)'}if(o.h){a.style.cssText+=';font-weight:700;color:var(--mu);font-size:.8rem;text-transform:uppercase;padding-top:14px'}
