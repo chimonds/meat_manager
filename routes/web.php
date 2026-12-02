@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\DeliveryController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\TranslationController;
@@ -22,6 +23,9 @@ Route::middleware(['auth', EnsureActiveUser::class])->group(function () {
     Route::get('/', fn (Request $r) => view('app', ['user' => $r->user()]))->name('home');
 
     Route::prefix('api')->group(base_path('routes/data.php'));
+
+    // Editing a delivery on the Receiving page, with the same rules as the Android app.
+    Route::put('/api/deliveries/{id}', [DeliveryController::class, 'update'])->name('deliveries.edit');
 
     // Name, description and logo: changed on the web Settings page only.
     Route::post('/api/branding', [BrandingController::class, 'update'])->name('branding.update');

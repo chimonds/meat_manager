@@ -91,6 +91,20 @@
 <div id="avgp" class="msg"></div>
 <button class="go" id="saveR">Save delivery</button>
 </dialog>
+<dialog id="redlg">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Edit delivery</h2><button class="x" id="closeRE" type="button">Close</button></div>
+<div id="reinfo" class="msg"></div>
+<div id="restat" class="msg" role="status"></div>
+<label>Delivery date *<input id="redate" type="date"></label>
+<label>Supplier *<input id="resup" autocomplete="off" list="resups"></label>
+<datalist id="resups"></datalist>
+<label>Total price paid<input id="recost" type="number" inputmode="decimal" min="0"></label>
+<h2>Animals</h2>
+<div class="msg">Animals already slaughtered stay as recorded. The others can be changed or removed.</div>
+<div class="wrap" id="relist"></div>
+<button class="x" id="addRE" type="button" style="padding:9px 14px;margin:8px 0 14px">Add animal</button>
+<button class="go" id="saveRE">Save changes</button>
+</dialog>
 <div class="filters">
 <div class="row2">
 <label>From<input type="date" id="rfrom"></label>

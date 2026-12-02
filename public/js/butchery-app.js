@@ -199,7 +199,7 @@ function live(){
   const sr=st.sl.filter(s=>(!sani||slAn(s)===sani)&&(!sv||(lotOf(s.lot)||{}).supplier===sv)&&(sq?String(s.tag).toLowerCase().includes(sq):((!sf||s.date>=sf)&&(!stt||s.date<=stt)))&&(!$('#syld').value||($('#syld').value==='bad'?oddY(s):!s.condemned&&!oddY(s)))).sort((a,b)=>num(b.at)-num(a.at));
   const lr=st.lots.filter(l=>(!rani||lotAn(l)===rani)&&(rq||((!rf||l.date>=rf)&&(!rt||l.date<=rt)))&&(!rc||(l.weights||[]).some((w,i)=>cnd(l,i)===rc))&&(!rs||l.supplier===rs)&&(!rq||(l.tags||[]).some(t=>String(t).toLowerCase().includes(rq)))).sort(byNew);
   fill($('#listR'),['Code','Animal','Date','Supplier','Animals','Live kg','Paid','Per animal','By'],
-    lr.map(l=>[esc(l.code),esc(anName(lotAn(l))),esc(l.date),esc(l.supplier),l.count,f1(l.liveKg),esc(l.cost),num(l.count)?fm(num(l.cost)/num(l.count)):'–',esc(l.by)]),lr.map(l=>'lots/'+l.id),lr.map(goatRows));
+    lr.map(l=>[esc(l.code),esc(anName(lotAn(l))),esc(l.date),esc(l.supplier),l.count,f1(l.liveKg),esc(l.cost),num(l.count)?fm(num(l.cost)/num(l.count)):'–',esc(l.by)]),lr.map(l=>'lots/'+l.id),lr.map(goatRows),st.edit?i=>{const b=document.createElement('button');b.className='x';b.textContent=__('Edit');b.onclick=()=>openLotEdit(lr[i]);return b}:null);
   fill($('#listS'),['Tag','Animal','Date','Delivery','Supplier','Carcass kg','Tripe (Matumbo) kg','Yield','Status','By'],
     sr.map(s=>[esc(s.tag),esc(anName(slAn(s))),esc(s.date),esc(lotOf(s.lot)?.code||'?'),esc(lotOf(s.lot)?.supplier||'–'),f1(s.carcassKg),s.tripeKg?f1(s.tripeKg):'–',s.condemned?'–':f1(yieldOf(s))+'%',s.condemned?'Condemned':'OK',esc(s.by)]),sr.map(s=>'slaughters/'+s.id),null,st.edit?i=>{const b=document.createElement('button');b.className='x';b.textContent='Edit';b.onclick=()=>openSlEdit(sr[i]);return b}:null,i=>oddY(sr[i]));
   const sel=$('#lotsel'),keep=sel.value;
@@ -1367,6 +1367,68 @@ $('#saveR').onclick=async e=>{
   const okS=await save('lots',{animal:an,date:d,supplier:sup,count:cnt,weights:st.gws.slice(),tags:st.gts.slice(),genders:st.ggs.slice(),conds:st.gcs.slice(),liveKg:st.gws.reduce((a,b)=>a+b,0),cost:num($('#cost').value),code:'L'+d.slice(5).replace('-','')+'-'+k},e.target);
   if(!okS)return;
   ['supnew','cost','gw','gt'].forEach(i=>$('#'+i).value='');$('#sup').value='';$('#supnl').hidden=true;st.gws=[];st.gts=[];st.ggs=[];st.gcs=[];chips();$('#rdlg').close();
+};
+// Editing a delivery. The server keeps slaughtered animals as recorded and moves slaughter records
+// when animals before them are removed (see DeliveryController::update).
+function openLotEdit(l){
+  const done=new Map(st.sl.filter(s=>s.lot===l.id).map(s=>[s.idx,s]));
+  st.lotEd={lot:l,rows:(l.weights||[]).map((w,i)=>({idx:i,tag:String((l.tags||[])[i]||l.code+'-'+(i+1)),weight:w,gender:(l.genders||[])[i]||'M',condition:cnd(l,i),done:done.get(i)||null}))};
+  $('#reinfo').textContent=__('delivery :code',{code:l.code})+' · '+anName(lotAn(l));
+  $('#restat').textContent='';$('#restat').className='msg';
+  $('#redate').value=l.date||today();$('#redate').max=today();$('#resup').value=l.supplier||'';$('#recost').value=l.cost??'';
+  $('#resups').innerHTML=[...new Set(st.sups.map(x=>x.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b)).map(n=>'<option value="'+esc(n)+'">').join('');
+  lotEdRows();$('#redlg').showModal();
+}
+function lotEdRows(){
+  const el=$('#relist'),rows=st.lotEd.rows,t=document.createElement('table');
+  t.innerHTML='<tr><th>'+__('Tag')+'</th><th>'+__('Live weight (kg)')+'</th><th>'+__('Gender')+'</th><th>'+__('Condition')+'</th><th></th></tr>';
+  const opt=(list,v)=>list.map(([k,lab])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+__(lab)+'</option>').join('');
+  rows.forEach((r,n)=>{
+    const tr=document.createElement('tr');
+    if(r.done){
+      tr.innerHTML='<td>'+esc(r.tag)+'</td><td>'+f1(r.weight)+'</td><td>'+__(r.gender==='F'?'Female':'Male')+'</td><td colspan="2">'+(r.done.condemned?__('Condemned'):__('Slaughtered :date',{date:esc(r.done.date)}))+'</td>';
+    }else{
+      tr.innerHTML='<td><input data-k="tag" autocomplete="off" style="margin:0;min-width:90px" value="'+esc(r.tag)+'"></td>'
+        +'<td><input data-k="weight" type="number" inputmode="decimal" min="0" step="0.1" style="margin:0;width:90px" value="'+esc(r.weight)+'"></td>'
+        +'<td><select data-k="gender" style="margin:0;padding:4px;width:auto">'+opt([['M','Male'],['F','Female']],r.gender)+'</select></td>'
+        +'<td><select data-k="condition" style="margin:0;padding:4px;width:auto">'+opt([['fit','Fit to slaughter'],['recovering','Recovering'],['sick','Sick']],r.condition)+'</select></td><td></td>';
+      tr.querySelectorAll('[data-k]').forEach(x=>x.oninput=x.onchange=()=>{r[x.dataset.k]=x.value});
+      const b=document.createElement('button');b.className='x';b.type='button';b.textContent=__('Remove');b.onclick=()=>{rows.splice(n,1);lotEdRows()};tr.lastElementChild.append(b);
+    }
+    t.append(tr);
+  });
+  el.innerHTML='';el.append(t);
+  const tot=rows.reduce((a,r)=>a+num(r.weight),0);
+  const m=document.createElement('div');m.className='msg';m.textContent=__(':n animals · :kg kg total',{n:rows.length,kg:f1(tot)});el.append(m);
+}
+$('#addRE').onclick=()=>{st.lotEd.rows.push({idx:null,tag:'',weight:'',gender:'M',condition:'fit',done:null});lotEdRows();const ins=$('#relist').querySelectorAll('input[data-k="tag"]');if(ins.length)ins[ins.length-1].focus()};
+$('#closeRE').onclick=()=>$('#redlg').close();
+$('#saveRE').onclick=async e=>{
+  const E=st.lotEd;if(!E)return;
+  const m=(t,w)=>{const x=$('#restat');x.textContent=__(t);x.className='msg'+(w?' warn':'')},l=E.lot;
+  const d=$('#redate').value,sup=$('#resup').value.trim(),rows=E.rows;
+  if(!d)return m('Pick the delivery date.',1);
+  if(d>today())return m('The date cannot be in the future.',1);
+  const first=rows.filter(r=>r.done).map(r=>r.done.date).sort()[0];
+  if(first&&d>first)return m(__('The delivery date cannot be after :date, when an animal from it was slaughtered.',{date:first}),1);
+  if(!sup)return m('Enter the supplier.',1);
+  if(!rows.length)return m('A delivery needs at least one animal. Remove the delivery instead.',1);
+  const own=new Set((l.tags||[]).map(x=>String(x).toLowerCase())),seen=new Set();
+  for(const r of rows){
+    const t=String(r.tag).trim(),k=t.toLowerCase();
+    if(!t)return m('Enter a tag for every animal.',1);
+    if(seen.has(k))return m(__('Tag :tag is entered twice in this delivery.',{tag:t}),1);
+    seen.add(k);
+    if(!own.has(k)&&tagUsed(t))return m(__('Tag :tag is already used by another animal. Tags must be unique.',{tag:t}),1);
+    if(!r.done&&!(num(r.weight)>0))return m(__('Enter the live weight of :tag.',{tag:t}),1);
+  }
+  e.target.disabled=true;
+  try{
+    await window.butcheryApi('PUT','/api/deliveries/'+l.id,{date:d,supplier:sup,cost:num($('#recost').value),
+      animals:rows.map(r=>({...(r.idx!=null?{idx:r.idx}:{}),tag:String(r.tag).trim(),weight:num(r.weight),gender:r.gender,condition:r.condition}))});
+    $('#redlg').close();say('Delivery updated.');
+  }catch(x){m(x.message||'Could not save. Check your connection and try again.',1)}
+  e.target.disabled=false;
 };
 // Stops two devices recording the same animal at the same moment: each animal gets one claim document
 // (the collection is still called goatclaims from before there were animal types).
