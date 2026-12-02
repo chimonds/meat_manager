@@ -349,7 +349,7 @@ function coldTab(){
 function openSA(c){
   st.saCr=c.id;
   $('#sainfo').textContent=__('Cold room: :room. Use this to correct what the system shows against what is really in the room.',{room:c.name});
-  $('#sastat').textContent='';anSel($('#saan'));$('#saitem').value='Carcass';$('#satype').value='out';saReasons();$('#saqty').value='';$('#sacost').value='';$('#sawhy').value='';$('#sadate').value=today();
+  $('#sastat').textContent='';anSel($('#saan'));$('#saitem').value='Carcass';$('#satype').value='out';saReasons();$('#saqty').value='';$('#sacost').value='';$('#sawhy').value='';$('#sadate').value=$('#date').value;$('#sadtxt').textContent=__('Date: :date',{date:$('#date').value});
   saAfter();$('#sadlg').showModal();$('#saqty').focus();
 }
 /** Reasons for stock adjustments, as set on the Adjustment reasons page, in list order. */
@@ -884,6 +884,7 @@ function openEx(x){
   st.exEd=x||null;
   $('#exttl').textContent=x?'Edit expense':'Add expense';$('#saveEx').textContent=x?'Save changes':'Save expense';
   $('#exstat').textContent='';$('#exdt').value=x?x.date:$('#date').value;
+  $('#exdl').hidden=!x;$('#exdtxt').hidden=!!x;$('#exdtxt').textContent=__('Date: :date',{date:$('#date').value});
   $('#excat').value=x?x.cat:$('#excat').value;$('#examt').value=x?x.amount:'';$('#exnote').value=x?(x.note||''):'';
   $('#exdlg').showModal();$('#examt').focus();
 }
@@ -1179,7 +1180,7 @@ function fpTotal(){const ids=[...document.querySelectorAll('#fplist input:checke
 function openFp(p){
   st.fpFor=p.id;
   $('#fpttl').textContent=__('Pay :name',{name:p.name});$('#fpstat').textContent='';
-  $('#fpdate').value=$('#date').value||today();$('#fpnote').value='';
+  $('#fpdate').value=$('#date').value||today();$('#fpdtxt').textContent=__('Payment date: :date',{date:$('#fpdate').value});$('#fpnote').value='';
   const rows=st.fees.filter(f=>f.provider===p.id&&!f.payment).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:num(a.at)-num(b.at));
   const t=document.createElement('table');
   t.innerHTML='<tr><th></th><th>'+esc(__('Date'))+'</th><th>'+esc(__('Animal'))+'</th><th>'+esc(__('Fee'))+'</th><th>'+esc(__('Amount'))+'</th></tr>'+rows.map(f=>{const s=slOf(f.slaughter);
@@ -1804,6 +1805,7 @@ function openAdj(sale,ed){
   const net=netEx();
   $('#adjinfo').textContent=__('Sale of :date',{date:sale.date})+' · '+custName(sale.cust)+' · '+pil(sale)+' '+fm(sale.qty)+' '+sale.unit+' · '+__('total :amount',{amount:fm(sale.total)})+(net?' · '+__('adjusted :amount',{amount:fs(net)}):'')+' · '+__('current value :amount',{amount:fm(num(sale.total)+net)});
   $('#adjstat').textContent='';$('#adjtype').value=ed?ed.type:'credit';$('#adjamt').value=ed?ed.amount:'';$('#adjwhy').value=ed?(ed.reason||''):'';$('#adjdate').value=ed?ed.date:$('#date').value;$('#adjafter').textContent='';
+  $('#adjdl').hidden=!ed;$('#adjdtxt').hidden=!!ed;$('#adjdtxt').textContent=__('Date: :date',{date:$('#date').value});
   $('#adjdlg').showModal();$('#adjamt').focus();
 }
 function adjAfter(){

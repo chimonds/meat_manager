@@ -222,7 +222,8 @@
 <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Adjust sale</h2><button class="x" id="closeAdj" type="button">Close</button></div>
 <div id="adjinfo" class="msg"></div>
 <div id="adjstat" class="msg" role="status"></div>
-<label>Date *<input id="adjdate" type="date"></label>
+<div id="adjdtxt" class="msg"></div>
+<label id="adjdl">Date *<input id="adjdate" type="date"></label>
 <label>Type *<select id="adjtype"><option value="credit">Credit (reduces what the customer owes)</option><option value="debit">Debit (increases what the customer owes)</option></select></label>
 <label>Amount *<input id="adjamt" type="number" inputmode="decimal" min="0" step="0.01"></label>
 <label>Reason *<input id="adjwhy" autocomplete="off"></label>
@@ -371,7 +372,8 @@
 <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Adjust cold room stock</h2><button class="x" id="closeSA" type="button">Close</button></div>
 <div id="sainfo" class="msg"></div>
 <div id="sastat" class="msg" role="status"></div>
-<label>Date of adjustment *<input id="sadate" type="date"></label>
+<div id="sadtxt" class="msg"></div>
+<input id="sadate" type="hidden">
 <label>Animal type *<select id="saan"></select></label>
 <label>Item *<select id="saitem"><option>Carcass</option><option value="Tripe">Tripe (Matumbo)</option><option>Head</option></select></label>
 <label>Change *<select id="satype"><option value="out">Remove stock (loss, spoilage, count difference)</option><option value="in">Add stock (found, transferred in)</option></select></label>
@@ -419,7 +421,8 @@
 <dialog id="exdlg">
 <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0" id="exttl">Add expense</h2><button class="x" id="closeEx" type="button">Close</button></div>
 <div id="exstat" class="msg" role="status"></div>
-<label>Date *<input type="date" id="exdt"></label>
+<div id="exdtxt" class="msg"></div>
+<label id="exdl">Date *<input type="date" id="exdt"></label>
 <label>Category *<select id="excat"></select></label>
 <label>Amount *<input id="examt" type="number" inputmode="decimal" min="0" step="0.01"></label>
 <label>Description (optional)<input id="exnote" autocomplete="off"></label>
@@ -520,7 +523,8 @@
 <div class="msg">Tick the fees this payment covers. All unpaid fees are ticked, oldest first.</div>
 <div class="wrap" id="fplist"></div>
 <div id="fptot" class="msg"></div>
-<label>Payment date *<input id="fpdate" type="date"></label>
+<div id="fpdtxt" class="msg"></div>
+<input id="fpdate" type="hidden">
 <label>Method<select id="fpmeth"><option value="Cash">Cash</option><option value="Mobile money">Mobile money</option><option value="Bank">Bank</option><option value="Other">Other</option></select></label>
 <label>Note (optional)<input id="fpnote" autocomplete="off"></label>
 <button class="go" id="saveFp">Save payment</button>
