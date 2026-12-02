@@ -1595,8 +1595,11 @@ function lstockInfo(){
   const s=stockAvail(an,it,rp.cr);
   if(s===null){e.textContent=__('Cold room: :room',{room:rm.name});e.className='msg';return}
   const u=it==='Head'?'pcs':'kg',q=num($('#lqty').value),r=s-q;
-  e.className='msg'+(r<-1e-9?' warn':'');
-  e.textContent=__('Cold room :room. :product in stock: :qty :unit',{room:rm.name,product:pil({animal:an,item:it}),qty:fm(s),unit:u})+(q?'. '+(r<-1e-9?__('Not enough stock: short by :qty :unit.',{qty:fm(-r),unit:u}):__('After this sale: :qty :unit remaining.',{qty:fm(r),unit:u})):'');
+  e.className='msg stockbox'+(r<-1e-9?' warn':'');
+  const mark='\u0000',parts=__('Cold room :room. :product in stock: :qty :unit',{room:rm.name,product:pil({animal:an,item:it}),qty:mark,unit:u}).split(mark),big=document.createElement('strong');
+  big.className='stockqty';big.textContent=fm(s);
+  e.replaceChildren(parts[0],big,parts.slice(1).join(''));
+  if(q){const after=document.createElement('div');after.className='stockafter';after.textContent=r<-1e-9?__('Not enough stock: short by :qty :unit.',{qty:fm(-r),unit:u}):__('After this sale: :qty :unit remaining.',{qty:fm(r),unit:u});e.append(after)}
 }
 $('#lan').onchange=$('#litem').onchange=()=>{lunits();lstockInfo();autoPrice()};
 function ltot(){const q=num($('#lqty').value),p=num($('#lprice').value);$('#ltot').textContent=q&&p?__('Total: :amount',{amount:fm(q*p)}):'';lstockInfo();creditInfo()}
