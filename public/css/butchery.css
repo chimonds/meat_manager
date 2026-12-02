@@ -117,15 +117,21 @@ button.fab.go{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-b
   button.fab.go{right:32px;bottom:32px}
 }
 tr.bad td{background:#fde2e0;color:#8a1c14}
-.crfloat{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:min(380px,calc(100vw - 32px));max-height:50vh;overflow:auto;font-size:13px}
-.crfloat summary{cursor:pointer;font-weight:600;padding:10px 14px}
+/* Sits above the floating Add button. Collapsed, it is only a small round icon. */
+.crfloat{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:min(380px,calc(100vw - 32px));max-height:min(50vh,calc(100vh - 140px));overflow:auto;font-size:13px}
+.crfloat summary{cursor:pointer;font-weight:600;padding:10px 14px;display:flex;align-items:center;gap:8px;list-style:none}
+.crfloat summary::-webkit-details-marker{display:none}
+.crfloat .crfi{flex:none}
+.crfloat:not([open]){border-radius:999px;overflow:hidden}
+.crfloat:not([open]) summary{width:40px;height:40px;padding:0;justify-content:center}
+.crfloat:not([open]) .crft{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #crfbody{padding:0 14px 12px}
 #crfbody table{width:100%;border-collapse:collapse}
 #crfbody th{font-weight:500;color:var(--mu);text-align:right;padding:2px 0 4px 8px;vertical-align:bottom}
 #crfbody td{padding:3px 0 3px 8px;text-align:right;border-top:1px solid var(--ln);white-space:nowrap}
 #crfbody th:first-child,#crfbody td:first-child{text-align:left;padding-left:0;white-space:normal}
 #crfbody .neg{color:var(--rd);font-weight:600}
-@media (min-width:900px){.crfloat{right:32px;bottom:32px}}
+@media (min-width:760px){.crfloat{right:32px;bottom:94px}}
 
 .signout{margin:18px 4px 0;padding-top:12px;border-top:1px solid var(--ln)}
 .signout .msg{padding:0 0 8px;font-size:.85rem}

@@ -679,7 +679,7 @@
 <button class="go" id="saveRl">Save role</button>
 </dialog>
 </section>
-<details class="crfloat" id="crfloat" open hidden><summary>Cold room balances</summary><div id="crfbody"></div></details>
+<details class="crfloat" id="crfloat" open hidden><summary title="Cold room balances"><svg class="crfi" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M4.9 7l14.2 10M4.9 17L19.1 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg><span class="crft">Cold room balances</span></summary><div id="crfbody"></div></details>
 </main>
 </div>
 
