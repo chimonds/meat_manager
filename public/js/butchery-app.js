@@ -212,8 +212,24 @@ function live(){
   const waiting=st.lots.reduce((a,l)=>a+Math.max(0,left(l)),0);
   const sok=sr.filter(s=>!s.condemned);
   $('#slstats').innerHTML=[[sr.length,'Heads slaughtered'],[sr.filter(s=>s.condemned).length,'Condemned'],[f1(sok.reduce((a,s)=>a+num(s.carcassKg),0))+' kg','Carcass total'],[f1(sok.reduce((a,s)=>a+num(s.tripeKg),0))+' kg','Tripe (Matumbo) total']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
-  crFloat();
+  crFloat();targetTiles();
   $('#stats').innerHTML=[[rec,__('Animals received')+recBy(ls)],[ss.length,'Heads slaughtered'],[ss.length-ok.length,'Condemned'],[f1(ck)+' kg','Carcass weight'],[f1(tr)+' kg','Tripe (Matumbo) weight'],[ys.length?f1(ay)+'%':'–','Average yield'],...wasteTiles(ok,inM),[waiting,'Animals still waiting']].map((x,i)=>`<div${x[2]?' class="hl"':` class="ct" style="--c:${TILEC[i%TILEC.length]}"`}><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')+`<div class="ct" style="--c:#c0587a"><b>${fm(paid)}</b><span>Paid for animals received</span></div><div class="ct" style="--c:#3a7ca5"><b>${rec?fm(paid/rec):'–'}</b><span>Average price per animal</span></div>`;
+}
+const profitTarget=()=>num((st.settings.find(x=>x.id==='profittarget')||{}).amount);
+// Summary tiles: net profit on the working date, and the average per day over the date filter
+// (or the working date's month so far), against the daily target set on the Settings page.
+function targetTiles(){
+  const el=$('#tgstats'),tg=profitTarget();
+  el.hidden=!(tg>0)||perm('pnl')==='none';
+  if(el.hidden){el.innerHTML='';return}
+  const d=$('#date').value||today(),day=pnlCalc(d,d).net;
+  let f=$('#mfrom').value,t=$('#mto').value;
+  if(!f||!t||f>t){f=d.slice(0,8)+'01';t=d}
+  const days=Math.round((Date.parse(t)-Date.parse(f))/864e5)+1,avg=pnlCalc(f,t).net/days;
+  const tile=(val,label,ratio)=>`<div class="${ratio>=1?'hl':'ct'}" style="--c:${ratio>=0.5?'#d49a10':'#d6447f'}"><b>${val}</b><span>${label}</span><i class="tgbar"><i style="width:${Math.max(0,Math.min(100,ratio*100))}%"></i></i></div>`;
+  el.innerHTML=tile(fm(day),__('Net profit on :date (:pct% of the :target target)',{date:d,target:fm(tg),pct:Math.round(day/tg*100)}),day/tg)
+    +(day>=tg?tile('+'+fm(day-tg),__('Target met: above the target on :date',{date:d}),1):tile(fm(tg-day),__('Still needed on :date to reach the target',{date:d}),day/tg))
+    +tile(fm(avg),__('Average net profit per day, :from to :to (:pct% of the target)',{from:f,to:t,pct:Math.round(avg/tg*100)}),avg/tg);
 }
 // " (12 goat, 2 cow)" when deliveries of more than one animal type are counted.
 function recBy(ls){const m={};ls.forEach(l=>{const a=lotAn(l);m[a]=(m[a]||0)+num(l.count)});const k=Object.keys(m);return k.length>1?' ('+k.map(a=>__(':n :animal',{n:m[a],animal:lc(anName(a))})).join(', ')+')':''}
@@ -1111,8 +1127,18 @@ function setTab(){
   const b=(window.BUTCHERY||{}).brand||{},c=b.custom||{};
   $('#setname').value=c.name||'';$('#setdesc').value=c.description||'';$('#setfile').value='';$('#setnologo').checked=false;
   $('#setnologo').parentElement.hidden=!b.hasLogo;
+  $('#settarget').value=profitTarget()||'';$('#tgstat').textContent='';
   setPrev(b.hasLogo?'/brand/logo?v='+b.version:null);setMsg('');
 }
+$('#saveTarget').onclick=async e=>{
+  const v=$('#settarget').value.trim(),amount=num(v),m=(t,w)=>{$('#tgstat').textContent=__(t);$('#tgstat').className='msg'+(w?' warn':'')};
+  if(v!==''&&!(Number(v)>=0))return m('Enter 0 or more.',1);
+  if(!st.db)return m('Saving is not available. Check your connection and sign in again.',1);
+  e.target.disabled=true;
+  try{await st.db.doc('settings/profittarget').set({amount,at:Date.now()});m(amount?'Target saved.':'Target removed.')}
+  catch(x){m('Could not save. Try again.',1)}
+  e.target.disabled=false;
+};
 $('#setfile').onchange=()=>{const f=$('#setfile').files[0];if(!f)return setTab();
   if(f.size>512*1024){$('#setfile').value='';return setMsg('The logo must be 512 KB or smaller.',1)}
   $('#setnologo').checked=false;setPrev(URL.createObjectURL(f));setMsg('')};

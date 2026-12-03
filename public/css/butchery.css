@@ -144,3 +144,7 @@ tr.bad td{background:#fde2e0;color:#8a1c14}
 .langf{display:block;margin:12px 4px 0;font-size:.85rem;color:var(--mu)}
 .langf select{margin-top:4px}
 .side.collapsed .langf{display:none}
+.tgstats{margin-bottom:14px}
+.tgstats .tgbar{display:block;height:6px;margin-top:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
+.tgstats .tgbar i{display:block;height:100%;background:var(--c,#2e9e55)}
+.tgstats div.hl .tgbar i{background:#2e9e55}

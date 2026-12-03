@@ -1024,5 +1024,16 @@
     "Your role does not allow this.": "Jukumu lako haliruhusu hili.",
     "· by day": "· kwa siku",
     "· by week": "· kwa wiki",
-    "← Back to customers": "← Rudi kwa wateja"
+    "← Back to customers": "← Rudi kwa wateja",
+    "Daily profit target": "Lengo la faida kwa siku",
+    "The net profit you aim to make each day. The Summary page shows the net profit on the working date and the average per day against it, to everyone who can see Profit and loss. Leave it empty or 0 to hide it.": "Faida halisi unayolenga kupata kila siku. Ukurasa wa Muhtasari unaonyesha faida halisi ya tarehe ya kazi na wastani kwa siku ukilinganisha na lengo hili, kwa kila anayeweza kuona Faida na hasara. Iache tupu au 0 ili kuificha.",
+    "Net profit target per day": "Lengo la faida halisi kwa siku",
+    "Save target": "Hifadhi lengo",
+    "Target saved.": "Lengo limehifadhiwa.",
+    "Target removed.": "Lengo limeondolewa.",
+    "Enter 0 or more.": "Weka 0 au zaidi.",
+    "Net profit on :date (:pct% of the :target target)": "Faida halisi tarehe :date (:pct% ya lengo la :target)",
+    "Still needed on :date to reach the target": "Kiasi kinachohitajika tarehe :date kufikia lengo",
+    "Average net profit per day, :from to :to (:pct% of the target)": "Wastani wa faida halisi kwa siku, :from hadi :to (:pct% ya lengo)",
+    "Target met: above the target on :date": "Lengo limefikiwa: zaidi ya lengo tarehe :date"
 }

@@ -179,6 +179,7 @@
 <label>To<input type="date" id="mto"></label>
 </div>
 </div>
+<div class="stats tgstats" id="tgstats" hidden></div>
 <div class="stats" id="stats"></div>
 <div class="charts" id="charts"></div>
 </section>
@@ -603,6 +604,11 @@
 </div>
 </div>
 <button class="go" id="saveSet" style="width:auto">Save settings</button>
+<h2>Daily profit target</h2>
+<div class="msg">The net profit you aim to make each day. The Summary page shows the net profit on the working date and the average per day against it, to everyone who can see Profit and loss. Leave it empty or 0 to hide it.</div>
+<div id="tgstat" class="msg" role="status"></div>
+<label>Net profit target per day<input id="settarget" type="number" inputmode="decimal" min="0" step="1"></label>
+<button class="go" id="saveTarget" style="width:auto">Save target</button>
 </section>
 
 <section id="anim" hidden>
