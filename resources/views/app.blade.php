@@ -627,6 +627,7 @@
 <label>Carcass at most (% of live weight)<input id="anpct" type="number" inputmode="decimal" min="1" max="100" step="0.5"></label>
 <label>Tripe (Matumbo) at most (kg, empty for no limit)<input id="antmax" type="number" inputmode="decimal" min="0" step="0.5"></label>
 </div>
+<label>Lightest live weight to slaughter (kg, empty for no minimum)<input id="anmin" type="number" inputmode="decimal" min="0" step="0.5"></label>
 <div class="row2">
 <label>Usual yield from (%)<input id="anylo" type="number" inputmode="decimal" min="0" max="100" step="0.5"></label>
 <label>Usual yield to (%)<input id="anyhi" type="number" inputmode="decimal" min="0" max="100" step="0.5"></label>

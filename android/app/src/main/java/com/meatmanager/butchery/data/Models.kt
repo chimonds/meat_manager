@@ -71,13 +71,15 @@ data class Lookups(
     fun animalName(id: String) = t(animals.firstOrNull { it.id == id }?.name ?: if (id == "goat") "Goat" else "Unknown")
 }
 
-/** Goat, sheep, cow, ...: each with its own slaughter limits. [tripeMax] null means no limit. */
+/** Goat, sheep, cow, ...: each with its own slaughter limits. [tripeMax] and [minLive] null mean no limit. */
 @Serializable
 data class AnimalType(
     val id: String,
     val name: String,
     val carcassPct: Double = 60.0,
     val tripeMax: Double? = null,
+    /** Lightest live weight (kg) that may be slaughtered. */
+    val minLive: Double? = null,
     /** Slaughter fee per animal by kind: "owner", "slaughter", "vet". */
     val fees: Map<String, Double> = emptyMap(),
 )

@@ -14,8 +14,9 @@ function anSel(el,keep){const k=keep!=null?keep:el.value;el.innerHTML=anOpts();i
 const lotAn=l=>(l&&l.animal)||AN0;
 const slAn=s=>s.animal||lotAn(lotOf(s.lot));
 const recAn=x=>(x&&x.animal)||AN0;
-// Limits for an animal type: carcass at most pct% of live weight, tripe at most tmax kg (null = no limit), usual yield lo..hi %.
-function lim(id){const a=anOf(id)||{};return {pct:a.carcassPct!=null?num(a.carcassPct):60,tmax:a.tripeMax!=null&&a.tripeMax!==''?num(a.tripeMax):null,lo:a.yieldLo!=null?num(a.yieldLo):45,hi:a.yieldHi!=null?num(a.yieldHi):60}}
+// Limits for an animal type: carcass at most pct% of live weight, tripe at most tmax kg (null = no limit), usual yield lo..hi %,
+// live weight at least minLive kg to be slaughtered (null = no minimum).
+function lim(id){const a=anOf(id)||{};return {pct:a.carcassPct!=null?num(a.carcassPct):60,tmax:a.tripeMax!=null&&a.tripeMax!==''?num(a.tripeMax):null,lo:a.yieldLo!=null?num(a.yieldLo):45,hi:a.yieldHi!=null?num(a.yieldHi):60,minLive:num(a.minLive)>0?num(a.minLive):null}}
 const lc=t=>t.charAt(0).toLowerCase()+t.slice(1);
 // Slaughter fees: kind → rate field on the animal type, provider field on the slaughter, label.
 const FEEK=[['owner','feeOwner','owner','Slaughter owner'],['slaughter','feeSlaughter','slaughterer','Slaughter guy'],['vet','feeVet','vet','Vet']];
@@ -281,7 +282,7 @@ function goats(){
 }
 // The slaughter limits of the chosen delivery's animal type.
 function slFeeTxt(){const l=lotOf($('#lotsel').value),a=lotAn(l),e=$('#slfee');if(!e)return;const parts=FEEK.filter(f=>feeRate(a,f[0])>0).map(f=>feeLab(f[0])+' '+fm(feeRate(a,f[0])));e.textContent=l?(parts.length?__('Fees charged for this :animal: :fees',{animal:lc(anName(a)),fees:parts.join(' · ')}):__('No slaughter fees are set for :animal.',{animal:lc(anName(a))})):''}
-function slimTxt(){slFeeTxt();const l=lotOf($('#lotsel').value),a=lotAn(l),L=lim(a),e=$('#slim');if(!e)return;e.textContent=__('* Required. Carcass and tripe (Matumbo) weights are not needed for condemned animals.')+' '+(l?__(':animal: carcass weight can be up to :pct% of the live weight.',{animal:anName(a),pct:L.pct}):__('Carcass weight can be up to :pct% of the live weight.',{pct:L.pct}))+(L.tmax!=null?' '+__('Tripe (Matumbo) weight must be between 0 and :kg kg.',{kg:L.tmax}):'')}
+function slimTxt(){slFeeTxt();const l=lotOf($('#lotsel').value),a=lotAn(l),L=lim(a),e=$('#slim');if(!e)return;e.textContent=__('* Required. Carcass and tripe (Matumbo) weights are not needed for condemned animals.')+' '+(l?__(':animal: carcass weight can be up to :pct% of the live weight.',{animal:anName(a),pct:L.pct}):__('Carcass weight can be up to :pct% of the live weight.',{pct:L.pct}))+(L.tmax!=null?' '+__('Tripe (Matumbo) weight must be between 0 and :kg kg.',{kg:L.tmax}):'')+(l&&L.minLive!=null?' '+__(':animal must weigh at least :min kg live to be slaughtered.',{animal:anName(a),min:fm(L.minLive)}):'')}
 function avgp(){
   const c=num($('#cost').value),n=st.gws.length;
   $('#avgp').textContent=n&&c?__('Average price per animal: :price (:n animals)',{price:fm(c/n),n}):'';
@@ -1274,15 +1275,15 @@ function anTab(){
   const el=$('#anlist');if(!el)return;
   $('#openAn').hidden=!st.admin;
   const rows=anList(),got=id=>st.lots.filter(l=>lotAn(l)===id).reduce((a,l)=>a+num(l.count),0);
-  fill(el,['Animal type','Carcass at most','Tripe (Matumbo) at most','Usual yield','Cost split (carcass / tripe / head)','Fees (owner / slaughter guy / vet)','Animals received'],
-    rows.map(a=>{const L=lim(a.id),x=allocOf(a.id);return [esc(a.name),__(':pct% of live weight',{pct:fm(L.pct)}),L.tmax!=null?fm(L.tmax)+' kg':'No limit',__(':from% to :to%',{from:fm(L.lo),to:fm(L.hi)}),fm(x.c)+' / '+fm(x.t)+' / '+fm(x.h)+' %',fm(a.feeOwner)+' / '+fm(a.feeSlaughter)+' / '+fm(a.feeVet),got(a.id)]}),
+  fill(el,['Animal type','Lightest live weight to slaughter','Carcass at most','Tripe (Matumbo) at most','Usual yield','Cost split (carcass / tripe / head)','Fees (owner / slaughter guy / vet)','Animals received'],
+    rows.map(a=>{const L=lim(a.id),x=allocOf(a.id);return [esc(a.name),L.minLive!=null?fm(L.minLive)+' kg':__('No minimum'),__(':pct% of live weight',{pct:fm(L.pct)}),L.tmax!=null?fm(L.tmax)+' kg':'No limit',__(':from% to :to%',{from:fm(L.lo),to:fm(L.hi)}),fm(x.c)+' / '+fm(x.t)+' / '+fm(x.h)+' %',fm(a.feeOwner)+' / '+fm(a.feeSlaughter)+' / '+fm(a.feeVet),got(a.id)]}),
     st.admin?rows.map(a=>'animals/'+a.id):null,null,st.admin?i=>mkb('Edit',()=>openAn(rows[i])):null);
 }
 function openAn(a){
   st.anEd=a?a.id:null;
   $('#anttl').textContent=a?'Edit animal type':'Add animal type';$('#anstat').textContent='';
-  const L=a?lim(a.id):{pct:60,tmax:null,lo:45,hi:60},x=allocOf(a?a.id:AN0);
-  $('#anname').value=a?a.name:'';$('#anpct').value=L.pct;$('#antmax').value=L.tmax!=null?L.tmax:'';$('#anylo').value=L.lo;$('#anyhi').value=L.hi;
+  const L=a?lim(a.id):{pct:60,tmax:null,lo:45,hi:60,minLive:null},x=allocOf(a?a.id:AN0);
+  $('#anname').value=a?a.name:'';$('#anpct').value=L.pct;$('#antmax').value=L.tmax!=null?L.tmax:'';$('#anylo').value=L.lo;$('#anyhi').value=L.hi;$('#anmin').value=L.minLive!=null?L.minLive:'';
   $('#anac').value=x.c;$('#anat').value=x.t;$('#anah').value=x.h;
   $('#anfo').value=a?num(a.feeOwner):0;$('#anfs').value=a?num(a.feeSlaughter):0;$('#anfv').value=a?num(a.feeVet):0;
   $('#andlg').showModal();$('#anname').focus();
@@ -1296,12 +1297,14 @@ $('#saveAn').onclick=async e=>{
   if(st.ans.some(x=>x.id!==ed&&x.name.toLowerCase()===n.toLowerCase()))return say('That animal type already exists.',1);
   if(pct<=0||pct>100)return say('The carcass limit must be more than 0% and at most 100% of the live weight.',1);
   if(tv!==''&&num(tv)<0)return say('The tripe (Matumbo) limit cannot be less than zero.',1);
+  const mv=$('#anmin').value;
+  if(mv!==''&&!(Number(mv)>=0))return say('The lightest live weight to slaughter cannot be less than zero.',1);
   if(lo<0||hi>100||lo>hi)return say('The usual yield must run from a lower to a higher percentage, between 0 and 100.',1);
   if(c<0||t<0||h<0||Math.abs(c+t+h-100)>0.01)return say('The three cost shares must be zero or more and add up to 100.',1);
   const fo=num($('#anfo').value),fsl=num($('#anfs').value),fv=num($('#anfv').value);
   if(fo<0||fsl<0||fv<0)return say('Fees cannot be less than zero.',1);
   if(!st.raw)return say('Saving is not available here.',1);
-  const data={name:n,carcassPct:pct,tripeMax:tv===''?null:num(tv),yieldLo:lo,yieldHi:hi,allocC:c,allocT:t,allocH:h,feeOwner:fo,feeSlaughter:fsl,feeVet:fv};
+  const data={name:n,carcassPct:pct,tripeMax:tv===''?null:num(tv),minLive:num(mv)>0?num(mv):null,yieldLo:lo,yieldHi:hi,allocC:c,allocT:t,allocH:h,feeOwner:fo,feeSlaughter:fsl,feeVet:fv};
   e.target.disabled=true;
   try{
     if(ed)await st.raw.doc('animals/'+ed).update(data);else await st.raw.collection('animals').add({...data,at:Date.now()});
@@ -1519,6 +1522,7 @@ async function saveSl(e,more){
   const lw=num($('#slk').value),tw=num($('#tkg').value);
   if(lw<=0)return say('Enter the live weight.',1);
   const L=lim(lotAn(lotOf(lot)));
+  if(L.minLive!=null&&lw<L.minLive)return say(__(':animal must weigh at least :min kg live to be slaughtered (this one is :kg kg).',{animal:anName(lotAn(lotOf(lot))),min:fm(L.minLive),kg:fm(lw)}),1);
   if(!$('#cond').checked){
     if(c<0)return say('Carcass weight cannot be less than zero.',1);
     if($('#ckg').value===''||c===0)return say('Enter the carcass weight.',1);

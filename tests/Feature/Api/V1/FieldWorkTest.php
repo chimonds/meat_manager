@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\V1;
 use App\Models\User;
 use App\Support\DocumentStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -194,6 +195,20 @@ class FieldWorkTest extends TestCase
             ->assertCreated()->assertJsonPath('animal', 'cow');
         $this->postJson('/api/v1/slaughters', ['lot' => $goat['id'], 'idx' => 0, 'carcassKg' => 15, 'tripeKg' => 7, 'coldRoom' => $this->room])
             ->assertUnprocessable()->assertJsonPath('message', 'Tripe (Matumbo) weight must be between 0 and 6 kg.');
+    }
+
+    public function test_an_animal_under_its_types_minimum_live_weight_cannot_be_slaughtered(): void
+    {
+        $this->store->update('animals', 'goat', ['minLive' => 25]);
+        $lot = $this->receive([$this->goat('G1', ['weight' => 20]), $this->goat('G2', ['weight' => 20])]);
+        $entry = ['lot' => $lot['id'], 'idx' => 0, 'carcassKg' => 10, 'tripeKg' => 3, 'coldRoom' => $this->room];
+
+        $this->getJson('/api/v1/lookups')->assertOk()->assertJsonPath('animals.0.minLive', 25);
+        $this->postJson('/api/v1/slaughters', $entry)->assertUnprocessable()
+            ->assertJsonPath('message', 'Goat must weigh at least 25 kg live to be slaughtered (this one is 20 kg).');
+        $this->postJson('/api/v1/slaughters', ['lot' => $lot['id'], 'idx' => 1, 'condemned' => true])->assertUnprocessable();
+        $this->postJson('/api/v1/slaughters', [...$entry, 'liveKg' => 26])->assertCreated();
+        $this->assertSame(1, DB::table('slaughters')->count());
     }
 
     public function test_stock_and_prices_are_kept_per_animal_type(): void

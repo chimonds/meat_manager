@@ -260,6 +260,8 @@ class Collections
             'tripeMax' => ['tripe_max_kg', 'numn'],
             'yieldLo' => ['yield_low', 'num'],
             'yieldHi' => ['yield_high', 'num'],
+            // Lightest live weight that may be slaughtered; null for no minimum.
+            'minLive' => ['min_live_kg', 'numn'],
             'allocC' => ['alloc_carcass', 'num'],
             'allocT' => ['alloc_tripe', 'num'],
             'allocH' => ['alloc_head', 'num'],

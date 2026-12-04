@@ -1047,5 +1047,11 @@
     "Save restock warning": "Hifadhi onyo la kuongeza akiba",
     "Enter a whole number of days, 0 or more.": "Weka idadi kamili ya siku, 0 au zaidi.",
     "Restock warning saved.": "Onyo la kuongeza akiba limehifadhiwa.",
-    "Restock warning turned off.": "Onyo la kuongeza akiba limezimwa."
+    "Restock warning turned off.": "Onyo la kuongeza akiba limezimwa.",
+    ":animal must weigh at least :min kg live to be slaughtered (this one is :kg kg).": ":animal lazima awe na uzito hai wa angalau kg :min ili kuchinjwa (huyu ana kg :kg).",
+    ":animal must weigh at least :min kg live to be slaughtered.": ":animal lazima awe na uzito hai wa angalau kg :min ili kuchinjwa.",
+    "Lightest live weight to slaughter": "Uzito hai mdogo kabisa wa kuchinja",
+    "Lightest live weight to slaughter (kg, empty for no minimum)": "Uzito hai mdogo kabisa wa kuchinja (kg, acha tupu kama hakuna kiwango cha chini)",
+    "No minimum": "Hakuna kiwango cha chini",
+    "The lightest live weight to slaughter cannot be less than zero.": "Uzito hai mdogo kabisa wa kuchinja hauwezi kuwa chini ya sifuri."
 }

@@ -96,9 +96,15 @@ class SlaughterController extends ApiController
         $type = $this->store->find('animals', $animal);
         $maxPct = (float) ($type['carcassPct'] ?? 60);
         $maxTripe = $type['tripeMax'] ?? null;
+        $minLive = (float) ($type['minLive'] ?? 0);
 
         $condemned = (bool) ($data['condemned'] ?? false);
         $live = (float) ($data['liveKg'] ?? $lot['weights'][$i]);
+        if ($minLive > 0 && $live < $minLive) {
+            return $this->fail(__(':animal must weigh at least :min kg live to be slaughtered (this one is :kg kg).', [
+                'animal' => __($type['name'] ?? 'Goat'), 'min' => $this->pct($minLive), 'kg' => $this->pct($live),
+            ]), 422, 'invalid_argument');
+        }
         $carcass = $condemned ? 0.0 : (float) ($data['carcassKg'] ?? 0);
         $tripe = $condemned ? 0.0 : (float) ($data['tripeKg'] ?? -1);
         $room = $condemned ? '' : (string) ($data['coldRoom'] ?? '');

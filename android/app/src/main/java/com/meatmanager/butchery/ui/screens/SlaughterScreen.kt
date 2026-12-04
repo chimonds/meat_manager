@@ -144,6 +144,7 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
     val type = lookups?.animals?.firstOrNull { it.id == picked?.animal }
     val maxPct = type?.carcassPct ?: 60.0
     val maxTripe = if (type != null) type.tripeMax else 6.0
+    val minLive = type?.minLive?.takeIf { it > 0 }
     val typeName = picked?.let { lookups?.animalName(it.animal) } ?: t("Animal")
     // Slaughter fees: who did the work, defaulting to whoever did the last slaughter.
     val providers = lookups?.providers.orEmpty()
@@ -167,6 +168,7 @@ private fun SlaughterForm(vm: AppViewModel, date: LocalDate, close: (saved: Bool
         val tw = num(tripe)
         error = when {
             lw <= 0 -> t("Enter the live weight.")
+            minLive != null && lw < minLive -> t(":animal must weigh at least :min kg live to be slaughtered (this one is :kg kg).", "animal" to typeName, "min" to fm(minLive), "kg" to fm(lw))
             condemned -> null
             c == null || c <= 0 -> t("Enter the carcass weight.")
             c > lw * maxPct / 100 -> t("Carcass weight cannot be more than :pct% of the live weight (:kg kg).", "pct" to fm(maxPct), "kg" to f1(lw * maxPct / 100))

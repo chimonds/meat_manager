@@ -29,6 +29,7 @@ class LookupController extends ApiController
                 'name' => $a['name'],
                 'carcassPct' => $a['carcassPct'],
                 'tripeMax' => $a['tripeMax'],
+                'minLive' => $a['minLive'] ?? null,
                 'fees' => ['owner' => $a['feeOwner'], 'slaughter' => $a['feeSlaughter'], 'vet' => $a['feeVet']],
             ])->values();
         $providers = collect($this->store->all('providers'))->where('active', true)->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
