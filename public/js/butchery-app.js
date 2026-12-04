@@ -82,6 +82,14 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 });
 const say=(t,w)=>{if(w&&st.denyAt>Date.now()-2000)t=st.denyMsg;if(st.noAccess){t='Your account has no access to any page. Ask an administrator for a role.';w=1}const e=$('#status');e.textContent=t;e.className='msg'+(w?' warn':'');const d=$('#dstat');d.textContent=$('#rdlg').open?t:'';d.className='msg'+(w?' warn':'');const s2=$('#sstat');s2.textContent=$('#sdlg').open?t:'';s2.className='msg'+(w?' warn':'');[['lstat','ldlg'],['pstat','pdlg'],['cstat','cdlg'],['npstat','npdlg'],['repstat','rpdlg'],['custat','cudlg'],['spstat','spdlg'],['crstat','crdlg'],['erstat','erdlg'],['exstat','exdlg'],['adjstat','adjdlg'],['sastat','sadlg'],['ckstat','ckdlg'],['anstat','andlg'],['pvstat','pvdlg'],['fpstat','fpdlg'],['txstat','txdlg'],['rlstat','rldlg'],['usstat','usdlg'],['trstat','trdlg'],['ecstat','ecdlg']].forEach(x=>{const n=$('#'+x[0]);n.textContent=$('#'+x[1]).open?t:'';n.className='msg'+(w?' warn':'')})};
 function left(l){return num(l.count)-st.sl.filter(s=>s.lot===l.id).length}
+/** Animals of a delivery not yet slaughtered: ok can be slaughtered, under weigh less than their type's minimum live weight. */
+function waitOf(l){
+  const n=Math.max(0,left(l)),min=lim(lotAn(l)).minLive;
+  if(min==null)return {ok:n,under:0};
+  const used=new Set(st.sl.filter(s=>s.lot===l.id).map(s=>s.idx));
+  const under=Math.min(n,(l.weights||[]).filter((w,i)=>!used.has(i)&&num(w)<min).length);
+  return {ok:n-under,under};
+}
 function lotOf(id){return st.lots.find(l=>l.id===id)}
 function yieldOf(s){const l=lotOf(s.lot);const lv=num(s.liveKg)||(l&&num(l.count)?num(l.liveKg)/num(l.count):0);return lv?num(s.carcassKg)/lv*100:0}
 const lotUsed=id=>st.sl.some(s=>s.lot===id);
@@ -191,7 +199,7 @@ function wasteTiles(ok,inM){
 }
 /**
  * Summary tiles: days of stock left before restocking, one tile per animal type.
- * Stock is the carcass in all cold rooms plus the animals still waiting, each counted at the type's average carcass weight.
+ * Stock is the carcass in all cold rooms plus the animals still waiting that meet the type's minimum live weight, each counted at the type's average carcass weight.
  * Use is the carcass sold or written off per day over the date filter, or the 14 days up to the working date.
  * Tiles under the warning set on the Settings page (3 days unless changed) are shown in red.
  */
@@ -205,7 +213,7 @@ function restockTiles(){
   const rows=anIds().map(an=>{
     const kg=Math.max(0,st.crs.reduce((a,c)=>a+(stockOf(an,'Carcass',c.id)||0),0));
     const ok=st.sl.filter(s=>!s.condemned&&slAn(s)===an&&num(s.carcassKg)>0),avg=ok.length?ok.reduce((a,s)=>a+num(s.carcassKg),0)/ok.length:0;
-    const wait=st.lots.filter(l=>lotAn(l)===an).reduce((a,l)=>a+Math.max(0,left(l)),0);
+    const wait=st.lots.filter(l=>lotAn(l)===an).reduce((a,l)=>a+waitOf(l).ok,0);
     const used=st.sales.filter(s=>s.item==='Carcass'&&recAn(s)===an&&inR(s.date)).reduce((a,s)=>a+num(s.qty),0)
       +st.sadj.filter(a=>a.item==='Carcass'&&recAn(a)===an&&num(a.qty)<0&&inR(a.date)).reduce((a,x)=>a-num(x.qty),0);
     return {an,kg,wait,total:kg+wait*avg,rate:used/days};
@@ -238,11 +246,11 @@ function live(){
   const ok=ss.filter(s=>!s.condemned),ck=ok.reduce((a,s)=>a+num(s.carcassKg),0),tr=ok.reduce((a,s)=>a+num(s.tripeKg),0);
   const ys=ok.map(yieldOf).filter(Boolean),ay=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;
   const rec=ls.reduce((a,l)=>a+num(l.count),0),paid=ls.reduce((a,l)=>a+num(l.cost),0);
-  const waiting=st.lots.reduce((a,l)=>a+Math.max(0,left(l)),0);
+  const waits=st.lots.map(waitOf),waiting=waits.reduce((a,w)=>a+w.ok,0),under=waits.reduce((a,w)=>a+w.under,0);
   const sok=sr.filter(s=>!s.condemned);
   $('#slstats').innerHTML=[[sr.length,'Heads slaughtered'],[sr.filter(s=>s.condemned).length,'Condemned'],[f1(sok.reduce((a,s)=>a+num(s.carcassKg),0))+' kg','Carcass total'],[f1(sok.reduce((a,s)=>a+num(s.tripeKg),0))+' kg','Tripe (Matumbo) total']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
   crFloat();targetTiles();
-  $('#stats').innerHTML=[[rec,__('Animals received')+recBy(ls)],[ss.length,'Heads slaughtered'],[ss.length-ok.length,'Condemned'],[f1(ck)+' kg','Carcass weight'],[f1(tr)+' kg','Tripe (Matumbo) weight'],[ys.length?f1(ay)+'%':'–','Average yield'],...wasteTiles(ok,inM),...restockTiles(),[waiting,'Animals still waiting']].map((x,i)=>`<div${x[2]?' class="hl"':` class="ct" style="--c:${x[3]||TILEC[i%TILEC.length]}"`}><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')+`<div class="ct" style="--c:#c0587a"><b>${fm(paid)}</b><span>Paid for animals received</span></div><div class="ct" style="--c:#3a7ca5"><b>${rec?fm(paid/rec):'–'}</b><span>Average price per animal</span></div>`;
+  $('#stats').innerHTML=[[rec,__('Animals received')+recBy(ls)],[ss.length,'Heads slaughtered'],[ss.length-ok.length,'Condemned'],[f1(ck)+' kg','Carcass weight'],[f1(tr)+' kg','Tripe (Matumbo) weight'],[ys.length?f1(ay)+'%':'–','Average yield'],...wasteTiles(ok,inM),...restockTiles(),[waiting,under?__('Animals still waiting (:n under the minimum live weight not counted)',{n:under}):'Animals still waiting']].map((x,i)=>`<div${x[2]?' class="hl"':` class="ct" style="--c:${x[3]||TILEC[i%TILEC.length]}"`}><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')+`<div class="ct" style="--c:#c0587a"><b>${fm(paid)}</b><span>Paid for animals received</span></div><div class="ct" style="--c:#3a7ca5"><b>${rec?fm(paid/rec):'–'}</b><span>Average price per animal</span></div>`;
 }
 const profitTarget=()=>num((st.settings.find(x=>x.id==='profittarget')||{}).amount);
 // Summary tiles: net profit on the working date, and the average per day over the date filter
