@@ -609,6 +609,11 @@
 <div id="tgstat" class="msg" role="status"></div>
 <label>Net profit target per day<input id="settarget" type="number" inputmode="decimal" min="0" step="1"></label>
 <button class="go" id="saveTarget" style="width:auto">Save target</button>
+<h2>Restock warning</h2>
+<div class="msg">The Summary page shows how many days of stock are left for each animal type. Those with fewer days left than this are shown in red. Enter 0 for no warning.</div>
+<div id="rwstat" class="msg" role="status"></div>
+<label>Warn when fewer days of stock are left than<input id="setrestock" type="number" inputmode="numeric" min="0" step="1"></label>
+<button class="go" id="saveRestock" style="width:auto">Save restock warning</button>
 </section>
 
 <section id="anim" hidden>

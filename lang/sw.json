@@ -9,6 +9,8 @@
     ":animal: carcass :carcass kg · tripe :tripe kg · heads :heads": ":animal: mzoga kg :carcass · matumbo kg :tripe · vichwa :heads",
     ":animal: carcass waste per animal (:pct% of carcass)": ":animal: upotevu wa mzoga kwa kila mnyama (:pct% ya mzoga)",
     ":animal: carcass weight can be up to :pct% of the live weight.": ":animal: uzito wa mzoga unaweza kufikia :pct% ya uzito hai.",
+    ":animal: days of stock left (no carcass sold :from to :to)": ":animal: siku za akiba zilizobaki (hakuna mzoga uliouzwa :from hadi :to)",
+    ":animal: days of stock left, restock by :date (:kg kg carcass in cold rooms + :n waiting; :rate kg used a day, :from to :to)": ":animal: siku za akiba zilizobaki, ongeza akiba kabla ya :date (mzoga kg :kg kwenye vyumba vya baridi + :n wanasubiri; kg :rate zinatumika kwa siku, :from hadi :to)",
     ":from to :to": ":from hadi :to",
     ":from% to :to%": ":from% hadi :to%",
     ":item (per :unit)": ":item (kwa :unit)",
@@ -322,6 +324,9 @@
     "Dates filter by the date of the sale. Leave both empty to see all sales. Tap a sales rep to see their sales.": "Tarehe huchuja kwa tarehe ya mauzo. Acha zote mbili tupu kuona mauzo yote. Gusa mwakilishi wa mauzo kuona mauzo yake.",
     "Day after": "Siku inayofuata",
     "Day before": "Siku iliyotangulia",
+    "day": "siku",
+    "days": "siku",
+    "Days of stock left": "Siku za akiba zilizobaki",
     "Debit": "Nyongeza",
     "Debit (increases what the customer owes)": "Nyongeza (huongeza deni la mteja)",
     "Debit adjustments": "Marekebisho ya nyongeza",
@@ -1035,5 +1040,12 @@
     "Net profit on :date (:pct% of the :target target)": "Faida halisi tarehe :date (:pct% ya lengo la :target)",
     "Still needed on :date to reach the target": "Kiasi kinachohitajika tarehe :date kufikia lengo",
     "Average net profit per day, :from to :to (:pct% of the target)": "Wastani wa faida halisi kwa siku, :from hadi :to (:pct% ya lengo)",
-    "Target met: above the target on :date": "Lengo limefikiwa: zaidi ya lengo tarehe :date"
+    "Target met: above the target on :date": "Lengo limefikiwa: zaidi ya lengo tarehe :date",
+    "Restock warning": "Onyo la kuongeza akiba",
+    "The Summary page shows how many days of stock are left for each animal type. Those with fewer days left than this are shown in red. Enter 0 for no warning.": "Ukurasa wa Muhtasari unaonyesha siku za akiba zilizobaki kwa kila aina ya mnyama. Zile zenye siku chache kuliko hizi zinaonyeshwa kwa rangi nyekundu. Weka 0 ili kusiwe na onyo.",
+    "Warn when fewer days of stock are left than": "Onya siku za akiba zilizobaki zikiwa chini ya",
+    "Save restock warning": "Hifadhi onyo la kuongeza akiba",
+    "Enter a whole number of days, 0 or more.": "Weka idadi kamili ya siku, 0 au zaidi.",
+    "Restock warning saved.": "Onyo la kuongeza akiba limehifadhiwa.",
+    "Restock warning turned off.": "Onyo la kuongeza akiba limezimwa."
 }

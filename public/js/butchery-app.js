@@ -188,6 +188,34 @@ function wasteTiles(ok,inM){
     return [done.length?(kg/done.length).toFixed(2)+' kg':'–',__(':animal: carcass waste per animal (:pct% of carcass)',{animal:anName(an),pct:carcass?f1(100*kg/carcass):'–'})];
   });
 }
+/**
+ * Summary tiles: days of stock left before restocking, one tile per animal type.
+ * Stock is the carcass in all cold rooms plus the animals still waiting, each counted at the type's average carcass weight.
+ * Use is the carcass sold or written off per day over the date filter, or the 14 days up to the working date.
+ * Tiles under the warning set on the Settings page (3 days unless changed) are shown in red.
+ */
+/** Days of stock left below which a restock tile is shown in red: set on the Settings page, 3 until then, 0 for no warning. */
+const restockWarnDays=()=>{const s=st.settings.find(x=>x.id==='restockwarn');return s&&s.days!=null&&s.days!==''?num(s.days):3};
+function restockTiles(){
+  const d=$('#date').value||today();
+  let f=$('#mfrom').value,t=$('#mto').value;
+  if(!f||!t||f>t){t=d;f=new Date(Date.parse(d)-13*864e5).toISOString().slice(0,10)}
+  const days=Math.round((Date.parse(t)-Date.parse(f))/864e5)+1,inR=x=>x>=f&&x<=t;
+  const rows=anIds().map(an=>{
+    const kg=Math.max(0,st.crs.reduce((a,c)=>a+(stockOf(an,'Carcass',c.id)||0),0));
+    const ok=st.sl.filter(s=>!s.condemned&&slAn(s)===an&&num(s.carcassKg)>0),avg=ok.length?ok.reduce((a,s)=>a+num(s.carcassKg),0)/ok.length:0;
+    const wait=st.lots.filter(l=>lotAn(l)===an).reduce((a,l)=>a+Math.max(0,left(l)),0);
+    const used=st.sales.filter(s=>s.item==='Carcass'&&recAn(s)===an&&inR(s.date)).reduce((a,s)=>a+num(s.qty),0)
+      +st.sadj.filter(a=>a.item==='Carcass'&&recAn(a)===an&&num(a.qty)<0&&inR(a.date)).reduce((a,x)=>a-num(x.qty),0);
+    return {an,kg,wait,total:kg+wait*avg,rate:used/days};
+  }).filter(r=>r.kg>1e-9||r.wait||r.rate);
+  if(!rows.length)return [['–','Days of stock left']];
+  return rows.map(r=>{
+    if(!(r.rate>0))return ['–',__(':animal: days of stock left (no carcass sold :from to :to)',{animal:anName(r.an),from:f,to:t})];
+    const n=r.total/r.rate,by=new Date(Date.parse(d)+Math.floor(n)*864e5).toISOString().slice(0,10);
+    return [Math.floor(n)+' '+__(Math.floor(n)===1?'day':'days'),__(':animal: days of stock left, restock by :date (:kg kg carcass in cold rooms + :n waiting; :rate kg used a day, :from to :to)',{animal:anName(r.an),date:by,kg:f1(r.kg),n:r.wait,rate:f1(r.rate),from:f,to:t}),null,n<restockWarnDays()?'var(--rd)':''];
+  });
+}
 function live(){
   supFilters();anFilters();
   const d=$('#date').value;
@@ -213,7 +241,7 @@ function live(){
   const sok=sr.filter(s=>!s.condemned);
   $('#slstats').innerHTML=[[sr.length,'Heads slaughtered'],[sr.filter(s=>s.condemned).length,'Condemned'],[f1(sok.reduce((a,s)=>a+num(s.carcassKg),0))+' kg','Carcass total'],[f1(sok.reduce((a,s)=>a+num(s.tripeKg),0))+' kg','Tripe (Matumbo) total']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
   crFloat();targetTiles();
-  $('#stats').innerHTML=[[rec,__('Animals received')+recBy(ls)],[ss.length,'Heads slaughtered'],[ss.length-ok.length,'Condemned'],[f1(ck)+' kg','Carcass weight'],[f1(tr)+' kg','Tripe (Matumbo) weight'],[ys.length?f1(ay)+'%':'–','Average yield'],...wasteTiles(ok,inM),[waiting,'Animals still waiting']].map((x,i)=>`<div${x[2]?' class="hl"':` class="ct" style="--c:${TILEC[i%TILEC.length]}"`}><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')+`<div class="ct" style="--c:#c0587a"><b>${fm(paid)}</b><span>Paid for animals received</span></div><div class="ct" style="--c:#3a7ca5"><b>${rec?fm(paid/rec):'–'}</b><span>Average price per animal</span></div>`;
+  $('#stats').innerHTML=[[rec,__('Animals received')+recBy(ls)],[ss.length,'Heads slaughtered'],[ss.length-ok.length,'Condemned'],[f1(ck)+' kg','Carcass weight'],[f1(tr)+' kg','Tripe (Matumbo) weight'],[ys.length?f1(ay)+'%':'–','Average yield'],...wasteTiles(ok,inM),...restockTiles(),[waiting,'Animals still waiting']].map((x,i)=>`<div${x[2]?' class="hl"':` class="ct" style="--c:${x[3]||TILEC[i%TILEC.length]}"`}><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')+`<div class="ct" style="--c:#c0587a"><b>${fm(paid)}</b><span>Paid for animals received</span></div><div class="ct" style="--c:#3a7ca5"><b>${rec?fm(paid/rec):'–'}</b><span>Average price per animal</span></div>`;
 }
 const profitTarget=()=>num((st.settings.find(x=>x.id==='profittarget')||{}).amount);
 // Summary tiles: net profit on the working date, and the average per day over the date filter
@@ -1128,6 +1156,7 @@ function setTab(){
   $('#setname').value=c.name||'';$('#setdesc').value=c.description||'';$('#setfile').value='';$('#setnologo').checked=false;
   $('#setnologo').parentElement.hidden=!b.hasLogo;
   $('#settarget').value=profitTarget()||'';$('#tgstat').textContent='';
+  $('#setrestock').value=restockWarnDays();$('#rwstat').textContent='';
   setPrev(b.hasLogo?'/brand/logo?v='+b.version:null);setMsg('');
 }
 $('#saveTarget').onclick=async e=>{
@@ -1136,6 +1165,15 @@ $('#saveTarget').onclick=async e=>{
   if(!st.db)return m('Saving is not available. Check your connection and sign in again.',1);
   e.target.disabled=true;
   try{await st.db.doc('settings/profittarget').set({amount,at:Date.now()});m(amount?'Target saved.':'Target removed.')}
+  catch(x){m('Could not save. Try again.',1)}
+  e.target.disabled=false;
+};
+$('#saveRestock').onclick=async e=>{
+  const v=$('#setrestock').value.trim(),m=(t,w)=>{$('#rwstat').textContent=__(t);$('#rwstat').className='msg'+(w?' warn':'')};
+  if(!/^\d+$/.test(v))return m('Enter a whole number of days, 0 or more.',1);
+  if(!st.db)return m('Saving is not available. Check your connection and sign in again.',1);
+  e.target.disabled=true;
+  try{await st.db.doc('settings/restockwarn').set({days:Number(v),at:Date.now()});m(Number(v)?'Restock warning saved.':'Restock warning turned off.')}
   catch(x){m('Could not save. Try again.',1)}
   e.target.disabled=false;
 };
