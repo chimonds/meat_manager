@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Support\Access;
+use App\Support\LiveSales;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -21,16 +22,19 @@ class DeliveryController extends ApiController
         $slaughters = DB::table('slaughters')->whereIn('lot_id', array_column($lots, 'id'))
             ->get(['lot_id', 'goat_index', 'date', 'carcass_kg', 'condemned'])->groupBy('lot_id');
 
+        $sold = app(LiveSales::class)->soldFrom(array_column($lots, 'id'));
+
         // Each delivery with its animals and what became of them.
-        return response()->json(array_map(fn ($lot) => [...$lot, 'animals' => $this->animalsOf($lot, $slaughters[$lot['id']] ?? collect())], $lots));
+        return response()->json(array_map(fn ($lot) => [...$lot, 'animals' => $this->animalsOf($lot, $slaughters[$lot['id']] ?? collect(), $sold[$lot['id']] ?? [])], $lots));
     }
 
     /**
-     * The animals of a delivery: tag, live weight, gender, condition, and whether each was slaughtered.
+     * The animals of a delivery: tag, live weight, gender, condition, and whether each was slaughtered or sold alive.
      *
+     * @param  array<int, string>  $sold  position => date sold alive
      * @return list<array{idx: int, tag: string, weight: float, gender: ?string, condition: string, status: string, slaughterDate: ?string, carcassKg: ?float}>
      */
-    private function animalsOf(array $lot, $slaughters): array
+    private function animalsOf(array $lot, $slaughters, array $sold = []): array
     {
         $done = collect($slaughters)->keyBy('goat_index');
         $out = [];
@@ -42,8 +46,8 @@ class DeliveryController extends ApiController
                 'weight' => (float) $w,
                 'gender' => $lot['genders'][$i] ?? null,
                 'condition' => $lot['conds'][$i] ?? 'fit',
-                'status' => $s ? ($s->condemned ? 'condemned' : 'slaughtered') : 'waiting',
-                'slaughterDate' => $s ? substr((string) $s->date, 0, 10) : null,
+                'status' => $s ? ($s->condemned ? 'condemned' : 'slaughtered') : (isset($sold[$i]) ? 'sold' : 'waiting'),
+                'slaughterDate' => $s ? substr((string) $s->date, 0, 10) : ($sold[$i] ?? null),
                 'carcassKg' => $s && ! $s->condemned ? (float) $s->carcass_kg : null,
             ];
         }
@@ -58,9 +62,10 @@ class DeliveryController extends ApiController
     }
 
     /**
-     * Edits a delivery: date, supplier, cost, and its animals. Animals already slaughtered stay as
-     * they are (their tag and weight are in the slaughter record); the others can be changed or
-     * removed, and new ones are added at the end. Slaughter records follow when animals move up.
+     * Edits a delivery: date, supplier, cost, and its animals. Animals already slaughtered or sold
+     * alive stay as they are (their tag and weight are in the slaughter record or the sale); the others
+     * can be changed or removed, and new ones are added at the end. Slaughter records and live sales
+     * follow when animals move up.
      */
     public function update(Request $r, string $id): JsonResponse
     {
@@ -108,12 +113,15 @@ class DeliveryController extends ApiController
                     $new[] = $a;
                 }
             }
-            foreach ($slaughtered as $i) {
+            $sold = array_keys(app(LiveSales::class)->soldFromLot($id));
+            foreach ([...$slaughtered, ...$sold] as $i) {
                 $tag = (string) ($lot['tags'][$i] ?? $lot['code'].'-'.($i + 1));
                 if (! isset($kept[$i])) {
-                    return $this->fail('Animal :tag was already slaughtered, so it cannot be removed.', 422, 'invalid_argument', ['tag' => $tag]);
+                    return in_array($i, $slaughtered, true)
+                        ? $this->fail('Animal :tag was already slaughtered, so it cannot be removed.', 422, 'invalid_argument', ['tag' => $tag])
+                        : $this->fail('Animal :tag was sold alive, so it cannot be removed.', 422, 'invalid_argument', ['tag' => $tag]);
                 }
-                // Slaughtered animals stay as recorded.
+                // Slaughtered and sold animals stay as recorded.
                 $kept[$i] = ['idx' => $i, 'tag' => $tag, 'weight' => (float) $lot['weights'][$i],
                     'gender' => $lot['genders'][$i] ?? 'M', 'condition' => $lot['conds'][$i] ?? 'fit'];
             }
@@ -136,7 +144,7 @@ class DeliveryController extends ApiController
                 if (! $known && ! Access::denyWrite($r->user(), 'suppliers', false)) {
                     $this->store->add('suppliers', ['name' => $supplier, 'at' => $this->now()]);
                 }
-                // Slaughter records point at an animal by its position: move them with it.
+                // Slaughter records and live sales point at an animal by its position: move them with it.
                 // Positions only move up (to a smaller number), and each is free by then.
                 $pos = 0;
                 foreach (array_keys($kept) as $old) {
@@ -145,6 +153,8 @@ class DeliveryController extends ApiController
                     }
                     $pos++;
                 }
+                app(LiveSales::class)->renumber($id, array_flip(array_keys($kept)));
+                $this->store->bump('sales');
                 $this->claimsOf($id, max($count, count($herd)))->delete();
                 $this->store->update('lots', $id, [
                     'date' => $data['date'],
@@ -163,7 +173,7 @@ class DeliveryController extends ApiController
             $lot = $this->store->find('lots', $id);
             $slaughters = DB::table('slaughters')->where('lot_id', $id)->get(['lot_id', 'goat_index', 'date', 'carcass_kg', 'condemned']);
 
-            return response()->json([...$lot, 'animals' => $this->animalsOf($lot, $slaughters)]);
+            return response()->json([...$lot, 'animals' => $this->animalsOf($lot, $slaughters, app(LiveSales::class)->soldFromLot($id))]);
         });
     }
 

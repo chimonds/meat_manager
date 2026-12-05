@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Support\Collections;
+use App\Support\LiveSales;
 use App\Support\SlaughterFees;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,9 +37,11 @@ class SlaughterController extends ApiController
         $q = Str::lower(trim((string) $r->query('q', '')));
         $done = DB::table('slaughters')->get(['lot_id', 'goat_index', 'condemned'])
             ->mapWithKeys(fn ($s) => [$s->lot_id.':'.$s->goat_index => (bool) $s->condemned]);
+        $lots = $this->store->table('lots')->orderBy('date')->orderBy('at')->get();
+        $sold = app(LiveSales::class)->soldFrom($lots->pluck('id')->all());
 
         $out = [];
-        foreach ($this->store->table('lots')->orderBy('date')->orderBy('at')->get() as $row) {
+        foreach ($lots as $row) {
             $lot = $this->store->toDoc('lots', (array) $row);
             foreach ($lot['weights'] ?? [] as $i => $weight) {
                 $tag = (string) ($lot['tags'][$i] ?? $lot['code'].'-'.($i + 1));
@@ -46,7 +49,11 @@ class SlaughterController extends ApiController
                     continue;
                 }
                 $key = $lot['id'].':'.$i;
-                $status = $done->has($key) ? ($done[$key] ? 'condemned' : 'slaughtered') : ($lot['conds'][$i] ?? 'fit');
+                $status = match (true) {
+                    $done->has($key) => $done[$key] ? 'condemned' : 'slaughtered',
+                    isset($sold[$lot['id']][$i]) => 'sold',
+                    default => $lot['conds'][$i] ?? 'fit',
+                };
                 if ($q === '' && $status !== 'fit') {
                     continue;
                 }
@@ -88,6 +95,9 @@ class SlaughterController extends ApiController
         $i = (int) $data['idx'];
         if (! $lot || ! array_key_exists($i, $lot['weights'] ?? [])) {
             return $this->fail('That animal was not found in the delivery.', 404, 'not_found');
+        }
+        if (app(LiveSales::class)->isSold($lot['id'], $i)) {
+            return $this->fail('This animal was sold alive, so it cannot be slaughtered.', 422, 'invalid_argument');
         }
         if (($lot['conds'][$i] ?? 'fit') !== 'fit') {
             return $this->fail('This animal is not cleared for slaughter.', 422, 'invalid_argument');

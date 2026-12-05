@@ -140,7 +140,7 @@ data class Lot(
     val animals: List<DeliveryAnimal> = emptyList(),
 )
 
-/** An animal of a delivery. [status] is "waiting", "slaughtered" or "condemned"; [idx] is its position. */
+/** An animal of a delivery. [status] is "waiting", "slaughtered", "condemned" or "sold" (sold live; [slaughterDate] is then the sale date); [idx] is its position. */
 @Serializable
 data class DeliveryAnimal(
     val idx: Int,
@@ -243,6 +243,10 @@ data class NewSale(
     val unit: String?,
     val qty: Double,
     val paid: Double?,
+    /** Item "Live": the delivery, the positions of the animals sold, and the price agreed for all of them. */
+    val lot: String? = null,
+    val animals: List<Int>? = null,
+    val agreedPrice: Double? = null,
 )
 
 @Serializable

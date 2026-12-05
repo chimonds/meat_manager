@@ -42,6 +42,7 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
 
         Route::get('sales', [SaleController::class, 'index'])->name('sales.index');
         Route::post('sales', [SaleController::class, 'store'])->name('sales.store');
+        Route::get('sales/live-animals', [SaleController::class, 'liveAnimals'])->name('sales.live-animals');
 
         Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
         Route::post('payments', [PaymentController::class, 'store'])->name('payments.store');

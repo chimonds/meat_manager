@@ -126,6 +126,9 @@ class Collections
             'price' => ['price', 'num'],
             'total' => ['total', 'num'],
             'paid' => ['paid', 'num'],
+            // Item "Live": animals sold alive, without slaughter. The delivery and the positions of its animals.
+            'lot' => ['lot_id', 'str'],
+            'idxs' => ['animals', 'json'],
             'by' => ['entered_by', 'str'],
             'at' => ['at', 'ts'],
         ]],

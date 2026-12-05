@@ -63,6 +63,10 @@ interface ApiService {
     @POST("sales")
     suspend fun sell(@Body body: NewSale): Sale
 
+    /** Animals that can be sold alive (not slaughtered or sold yet) of one animal type. */
+    @GET("sales/live-animals")
+    suspend fun liveAnimals(@Query("animal") animal: String): List<WaitingAnimal>
+
     @GET("payments")
     suspend fun payments(@Query("date") date: String): List<Payment>
 

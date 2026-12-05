@@ -197,13 +197,19 @@
 <label id="lnewl" hidden>New customer name<input id="lnew" autocomplete="off"></label>
 <label>Sales rep *<select id="lrep"></select></label>
 <label>Animal type<select id="lan"></select></label>
-<label>Item<select id="litem"><option>Carcass</option><option>Head</option><option>Skin</option><option value="Tripe">Tripe (Matumbo)</option><option>Other</option></select></label>
+<label>Item<select id="litem"><option>Carcass</option><option>Head</option><option>Skin</option><option value="Tripe">Tripe (Matumbo)</option><option>Other</option><option value="Live">Live animal</option></select></label>
 <div id="lstock" class="msg"></div>
-<div class="row2">
+<div id="llive" hidden>
+<label>Delivery the animals come from *<select id="llot"></select></label>
+<div class="msg">Tick the animals sold. Animals already slaughtered or sold are not listed.</div>
+<div id="lanims" style="max-height:240px;overflow:auto;border:1px solid var(--ln);border-radius:8px;padding:4px 8px;margin-bottom:8px"></div>
+<label>Price agreed with the buyer (for all the animals ticked) *<input id="lagreed" type="number" inputmode="decimal" min="0"></label>
+</div>
+<div class="row2" id="lqrow">
 <label>Quantity *<input id="lqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
 <label>Unit<select id="lunit"><option>kg</option><option>pcs</option></select></label>
 </div>
-<label>Price per unit (from the price list)<input id="lprice" type="number" inputmode="decimal" min="0" readonly></label>
+<label id="lprl">Price per unit (from the price list)<input id="lprice" type="number" inputmode="decimal" min="0" readonly></label>
 <div id="lpn" class="msg"></div>
 <div id="ltot" class="msg"></div>
 <label>Amount paid now (empty = nothing paid; walk-in customers pay in full)<input id="lpaid" type="number" inputmode="decimal" min="0"></label>

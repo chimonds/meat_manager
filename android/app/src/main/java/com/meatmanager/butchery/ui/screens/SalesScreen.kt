@@ -3,8 +3,10 @@ package com.meatmanager.butchery.ui.screens
 import com.meatmanager.butchery.data.t
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -16,6 +18,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,12 +33,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.meatmanager.butchery.data.Lookups
 import com.meatmanager.butchery.data.NewSale
 import com.meatmanager.butchery.data.User
+import com.meatmanager.butchery.data.WaitingAnimal
 import com.meatmanager.butchery.ui.AppViewModel
 import com.meatmanager.butchery.ui.components.AppTopBar
 import com.meatmanager.butchery.ui.components.DateBar
@@ -44,6 +50,7 @@ import com.meatmanager.butchery.ui.components.NumberField
 import com.meatmanager.butchery.ui.components.Picker
 import com.meatmanager.butchery.ui.components.RecordCard
 import com.meatmanager.butchery.ui.components.Stats
+import com.meatmanager.butchery.ui.components.f1
 import com.meatmanager.butchery.ui.components.fm
 import com.meatmanager.butchery.ui.components.isoDate
 import com.meatmanager.butchery.ui.components.listPadding
@@ -55,8 +62,15 @@ import kotlin.math.round
 
 private const val WALK_IN = ""
 private const val NEW_CUSTOMER = "__new"
+private const val LIVE = "Live"
 
-fun itemLabel(item: String) = t(if (item == "Tripe") "Tripe (Matumbo)" else item)
+fun itemLabel(item: String) = t(
+    when (item) {
+        "Tripe" -> "Tripe (Matumbo)"
+        "Live" -> "Live animal"
+        else -> item
+    },
+)
 
 /** A product is an item of an animal type: "Goat carcass", "Cow tripe (Matumbo)". */
 fun productLabel(lookups: Lookups?, animal: String, item: String) =
@@ -130,8 +144,16 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
     var unitChoice by rememberSaveable { mutableStateOf("pcs") }
     var qty by rememberSaveable { mutableStateOf("") }
     var paid by rememberSaveable { mutableStateOf("") }
+    // Selling animals alive: the delivery, the positions ticked ("0,2") and the price agreed with the buyer.
+    var lotChoice by rememberSaveable { mutableStateOf<String?>(null) }
+    var tickedText by rememberSaveable { mutableStateOf("") }
+    var agreed by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by rememberSaveable { mutableStateOf(false) }
+
+    val live = item == LIVE
+    val liveAnimalType = animalChoice ?: lookups?.animals?.firstOrNull()?.id ?: "goat"
+    val liveList = rememberLoad(vm, if (live) liveAnimalType else null) { if (live) liveAnimals(liveAnimalType) else emptyList() }
 
     val l = lookups
     if (l == null) {
@@ -158,7 +180,16 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
     // Prices and stock are kept per animal type.
     val price = (customer?.prices ?: l.walkInPrices)[animal]?.get(item)
     val q = num(qty) ?: 0.0
-    val total = if (price != null) round(q * price * 100) / 100 else 0.0
+    val waiting = liveList.data.orEmpty().filter { it.animal == animal }
+    val lots = waiting.groupBy { it.lot }
+    val lotId = lotChoice?.takeIf { it in lots } ?: lots.keys.firstOrNull()
+    val ticked = tickedText.split(',').mapNotNull { it.toIntOrNull() }.toSet()
+    val tickedHere = lots[lotId].orEmpty().map { it.idx }.filter { it in ticked }
+    val total = when {
+        live -> round((num(agreed) ?: 0.0) * 100) / 100
+        price != null -> round(q * price * 100) / 100
+        else -> 0.0
+    }
     val paidAmount = num(paid) ?: if (walkIn) total else 0.0
     val stock = room?.let { r -> if (item in listOf("Carcass", "Tripe", "Head")) r.stock[animal]?.of(item) ?: 0.0 else null }
 
@@ -167,6 +198,12 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
             customerId == null -> t("Choose the customer.")
             customerId == NEW_CUSTOMER && newName.isBlank() -> t("Enter the new customer name.")
             rep == null -> t("Choose the sales rep.")
+            live && lotId == null -> t("Choose the delivery the animals come from.")
+            live && tickedHere.isEmpty() -> t("Tick the animals sold.")
+            live && total <= 0 -> t("Enter the price agreed with the buyer.")
+            live && paidAmount > total + 1e-9 -> t("Amount paid cannot be more than the sale total (:total). Record extra money as a payment.", "total" to fm(total))
+            live && walkIn && paidAmount < total - 1e-9 -> t("Walk-in customers pay in full at the sale. To sell on credit, choose or add a named customer.")
+            live -> null
             room == null -> t("This sales rep has no cold room. Set one on the Sales reps page first.")
             q <= 0 -> t("Enter the quantity.")
             price == null -> t("No price is set for :product for this customer. Ask an administrator to add it in the Prices tab.", "product" to product.lowercase())
@@ -185,16 +222,23 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
                 rep = repId,
                 animal = animal,
                 item = item,
-                unit = unit,
-                qty = q,
+                unit = if (live) "pcs" else unit,
+                qty = if (live) tickedHere.size.toDouble() else q,
                 paid = num(paid),
+                lot = lotId.takeIf { live },
+                animals = tickedHere.takeIf { live },
+                agreedPrice = total.takeIf { live },
             )
             vm.api { sell(body) }
                 .onSuccess {
                     Toast.makeText(context, t("Sale saved: :amount.", "amount" to fm(it.total)), Toast.LENGTH_SHORT).show()
                     close(true)
                 }
-                .onFailure { error = it.message }
+                .onFailure {
+                    error = it.message
+                    // Someone may have just slaughtered or sold one of the animals.
+                    if (live) liveList.reload()
+                }
             busy = false
         }
     }
@@ -213,11 +257,16 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
             Picker(t("Sales rep"), l.reps.map { it.id to it.name }, repId, { repChoice = it }, Modifier.fillMaxWidth(), enabled = lockedRep == null)
             Picker(t("Animal type"), l.animals.map { it.id to t(it.name) }, animal, { animalChoice = it }, Modifier.fillMaxWidth())
             Picker(t("Item"), l.items.map { it to itemLabel(it) }, item, { item = it }, Modifier.fillMaxWidth())
+            if (live) {
+                LiveAnimalsPicker(lots, lotId, liveList.loading, liveList.error, ticked, { lotChoice = it }, { tickedText = it.joinToString(",") })
+                NumberField(t("Price agreed with the buyer (for all the animals ticked) *"), agreed, { agreed = it }, Modifier.fillMaxWidth())
+                Message(if (tickedHere.isNotEmpty()) t("Animals ticked: :n.", "n" to tickedHere.size.toString()) else null)
+            }
             if (item == "Skin" || item == "Other") {
                 Picker(t("Unit"), listOf("kg" to "kg", "pcs" to "pcs"), unitChoice, { unitChoice = it }, Modifier.fillMaxWidth())
             }
-            NumberField(t("Quantity"), qty, { qty = it }, Modifier.fillMaxWidth(), suffix = unit)
-            when {
+            if (!live) NumberField(t("Quantity"), qty, { qty = it }, Modifier.fillMaxWidth(), suffix = unit)
+            if (!live) when {
                 rep == null -> Message(t("Choose a sales rep to see the stock in their cold room."))
                 room == null -> Message(t("This sales rep has no cold room. Set one on the Sales reps page."), isError = true)
                 stock == null -> Message(t("Cold room: :room", "room" to room.name))
@@ -230,7 +279,7 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
                     )
                 }
             }
-            Message(
+            if (!live) Message(
                 if (customerId == null) null
                 else if (price != null) t("Price: :price per :unit (from the price list).", "price" to fm(price), "unit" to unit)
                 else t("No price is set for this item. Ask an administrator to add it in the Prices tab."),
@@ -254,6 +303,46 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
             }
             Message(error, isError = true)
             Button(onClick = ::save, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) t("Saving…") else t("Save sale")) }
+        }
+    }
+}
+
+/**
+ * Selling animals alive: the delivery they come from, then a tick for each animal sold.
+ * [lots] are the animals still waiting, by delivery, newest delivery first.
+ */
+@Composable
+private fun LiveAnimalsPicker(
+    lots: Map<String, List<WaitingAnimal>>,
+    lotId: String?,
+    loading: Boolean,
+    error: String?,
+    ticked: Set<Int>,
+    onLot: (String) -> Unit,
+    onTicked: (Set<Int>) -> Unit,
+) {
+    when {
+        error != null -> return Message(error, isError = true)
+        loading && lots.isEmpty() -> return Message(t("Loading…"))
+        lots.isEmpty() -> return Message(t("No animals of this type are waiting"))
+    }
+    val options = lots.map { (id, animals) ->
+        val a = animals.first()
+        id to listOf(a.lotCode, a.received, a.supplier, t(":n waiting", "n" to animals.size.toString())).filter { it.isNotBlank() }.joinToString(" · ")
+    }
+    Picker(t("Delivery the animals come from *"), options, lotId, { onLot(it); onTicked(emptySet()) }, Modifier.fillMaxWidth())
+    Message(t("Tick the animals sold. Animals already slaughtered or sold are not listed."))
+    lots[lotId].orEmpty().forEach { a ->
+        val on = a.idx in ticked
+        val toggle = { onTicked(if (on) ticked - a.idx else ticked + a.idx) }
+        Card(Modifier.fillMaxWidth().clickable(onClick = toggle)) {
+            Row(Modifier.padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = on, onCheckedChange = { toggle() })
+                Text(
+                    listOfNotNull(a.tag, genderLabel(a.gender), t(":kg kg live", "kg" to f1(a.liveKg)), conditionLabel(a.status).takeIf { a.status != "fit" }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }

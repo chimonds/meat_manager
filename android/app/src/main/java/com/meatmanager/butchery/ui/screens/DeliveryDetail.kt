@@ -65,13 +65,13 @@ import java.time.ZoneOffset
 /** A number as typed in a form: 30, 27.5 (no grouping, always a dot). */
 private fun plain(v: Double) = if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()
 
-private fun genderLabel(g: String?) = when (g) {
+fun genderLabel(g: String?) = when (g) {
     "F" -> t("Female")
     "M" -> t("Male")
     else -> "–"
 }
 
-private fun conditionLabel(c: String) = t(
+fun conditionLabel(c: String) = t(
     when (c) {
         "recovering" -> "Recovering"
         "sick" -> "Sick"
@@ -79,11 +79,12 @@ private fun conditionLabel(c: String) = t(
     },
 )
 
-/** What became of an animal: its condition while waiting, or when it was slaughtered or condemned. */
+/** What became of an animal: its condition while waiting, or when it was slaughtered, condemned or sold live. */
 private fun statusLabel(a: DeliveryAnimal) = when (a.status) {
     "slaughtered" -> t("Slaughtered :date", "date" to a.slaughterDate.orEmpty()) +
         (a.carcassKg?.let { " · " + t(":kg kg carcass", "kg" to f1(it)) } ?: "")
     "condemned" -> t("Condemned") + " " + a.slaughterDate.orEmpty()
+    "sold" -> t("Sold live :date", "date" to a.slaughterDate.orEmpty())
     else -> conditionLabel(a.condition)
 }
 

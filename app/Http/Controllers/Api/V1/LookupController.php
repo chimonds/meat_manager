@@ -65,7 +65,7 @@ class LookupController extends ApiController
             'animals' => $animals,
             'providers' => $providers,
             'lastProviders' => ['owner' => $last->owner_id ?? null, 'slaughter' => $last->slaughterer_id ?? null, 'vet' => $last->vet_id ?? null],
-            'items' => Ledger::ITEMS,
+            'items' => SaleController::ITEMS,
             'paymentMethods' => PaymentController::METHODS,
             'coldRooms' => $coldRooms,
             'reps' => $reps,
