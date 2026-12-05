@@ -200,6 +200,8 @@
 <label>Item<select id="litem"><option>Carcass</option><option>Head</option><option>Skin</option><option value="Tripe">Tripe (Matumbo)</option><option>Other</option><option value="Live">Live animal</option></select></label>
 <div id="lstock" class="msg"></div>
 <div id="llive" hidden>
+<label>Find an animal by tag<input id="ltag" autocomplete="off" placeholder="Type the tag number"></label>
+<div id="ltagres" class="msg"></div>
 <label>Delivery the animals come from *<select id="llot"></select></label>
 <div class="msg">Tick the animals sold. Animals already slaughtered or sold are not listed.</div>
 <div id="lanims" style="max-height:240px;overflow:auto;border:1px solid var(--ln);border-radius:8px;padding:4px 8px;margin-bottom:8px"></div>

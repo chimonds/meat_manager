@@ -1714,6 +1714,47 @@ function liveAnimals(){
   ltot();
 }
 const liveChosen=()=>[...$('#lanims').querySelectorAll('input:checked')].map(x=>Number(x.value));
+const liveTag=(l,i)=>String((l.tags||[])[i]||l.code+'-'+(i+1));
+/** Ticks an animal found by tag, switching to its animal type and delivery (one sale takes animals from one delivery). */
+function livePick(l,i){
+  const an=lotAn(l),same=$('#llot').value===l.id,other=!same&&liveChosen().length;
+  if($('#lan').value!==an){$('#lan').value=an;lunits();liveForm();autoPrice()}
+  if(!same){$('#llot').value=l.id;liveAnimals()}
+  const box=$('#lanims').querySelector('input[value="'+i+'"]');
+  if(box){box.checked=true;box.closest('label').scrollIntoView({block:'nearest'})}
+  ltot();
+  $('#ltag').value='';
+  $('#ltagres').textContent=__('Ticked :tag.',{tag:liveTag(l,i)})+(other?' '+__('Animals of one sale come from one delivery, so the animals ticked in the other delivery were cleared.'):'');
+  $('#ltag').focus();
+}
+/** Animals whose tag contains what was typed, from every delivery; those slaughtered or sold are shown but cannot be picked. */
+function findLiveTag(){
+  const q=$('#ltag').value.trim().toLowerCase(),res=$('#ltagres');
+  res.textContent='';
+  if(!q)return;
+  const hits=[];
+  st.lots.forEach(l=>(l.weights||[]).forEach((w,i)=>{const t=liveTag(l,i);if(t.toLowerCase().includes(q))hits.push({l,i,t})}));
+  if(!hits.length){res.textContent=__('No animal found with that tag.');return}
+  const exact=hits.filter(h=>h.t.toLowerCase()===q),list=(exact.length?exact:hits).slice(0,6);
+  list.forEach(h=>{
+    const free=liveFree(h.l).includes(h.i),s=st.sl.find(z=>z.lot===h.l.id&&z.idx===h.i);
+    const why=free?'':s?(s.condemned?__('condemned'):__('already slaughtered')):__('sold live');
+    const b=document.createElement('button');
+    b.className='x';b.type='button';b.style.margin='0 6px 6px 0';
+    b.textContent=h.t+' · '+anName(lotAn(h.l))+' · '+h.l.code+' · '+gtxt(h.l,h.i)+' · '+f1(h.l.weights[h.i])+' kg'+(why?' · '+why:'');
+    if(why)b.disabled=true;else b.onclick=()=>livePick(h.l,h.i);
+    res.append(b);
+  });
+}
+$('#ltag').oninput=findLiveTag;
+// Enter picks the animal when the tag typed matches exactly one that can be sold.
+$('#ltag').onkeydown=e=>{
+  if(e.key!=='Enter')return;
+  e.preventDefault();
+  const q=$('#ltag').value.trim().toLowerCase(),ok=[];
+  st.lots.forEach(l=>(l.weights||[]).forEach((w,i)=>{if(liveTag(l,i).toLowerCase()===q&&liveFree(l).includes(i))ok.push([l,i])}));
+  if(ok.length===1)livePick(...ok[0]);
+};
 const saleTotal=()=>isLive()?num($('#lagreed').value):num($('#lqty').value)*num($('#lprice').value);
 /** "T12, T15": the tags of the animals of a live sale. */
 function liveTags(x){const l=lotOf(x.lot);return (x.idxs||[]).map(i=>l?(l.tags||[])[i]||l.code+'-'+(Number(i)+1):'?').join(', ')}
@@ -1723,7 +1764,7 @@ function ltot(){const t=saleTotal(),n=isLive()?liveChosen().length:0;$('#ltot').
 $('#lqty').oninput=$('#lprice').oninput=$('#lagreed').oninput=ltot;
 $('#lcust').onchange=()=>{$('#lnewl').hidden=$('#lcust').value!=='__new';syncRep();lstockInfo();autoPrice()};
 $('#lfrom').onchange=$('#lto').onchange=$('#lcq').oninput=salesTab;
-$('#openL').onclick=()=>{st.editSale=null;anSel($('#lan'));$('#lttl').textContent='Record sale';$('#saveL').textContent='Save sale';$('#ldl').hidden=true;$('#ldate').hidden=false;$('#lnewl').hidden=true;$('#lstat').textContent='';$('#ldate').textContent=__('Sale date: :date',{date:$('#date').value});$('#lcust').value='__none';$('#lnewl').hidden=true;$('#lagreed').value='';$('#ldlg').showModal();lunits();liveForm();syncRep();lstockInfo();autoPrice();$('#lqty').focus()};
+$('#openL').onclick=()=>{st.editSale=null;anSel($('#lan'));$('#lttl').textContent='Record sale';$('#saveL').textContent='Save sale';$('#ldl').hidden=true;$('#ldate').hidden=false;$('#lnewl').hidden=true;$('#lstat').textContent='';$('#ldate').textContent=__('Sale date: :date',{date:$('#date').value});$('#lcust').value='__none';$('#lnewl').hidden=true;$('#lagreed').value='';$('#ltag').value='';$('#ltagres').textContent='';$('#ldlg').showModal();lunits();liveForm();syncRep();lstockInfo();autoPrice();$('#lqty').focus()};
 $('#closeL').onclick=()=>$('#ldlg').close();
 function openSaleEdit(s){
   st.editSale=s;
@@ -1734,7 +1775,7 @@ function openSaleEdit(s){
   anSel($('#lan'),recAn(s));$('#litem').value=s.item;lunits();$('#lunit').value=s.unit;
   syncRep();if(!$('#lrep').disabled)$('#lrep').value=s.rep||'';
   $('#lqty').value=s.qty;$('#lpaid').value=s.paid||s.paid===0?s.paid:'';
-  $('#lagreed').value=s.item==='Live'?s.total:'';liveForm();
+  $('#lagreed').value=s.item==='Live'?s.total:'';$('#ltag').value='';$('#ltagres').textContent='';liveForm();
   if(s.item==='Live'&&[...$('#llot').options].some(o=>o.value===s.lot)){$('#llot').value=s.lot;liveAnimals()}
   $('#ldlg').showModal();lstockInfo();autoPrice();
 }

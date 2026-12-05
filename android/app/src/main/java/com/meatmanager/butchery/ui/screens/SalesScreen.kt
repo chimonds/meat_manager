@@ -148,12 +148,14 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
     var lotChoice by rememberSaveable { mutableStateOf<String?>(null) }
     var tickedText by rememberSaveable { mutableStateOf("") }
     var agreed by rememberSaveable { mutableStateOf("") }
+    var tagQuery by rememberSaveable { mutableStateOf("") }
+    var tagNote by rememberSaveable { mutableStateOf<String?>(null) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by rememberSaveable { mutableStateOf(false) }
 
     val live = item == LIVE
-    val liveAnimalType = animalChoice ?: lookups?.animals?.firstOrNull()?.id ?: "goat"
-    val liveList = rememberLoad(vm, if (live) liveAnimalType else null) { if (live) liveAnimals(liveAnimalType) else emptyList() }
+    // Every animal type at once, so a tag can be found whatever type is chosen.
+    val liveList = rememberLoad(vm, live) { if (live) liveAnimals() else emptyList() }
 
     val l = lookups
     if (l == null) {
@@ -258,6 +260,16 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
             Picker(t("Animal type"), l.animals.map { it.id to t(it.name) }, animal, { animalChoice = it }, Modifier.fillMaxWidth())
             Picker(t("Item"), l.items.map { it to itemLabel(it) }, item, { item = it }, Modifier.fillMaxWidth())
             if (live) {
+                LiveTagSearch(liveList.data.orEmpty(), l::animalName, tagQuery, { tagQuery = it; tagNote = null }, tagNote) { a ->
+                    // One sale takes animals from one delivery: picking from another delivery starts the ticks again.
+                    val other = a.lot != lotId && tickedHere.isNotEmpty()
+                    animalChoice = a.animal
+                    lotChoice = a.lot
+                    tickedText = (if (a.lot == lotId) ticked + a.idx else setOf(a.idx)).joinToString(",")
+                    tagQuery = ""
+                    tagNote = t("Ticked :tag.", "tag" to a.tag) +
+                        if (other) " " + t("Animals of one sale come from one delivery, so the animals ticked in the other delivery were cleared.") else ""
+                }
                 LiveAnimalsPicker(lots, lotId, liveList.loading, liveList.error, ticked, { lotChoice = it }, { tickedText = it.joinToString(",") })
                 NumberField(t("Price agreed with the buyer (for all the animals ticked) *"), agreed, { agreed = it }, Modifier.fillMaxWidth())
                 Message(if (tickedHere.isNotEmpty()) t("Animals ticked: :n.", "n" to tickedHere.size.toString()) else null)
@@ -303,6 +315,35 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
             }
             Message(error, isError = true)
             Button(onClick = ::save, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) t("Saving…") else t("Save sale")) }
+        }
+    }
+}
+
+/**
+ * Finding an animal to sell alive by its tag, among the animals still waiting of every type.
+ * Up to six matches are offered (exact matches first); tapping one ticks it.
+ */
+@Composable
+private fun LiveTagSearch(waiting: List<WaitingAnimal>, typeName: (String) -> String, query: String, onQuery: (String) -> Unit, note: String?, onPick: (WaitingAnimal) -> Unit) {
+    OutlinedTextField(query, onQuery, label = { Text(t("Find an animal by tag")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    val q = query.trim().lowercase()
+    if (q.isEmpty()) {
+        Message(note)
+        return
+    }
+    val hits = waiting.filter { q in it.tag.lowercase() }
+    val shown = hits.filter { it.tag.lowercase() == q }.ifEmpty { hits }.take(6)
+    if (shown.isEmpty()) {
+        Message(t("No waiting animal has that tag. It may be slaughtered or sold already."))
+        return
+    }
+    shown.forEach { a ->
+        Card(Modifier.fillMaxWidth().clickable { onPick(a) }) {
+            Text(
+                listOf(a.tag, typeName(a.animal), a.lotCode, genderLabel(a.gender), t(":kg kg live", "kg" to f1(a.liveKg))).filter { it.isNotBlank() }.joinToString(" · "),
+                Modifier.padding(14.dp),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }

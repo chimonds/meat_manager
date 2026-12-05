@@ -1071,5 +1071,9 @@
     "This animal was sold alive, so it cannot be slaughtered.": "Mnyama huyu aliuzwa akiwa hai, kwa hiyo hawezi kuchinjwa.",
     "Animal :tag was sold alive, so it cannot be removed.": "Mnyama :tag aliuzwa akiwa hai, kwa hiyo hawezi kuondolewa.",
     "The delivery date cannot be after :date, when an animal from it was sold alive.": "Tarehe ya shehena haiwezi kuwa baada ya :date, mnyama wake alipouzwa akiwa hai.",
-    "This delivery cannot be removed because some of its animals were already slaughtered or sold alive. Remove those slaughter records or sales first.": "Shehena hii haiwezi kuondolewa kwa sababu baadhi ya wanyama wake wameshachinjwa au kuuzwa wakiwa hai. Ondoa kwanza rekodi hizo za kuchinja au mauzo."
+    "This delivery cannot be removed because some of its animals were already slaughtered or sold alive. Remove those slaughter records or sales first.": "Shehena hii haiwezi kuondolewa kwa sababu baadhi ya wanyama wake wameshachinjwa au kuuzwa wakiwa hai. Ondoa kwanza rekodi hizo za kuchinja au mauzo.",
+    "Find an animal by tag": "Tafuta mnyama kwa namba ya alama",
+    "Ticked :tag.": "Umeweka alama kwa :tag.",
+    "Animals of one sale come from one delivery, so the animals ticked in the other delivery were cleared.": "Wanyama wa mauzo moja hutoka kwenye shehena moja, kwa hiyo alama za wanyama wa shehena nyingine zimeondolewa.",
+    "No waiting animal has that tag. It may be slaughtered or sold already.": "Hakuna mnyama anayesubiri mwenye alama hiyo. Huenda ameshachinjwa au kuuzwa."
 }

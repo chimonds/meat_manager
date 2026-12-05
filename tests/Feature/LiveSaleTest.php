@@ -141,4 +141,14 @@ class LiveSaleTest extends TestCase
             ->assertJsonPath('message', 'Walk-in customers pay in full at the sale. To sell on credit, choose or add a named customer.');
         $this->assertDatabaseCount('sales', 0);
     }
+
+    public function test_the_animals_for_sale_alive_cover_every_animal_type_unless_one_is_asked_for(): void
+    {
+        $this->receive(['G1']);
+        $this->postJson('/api/v1/deliveries', ['date' => '2026-11-02', 'animal' => 'sheep', 'supplier' => 'Kajiado Farm', 'cost' => 5000,
+            'animals' => [$this->animal('S1')]])->assertCreated();
+
+        $this->getJson('/api/v1/sales/live-animals')->assertOk()->assertJsonCount(2);
+        $this->getJson('/api/v1/sales/live-animals?animal=sheep')->assertOk()->assertJsonCount(1)->assertJsonPath('0.tag', 'S1');
+    }
 }
