@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Branding
 {
-    public const DEFAULT_NAME = 'Butchery log';
+    public const DEFAULT_NAME = 'ButcheryPro';
 
     public const DEFAULT_DESCRIPTION = 'Receiving, slaughter, sales and payments';
 

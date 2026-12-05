@@ -10,7 +10,7 @@ class MakeAdmin extends Command
 {
     protected $signature = 'butchery:admin {email} {--name=}';
 
-    protected $description = 'Create a Butchery log administrator (asks for the password)';
+    protected $description = 'Create a ButcheryPro administrator (asks for the password)';
 
     public function handle(): int
     {

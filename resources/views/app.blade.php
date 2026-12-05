@@ -602,7 +602,7 @@
 <h2>Name, description and logo</h2>
 <div class="msg">Shown at the top of every page, on the sign-in page, as the browser tab icon, and in the Android app. Leave the name or description empty to use the standard one.</div>
 <div id="setstat" class="msg" role="status"></div>
-<label>Application name<input id="setname" maxlength="80" autocomplete="off" placeholder="Butchery log"></label>
+<label>Application name<input id="setname" maxlength="80" autocomplete="off" placeholder="ButcheryPro"></label>
 <label>Description<input id="setdesc" maxlength="160" autocomplete="off" placeholder="Receiving, slaughter, sales and payments"></label>
 <div class="setlogo">
 <div class="logo" id="setprev" aria-hidden="true"></div>

@@ -21,8 +21,8 @@ class BrandingTest extends TestCase
 
     public function test_the_standard_name_and_description_are_shown_until_changed(): void
     {
-        $this->get('/login')->assertSee('<title>Sign in · Butchery log</title>', false)->assertSee('Receiving, slaughter, sales and payments');
-        $this->getJson('/api/v1/brand')->assertOk()->assertJsonPath('name', 'Butchery log')->assertJsonPath('logo', null);
+        $this->get('/login')->assertSee('<title>Sign in · ButcheryPro</title>', false)->assertSee('Receiving, slaughter, sales and payments');
+        $this->getJson('/api/v1/brand')->assertOk()->assertJsonPath('name', 'ButcheryPro')->assertJsonPath('logo', null);
         $this->get('/brand/logo')->assertNotFound();
     }
 
@@ -47,7 +47,7 @@ class BrandingTest extends TestCase
         $this->actingAs($admin)->post('/api/branding', ['name' => 'Kajiado Meats', 'logo' => $this->png()], ['Accept' => 'application/json'])->assertOk();
 
         $this->actingAs($admin)->post('/api/branding', ['name' => '', 'description' => '', 'removeLogo' => '1'], ['Accept' => 'application/json'])
-            ->assertOk()->assertJsonPath('name', 'Butchery log')->assertJsonPath('hasLogo', false);
+            ->assertOk()->assertJsonPath('name', 'ButcheryPro')->assertJsonPath('hasLogo', false);
         $this->get('/brand/logo')->assertNotFound();
     }
 
