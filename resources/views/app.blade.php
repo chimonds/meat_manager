@@ -115,6 +115,7 @@
 <label>Supplier<select id="rsup"></select></label>
 <label>Search animal by tag (all dates)<input id="rtag" autocomplete="off" placeholder="Type the tag number"></label>
 </div>
+<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px"><span id="rxmsg" class="msg" role="status"></span><button class="x" id="rXlsx" type="button">Download Excel</button></div>
 <div class="wrap" id="listR"></div>
 </section>
 

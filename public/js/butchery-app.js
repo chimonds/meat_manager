@@ -238,7 +238,7 @@ function live(){
   const sf=$('#sfrom').value,stt=$('#sto').value;
   const sq=$('#ssearch').value.trim().toLowerCase(),sv=$('#ssup').value,sani=$('#sani').value,rani=$('#rani').value;
   const sr=st.sl.filter(s=>(!sani||slAn(s)===sani)&&(!sv||(lotOf(s.lot)||{}).supplier===sv)&&(sq?String(s.tag).toLowerCase().includes(sq):((!sf||s.date>=sf)&&(!stt||s.date<=stt)))&&(!$('#syld').value||($('#syld').value==='bad'?oddY(s):!s.condemned&&!oddY(s)))).sort((a,b)=>num(b.at)-num(a.at));
-  const lr=st.lots.filter(l=>(!rani||lotAn(l)===rani)&&(rq||((!rf||l.date>=rf)&&(!rt||l.date<=rt)))&&(!rc||(l.weights||[]).some((w,i)=>cnd(l,i)===rc))&&(!rs||l.supplier===rs)&&(!rq||(l.tags||[]).some(t=>String(t).toLowerCase().includes(rq)))).sort(byNew);
+  const lr=st.lots.filter(l=>(!rani||lotAn(l)===rani)&&(rq||((!rf||l.date>=rf)&&(!rt||l.date<=rt)))&&(!rc||(l.weights||[]).some((w,i)=>cnd(l,i)===rc))&&(!rs||l.supplier===rs)&&(!rq||(l.tags||[]).some(t=>String(t).toLowerCase().includes(rq)))).sort(byNew);st.lr=lr;
   fill($('#listR'),['Code','Animal','Date','Supplier','Animals','Live kg','Paid','Per animal','By'],
     lr.map(l=>[esc(l.code),esc(anName(lotAn(l))),esc(l.date),esc(l.supplier),l.count,f1(l.liveKg),esc(l.cost),num(l.count)?fm(num(l.cost)/num(l.count)):'–',esc(l.by)]),lr.map(l=>'lots/'+l.id),lr.map(goatRows),st.edit?i=>{const b=document.createElement('button');b.className='x';b.textContent=__('Edit');b.onclick=()=>openLotEdit(lr[i]);return b}:null);
   fill($('#listS'),['Tag','Animal','Date','Delivery','Supplier','Carcass kg','Tripe (Matumbo) kg','Yield','Status','By'],
@@ -2249,6 +2249,37 @@ $('#stPrint').onclick=async()=>{
   let dl=null;try{dl=await claude.use('downloads')}catch(e){}
   if(!dl)return m('Downloads are not available in this browser.',1);
   try{await dl.save({filename:'statement-'+d.c.name.replace(/[^\w]+/g,'-')+'-'+today()+'.pdf',data:stmtPdf(d)});m('PDF ready.')}
+  catch(e){if(!e||e.code!=='declined')m('Could not save the file. Try again.',1)}
+};
+/** Receiving: the deliveries the filters show, one row each, and their animals on a second sheet. */
+$('#rXlsx').onclick=async()=>{
+  const m=(t,w)=>{const e=$('#rxmsg');e.textContent=t;e.className='msg'+(w?' warn':'')},lr=st.lr||[];
+  if(!lr.length)return m('Nothing found for this selection.',1);
+  if(typeof XLSX==='undefined')return m('The Excel tool did not load. Refresh the page and try again.',1);
+  let dl=null;try{dl=await claude.use('downloads')}catch(e){}
+  if(!dl)return m('Downloads are not available in this browser.',1);
+  const r2=x=>Math.round(num(x)*100)/100,row=(h,v)=>Object.fromEntries(h.map((k,i)=>[__(k),v[i]]));
+  const DH=['Code','Animal','Date','Supplier','Animals','Live kg','Paid','Per animal','By'];
+  const dels=lr.map(l=>row(DH,[l.code,anName(lotAn(l)),l.date,l.supplier||'',num(l.count),r2(l.liveKg),r2(l.cost),num(l.count)?r2(num(l.cost)/num(l.count)):'',l.by||'']));
+  const AH=['Delivery','Animal','Date','Supplier','Tag','Gender','Live kg','Status','Carcass kg','Yield'],rc=$('#rcond').value,rq=st.q;
+  const anims=[];
+  lr.forEach(l=>{
+    const tg=l.tags||[],sold=soldLive(l.id);
+    (l.weights||[]).forEach((w,i)=>{
+      const tag=String(tg[i]||l.code+'-'+(i+1));
+      if(rc&&cnd(l,i)!==rc)return;
+      if(rq&&!tag.toLowerCase().includes(rq))return;
+      const s=st.sl.find(z=>z.lot===l.id&&z.idx===i),sl=s?null:sold.get(i);
+      const status=s?(s.condemned?__('Condemned'):__('Slaughtered :date',{date:s.date})):sl?__('Sold live :date',{date:sl.date}):cn(cnd(l,i));
+      anims.push(row(AH,[l.code,anName(lotAn(l)),l.date,l.supplier||'',tag,gtxt(l,i),r2(w),status,s&&!s.condemned?r2(s.carcassKg):'',s&&!s.condemned?Math.round(yieldOf(s)*10)/10:'']));
+    });
+  });
+  const wb=XLSX.utils.book_new(),ws1=XLSX.utils.json_to_sheet(dels),ws2=XLSX.utils.json_to_sheet(anims.length?anims:[row(AH,AH.map(()=>''))]);
+  ws1['!cols']=[{wch:12},{wch:10},{wch:12},{wch:24},{wch:9},{wch:10},{wch:12},{wch:12},{wch:16}];
+  ws2['!cols']=[{wch:12},{wch:10},{wch:12},{wch:24},{wch:14},{wch:9},{wch:10},{wch:24},{wch:11},{wch:8}];
+  XLSX.utils.book_append_sheet(wb,ws1,__('Deliveries').slice(0,31));
+  XLSX.utils.book_append_sheet(wb,ws2,__('Animals').slice(0,31));
+  try{await dl.save({filename:'receiving-'+today()+'.xlsx',data:XLSX.write(wb,{bookType:'xlsx',type:'array'})});m('Excel file ready.')}
   catch(e){if(!e||e.code!=='declined')m('Could not save the file. Try again.',1)}
 };
 $('#stXlsx').onclick=async()=>{
