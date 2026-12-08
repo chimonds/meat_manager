@@ -807,6 +807,26 @@ function hbarChart(c,items,unit){
   });
   c.append(sv);
 }
+/** Pie of the items' shares, with a legend giving each item's value and percentage. */
+function pieChart(c,items){
+  const W=600,H=190,cx=95,cy=95,r=80,tot=items.reduce((a,x)=>a+x.v,0),pt=t=>(cx+r*Math.sin(t))+','+(cy-r*Math.cos(t));
+  const sv=svgEl('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Pie chart'});
+  let t0=0;
+  items.forEach((it,i)=>{
+    if(it.v<=0)return;
+    const t1=t0+it.v/tot*2*Math.PI,pc=Math.round(it.v/tot*100)+'%';
+    const sl=it.v>=tot?svgEl('circle',{cx,cy,r,fill:it.c}):svgEl('path',{d:'M'+cx+','+cy+'L'+pt(t0)+'A'+r+','+r+' 0 '+(t1-t0>Math.PI?1:0)+' 1 '+pt(t1)+'Z',fill:it.c,stroke:'var(--sf)','stroke-width':2});
+    sl.onpointermove=ev=>showTip(ev,it.n,[{v:fm(it.v),n:pc,c:it.c}]);sl.onpointerleave=hideTip;sv.append(sl);
+    t0=t1;
+  });
+  items.forEach((it,i)=>{
+    const y=60+i*44;
+    sv.append(svgEl('rect',{x:210,y:y-11,width:12,height:12,rx:2,fill:it.c}));
+    sv.append(svgEl('text',{x:230,y,fill:'var(--ink)'},it.n));
+    sv.append(svgEl('text',{x:230,y:y+20,fill:'var(--ink)','font-weight':600},fm(it.v)+'  ·  '+(tot?Math.round(it.v/tot*100):0)+'%'));
+  });
+  c.append(sv);
+}
 const TILEC=['#2a78d6','#eb6834','#7c5cd6','#1f9e98','#d6447f','#d49a10','#5f7089','#2493c9','#a0703f'];
 function chartsTab(){
   const el=$('#charts');if(!el)return;
@@ -2172,9 +2192,9 @@ function evOf(c){
   const ev=[];
   st.sales.filter(x=>x.cust===c.id).forEach(x=>{
     ev.push({d:x.date,at:num(x.at),k:0,ty:'sale',desc:__('Sale: :product',{product:pil(x)})+' '+fm(x.qty)+' '+x.unit+' @ '+fm(x.price),dr:num(x.total),cr:0});
-    if(num(x.paid)>0)ev.push({d:x.date,at:num(x.at),k:1,desc:__('Paid at sale'),dr:0,cr:num(x.paid)});
+    if(num(x.paid)>0)ev.push({d:x.date,at:num(x.at),k:1,ty:'pay',desc:__('Paid at sale'),dr:0,cr:num(x.paid)});
   });
-  st.pays.filter(x=>x.cust===c.id).forEach(x=>ev.push({d:x.date,at:num(x.at),k:1,desc:__('Payment')+(x.method?' ('+__(x.method)+')':'')+(x.note?' – '+x.note:''),dr:0,cr:num(x.amount)}));
+  st.pays.filter(x=>x.cust===c.id).forEach(x=>ev.push({d:x.date,at:num(x.at),k:1,ty:'pay',desc:__('Payment')+(x.method?' ('+__(x.method)+')':'')+(x.note?' – '+x.note:''),dr:0,cr:num(x.amount)}));
   adjsOk().filter(a=>a.cust===c.id).forEach(a=>{const sl=st.sales.find(x=>x.id===a.sale);ev.push({d:a.date,at:num(a.at),k:a.type==='debit'?0:1,desc:__(a.type==='debit'?'Debit note':'Credit note')+(sl?' ('+__('sale :date :product',{date:sl.date,product:pil(sl)})+')':'')+(a.reason?' – '+a.reason:''),dr:a.type==='debit'?num(a.amount):0,cr:a.type==='debit'?0:num(a.amount)})});
   ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.at-b.at||a.k-b.k);
   return ev;
@@ -2195,6 +2215,12 @@ function stmtSeries(d){
   if(!sales.some(v=>v))return null;
   return {...bk,sales,sub:__(bk.weekly?':period · by week':':period · by day',{period:__(':from to :to',{from:d.f||bk.keys[0],to:d.t||bk.keys[bk.keys.length-1]})})};
 }
+/** Total sales (an owed opening balance counts as sales) and total payments in the statement period; null when there were neither. */
+function stmtSplit(d){
+  const sales=Math.max(d.open,0)+d.rows.filter(e=>e.ty==='sale').reduce((a,e)=>a+e.dr,0),pays=d.rows.filter(e=>e.ty==='pay').reduce((a,e)=>a+e.cr,0);
+  if(!sales&&!pays)return null;
+  return {sales,pays,sub:__(':from to :to',{from:d.f||__('start'),to:d.t||today()})};
+}
 $('#pfStmt').onclick=()=>{
   const d=stmtData();if(!d)return;
   $('#sgdlg').close();
@@ -2211,6 +2237,12 @@ $('#pfStmt').onclick=()=>{
   if(ch){
     const c=vcard('Sales',ch.sub);c.style.marginTop='14px';
     lineChart(c,ch.keys,[{n:__('Sales'),v:ch.sales,c:'var(--v1)'}],ch.lab,{peak:true});
+    $('#stbody').append(c);
+  }
+  const sp=stmtSplit(d);
+  if(sp){
+    const c=vcard('Sales and payments',sp.sub);c.style.marginTop='14px';
+    pieChart(c,[{n:__('Sales'),v:sp.sales,c:'var(--v1)'},{n:__('Payments'),v:sp.pays,c:'var(--v3)'}]);
     $('#stbody').append(c);
   }
   $('#stdlg').showModal();
@@ -2263,7 +2295,12 @@ function stmtPdf(d){
   const ch=stmtSeries(d),CH=220;
   if(ch){
     if(y-CH<50){pages.push(pg);pg=[];y=800}
-    pg.push(...pdfLineChart(ch,X,y-14,515,CH-14));
+    pg.push(...pdfLineChart(ch,X,y-14,515,CH-14));y-=CH;
+  }
+  const sp=stmtSplit(d),PH=190;
+  if(sp){
+    if(y-PH<50){pages.push(pg);pg=[];y=800}
+    pg.push(...pdfPieChart(sp,X,y-14));
   }
   pages.push(pg);
   return mkPdf(pages);
@@ -2288,6 +2325,34 @@ function pdfLineChart(ch,x0,top,W,H){
     out.push({raw:'1 g '+s.rgb+' RG 1.8 w '+f(px+3.5)+' '+f(py)+' m '+[0,1,2,3].map(q=>{const a=Math.PI/2*q,b=a+Math.PI/2,k=0.5523*3.5;return f(px+3.5*Math.cos(a)-k*Math.sin(a))+' '+f(py+3.5*Math.sin(a)+k*Math.cos(a))+' '+f(px+3.5*Math.cos(b)+k*Math.sin(b))+' '+f(py+3.5*Math.sin(b)-k*Math.cos(b))+' '+f(px+3.5*Math.cos(b))+' '+f(py+3.5*Math.sin(b))+' c'}).join(' ')+' b'});
     const lb=fm(s.v[p]),lw=lb.length*cw(8);
     out.push({x:f(px-L<30?px-3:R-px<30?px-lw+3:px-lw/2),y:f(py+8),t:lb,b:1,z:8});
+  });
+  return out;
+}
+/** Draws the statement's sales against payments pie, with values and percentages, as PDF items below (x0, top). */
+function pdfPieChart(sp,x0,top){
+  const out=[],f=v=>(Math.round(v*100)/100).toString(),r=62,cx=x0+r+8,cy=top-40-r,tot=sp.sales+sp.pays;
+  const S=[{n:__('Sales'),v:sp.sales,rgb:'0.165 0.471 0.839'},{n:__('Payments'),v:sp.pays,rgb:'0.18 0.62 0.333'}];
+  const P=t=>[cx+r*Math.sin(t),cy+r*Math.cos(t)];
+  out.push({x:x0,y:top-12,t:__('Sales and payments'),b:1,z:11});
+  out.push({x:x0,y:top-24,t:sp.sub,z:8,c:'0.45'});
+  let t0=0;
+  S.forEach(s=>{
+    if(s.v<=0)return;
+    const t1=t0+s.v/tot*2*Math.PI,n=Math.max(1,Math.ceil((t1-t0)/(Math.PI/2))),st=(t1-t0)/n,k=4/3*Math.tan(st/4)*r;
+    let d=(s.v>=tot?'':f(cx)+' '+f(cy)+' m '+P(t0).map(f).join(' ')+' l ');
+    if(s.v>=tot)d+=P(t0).map(f).join(' ')+' m ';
+    for(let i=0;i<n;i++){
+      const a=t0+st*i,b=a+st,[ax,ay]=P(a),[bx,by]=P(b);
+      d+=f(ax+k*Math.cos(a))+' '+f(ay-k*Math.sin(a))+' '+f(bx-k*Math.cos(b))+' '+f(by+k*Math.sin(b))+' '+f(bx)+' '+f(by)+' c ';
+    }
+    out.push({raw:s.rgb+' rg 1 1 1 RG 1.5 w '+d+'b'});
+    t0=t1;
+  });
+  S.forEach((s,i)=>{
+    const y=top-58-i*40,lx=cx+r+40;
+    out.push({raw:s.rgb+' rg '+lx+' '+(y-1)+' 9 9 re f'});
+    out.push({x:lx+16,y,t:s.n,z:9});
+    out.push({x:lx+16,y:y-15,t:fm(s.v)+'  -  '+(tot?Math.round(s.v/tot*100):0)+'%',b:1,z:9});
   });
   return out;
 }
