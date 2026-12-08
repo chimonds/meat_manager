@@ -144,7 +144,7 @@ class SaleController extends ApiController
             return $this->fail('Walk-in customers pay in full at the sale. To sell on credit, choose or add a named customer.', 422, 'invalid_argument');
         }
         $unit = match ($item) {
-            'Head' => 'pcs',
+            'Head', 'Skin' => 'pcs',
             'Carcass', 'Tripe' => 'kg',
             default => $data['unit'] ?? 'pcs',
         };
@@ -155,7 +155,7 @@ class SaleController extends ApiController
             if ($stock !== null && $qty > $stock + 1e-9) {
                 return $this->fail(__('Not enough stock. Only :qty :unit of :product left in :room.', [
                     'qty' => rtrim(rtrim(number_format($stock, 3, '.', ''), '0'), '.'),
-                    'unit' => $item === 'Head' ? 'pcs' : 'kg',
+                    'unit' => in_array($item, ['Head', 'Skin'], true) ? 'pcs' : 'kg',
                     'product' => $this->product($animal['name'], $item),
                     'room' => $room['name'],
                 ]), 422, 'invalid_argument');

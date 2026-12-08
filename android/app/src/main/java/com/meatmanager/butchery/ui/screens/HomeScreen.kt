@@ -88,7 +88,7 @@ fun HomeScreen(vm: AppViewModel, user: User, open: (String) -> Unit) {
                 item { Text(t("Cold room stock"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp)) }
                 items(rooms) { room ->
                     // One line per animal type with stock; goat always shows, as before animal types.
-                    val lines = room.stock.filter { (animal, s) -> animal == "goat" || s.carcass != 0.0 || s.tripe != 0.0 || s.head != 0.0 }
+                    val lines = room.stock.filter { (animal, s) -> animal == "goat" || s.carcass != 0.0 || s.tripe != 0.0 || s.head != 0.0 || s.skin != 0.0 }
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp)) {
                             Text(room.name, style = MaterialTheme.typography.titleSmall)
@@ -97,7 +97,7 @@ fun HomeScreen(vm: AppViewModel, user: User, open: (String) -> Unit) {
                             }
                             lines.forEach { (animal, s) ->
                                 Text(
-                                    t(":animal: carcass :carcass kg · tripe :tripe kg · heads :heads", "animal" to (lookups?.animalName(animal) ?: animal), "carcass" to fm(s.carcass), "tripe" to fm(s.tripe), "heads" to fm(s.head)),
+                                    t(":animal: carcass :carcass kg · tripe :tripe kg · heads :heads · skins :skins", "animal" to (lookups?.animalName(animal) ?: animal), "carcass" to fm(s.carcass), "tripe" to fm(s.tripe), "heads" to fm(s.head), "skins" to fm(s.skin)),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }

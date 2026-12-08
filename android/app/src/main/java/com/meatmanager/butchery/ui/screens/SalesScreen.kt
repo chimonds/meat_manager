@@ -173,7 +173,7 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
     val rep = l.reps.firstOrNull { it.id == repId }
     val room = l.coldRooms.firstOrNull { it.id == rep?.coldRoom }
     val unit = when (item) {
-        "Head" -> "pcs"
+        "Head", "Skin" -> "pcs"
         "Carcass", "Tripe" -> "kg"
         else -> unitChoice
     }
@@ -193,7 +193,7 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
         else -> 0.0
     }
     val paidAmount = num(paid) ?: if (walkIn) total else 0.0
-    val stock = room?.let { r -> if (item in listOf("Carcass", "Tripe", "Head")) r.stock[animal]?.of(item) ?: 0.0 else null }
+    val stock = room?.let { r -> if (item in listOf("Carcass", "Tripe", "Head", "Skin")) r.stock[animal]?.of(item) ?: 0.0 else null }
 
     fun save() {
         error = when {
@@ -274,7 +274,7 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
                 NumberField(t("Price agreed with the buyer (for all the animals ticked) *"), agreed, { agreed = it }, Modifier.fillMaxWidth())
                 Message(if (tickedHere.isNotEmpty()) t("Animals ticked: :n.", "n" to tickedHere.size.toString()) else null)
             }
-            if (item == "Skin" || item == "Other") {
+            if (item == "Other") {
                 Picker(t("Unit"), listOf("kg" to "kg", "pcs" to "pcs"), unitChoice, { unitChoice = it }, Modifier.fillMaxWidth())
             }
             if (!live) NumberField(t("Quantity"), qty, { qty = it }, Modifier.fillMaxWidth(), suffix = unit)

@@ -88,7 +88,7 @@ data class AnimalType(
 @Serializable
 data class Provider(val id: String, val name: String, val role: String)
 
-/** [stock]: animal type id → stock of that animal type's carcass, tripe and heads. */
+/** [stock]: animal type id → stock of that animal type's carcass, tripe, heads and skins. */
 @Serializable
 data class ColdRoom(val id: String, val name: String, val stock: Map<String, Stock> = emptyMap())
 
@@ -97,12 +97,14 @@ data class Stock(
     @SerialName("Carcass") val carcass: Double = 0.0,
     @SerialName("Tripe") val tripe: Double = 0.0,
     @SerialName("Head") val head: Double = 0.0,
+    @SerialName("Skin") val skin: Double = 0.0,
 ) {
-    /** Stock of a tracked item, or null for items that are not counted (Skin, Other). */
+    /** Stock of a tracked item, or null for items that are not counted (Other). */
     fun of(item: String): Double? = when (item) {
         "Carcass" -> carcass
         "Tripe" -> tripe
         "Head" -> head
+        "Skin" -> skin
         else -> null
     }
 }

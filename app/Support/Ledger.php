@@ -14,11 +14,14 @@ class Ledger
     /** Items sold, as the page names them. */
     public const ITEMS = ['Carcass', 'Head', 'Skin', 'Tripe', 'Other'];
 
+    /** Skins are kept from this day: animals slaughtered before it add no skin to the cold room. */
+    public const SKINS_FROM = '2026-12-08';
+
     /** Items whose stock is tracked in cold rooms. */
-    public const STOCKED = ['Carcass', 'Tripe', 'Head'];
+    public const STOCKED = ['Carcass', 'Tripe', 'Head', 'Skin'];
 
     /**
-     * Stock of one item of one animal type in one cold room, or null for items that are not tracked (Skin, Other).
+     * Stock of one item of one animal type in one cold room, or null for items that are not tracked (Other).
      */
     public function stock(string $animal, string $item, string $coldRoomId): ?float
     {
@@ -31,10 +34,11 @@ class Ledger
 
     /**
      * Stock of each tracked item per cold room and animal type. Opening stock entered on a
-     * cold room dates from before animal types, so it counts as goat.
+     * cold room dates from before animal types, so it counts as goat. Each animal slaughtered
+     * and not condemned adds one head, and one skin when slaughtered on or after SKINS_FROM.
      *
      * @param  list<string>|null  $coldRoomIds  null for every cold room
-     * @return array<string, array<string, array{Carcass: float, Tripe: float, Head: float}>>
+     * @return array<string, array<string, array{Carcass: float, Tripe: float, Head: float, Skin: float}>>
      */
     public function stockByRoom(?array $coldRoomIds = null): array
     {
@@ -45,7 +49,7 @@ class Ledger
 
         $out = [];
         $add = function (string $room, string $animal, string $item, float $qty) use (&$out) {
-            $out[$room][$animal] ??= ['Carcass' => 0.0, 'Tripe' => 0.0, 'Head' => 0.0];
+            $out[$room][$animal] ??= ['Carcass' => 0.0, 'Tripe' => 0.0, 'Head' => 0.0, 'Skin' => 0.0];
             $out[$room][$animal][$item] += $qty;
         };
         foreach ($ids as $id) {
@@ -55,17 +59,19 @@ class Ledger
                 $add($id, Collections::DEFAULT_ANIMAL, 'Carcass', (float) $room->opening_carcass_kg);
                 $add($id, Collections::DEFAULT_ANIMAL, 'Tripe', (float) $room->opening_tripe_kg);
                 $add($id, Collections::DEFAULT_ANIMAL, 'Head', (float) $room->opening_heads);
+                $add($id, Collections::DEFAULT_ANIMAL, 'Skin', (float) $room->opening_skins);
             }
         }
 
         $slaughtered = DB::table('slaughters')->where('condemned', false)->whereIn('cold_room_id', $ids)
             ->groupBy('cold_room_id', 'animal')
-            ->selectRaw('cold_room_id, animal, SUM(carcass_kg) AS carcass, SUM(tripe_kg) AS tripe, COUNT(*) AS heads')
+            ->selectRaw('cold_room_id, animal, SUM(carcass_kg) AS carcass, SUM(tripe_kg) AS tripe, COUNT(*) AS heads, SUM(CASE WHEN date >= ? THEN 1 ELSE 0 END) AS skins', [self::SKINS_FROM])
             ->get();
         foreach ($slaughtered as $s) {
             $add($s->cold_room_id, $s->animal, 'Carcass', (float) $s->carcass);
             $add($s->cold_room_id, $s->animal, 'Tripe', (float) $s->tripe);
             $add($s->cold_room_id, $s->animal, 'Head', (float) $s->heads);
+            $add($s->cold_room_id, $s->animal, 'Skin', (float) $s->skins);
         }
         foreach ([['stock_adjustments', 'cold_room_id', 1], ['stock_transfers', 'to_cold_room_id', 1], ['stock_transfers', 'from_cold_room_id', -1], ['sales', 'cold_room_id', -1]] as [$table, $roomColumn, $sign]) {
             $rows = DB::table($table)->whereIn($roomColumn, $ids)->whereIn('item', self::STOCKED)

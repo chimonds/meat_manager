@@ -358,6 +358,10 @@
 <label>Heads (pcs)<input id="crob3" type="number" inputmode="numeric" min="0" step="1"></label>
 <label>Heads cost<input id="crc3" type="number" inputmode="decimal" min="0" step="0.01"></label>
 </div>
+<div class="row2">
+<label>Skins (pcs)<input id="crob4" type="number" inputmode="numeric" min="0" step="1"></label>
+<label>Skins cost<input id="crc4" type="number" inputmode="decimal" min="0" step="0.01"></label>
+</div>
 <button class="go" id="addCr">Save cold room</button>
 </dialog>
 <div class="msg">Stock in each cold room: what was stored at slaughter, less what the sales reps assigned to that room have sold.</div>
@@ -371,7 +375,7 @@
 <div id="trinfo" class="msg"></div>
 <div id="trstat" class="msg" role="status"></div>
 <label>Animal type *<select id="tran"></select></label>
-<label>Item *<select id="tritem"><option>Carcass</option><option value="Tripe">Tripe (Matumbo)</option><option>Head</option></select></label>
+<label>Item *<select id="tritem"><option>Carcass</option><option value="Tripe">Tripe (Matumbo)</option><option>Head</option><option>Skin</option></select></label>
 <label>Move to *<select id="trto"></select></label>
 <label>Quantity *<input id="trqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
 <label>Note (optional)<input id="trwhy" autocomplete="off"></label>
@@ -385,7 +389,7 @@
 <div id="sadtxt" class="msg"></div>
 <input id="sadate" type="hidden">
 <label>Animal type *<select id="saan"></select></label>
-<label>Item *<select id="saitem"><option>Carcass</option><option value="Tripe">Tripe (Matumbo)</option><option>Head</option></select></label>
+<label>Item *<select id="saitem"><option>Carcass</option><option value="Tripe">Tripe (Matumbo)</option><option>Head</option><option>Skin</option></select></label>
 <label>Change *<select id="satype"><option value="out">Remove stock (loss, spoilage, count difference)</option><option value="in">Add stock (found, transferred in)</option></select></label>
 <label>Quantity *<input id="saqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
 <label id="sacl" hidden>Cost of the stock added (0 if none)<input id="sacost" type="number" inputmode="decimal" min="0" step="0.01"></label>
@@ -480,7 +484,10 @@
 <h2>Heads (pcs)</h2>
 <div class="stats" id="rgstatsH"></div>
 <div class="wrap" id="rgtabH"></div>
-<div class="msg">Balance b/f is the stock at the end of the previous day. New stock is carcass or tripe (Matumbo) (in kg), or heads (one per animal), from animals slaughtered that day. Total carcass is balance b/f plus new stock. Balance after sales is what is left at the end of the day. Adjustments are stock corrections and transfers (negative means stock taken out). Opening stock set on a cold room is goat stock and counts in the first balance b/f.</div>
+<h2>Skins (pcs)</h2>
+<div class="stats" id="rgstatsS"></div>
+<div class="wrap" id="rgtabS"></div>
+<div class="msg">Balance b/f is the stock at the end of the previous day. New stock is carcass or tripe (Matumbo) (in kg), or heads and skins (one of each per animal), from animals slaughtered that day. Total carcass is balance b/f plus new stock. Balance after sales is what is left at the end of the day. Adjustments are stock corrections and transfers (negative means stock taken out). Opening stock set on a cold room is goat stock and counts in the first balance b/f.</div>
 </section>
 
 <section id="chk" hidden>
@@ -506,7 +513,7 @@
 <div class="wrap"><table id="pntab"></table></div>
 <div id="pnnote" class="msg"></div>
 <h2>How animal cost is charged to sales</h2>
-<div class="msg">The purchase cost of each animal (delivery total paid ÷ animals in the delivery) is split between its carcass, tripe (Matumbo) and head using the shares of its animal type below. When a product is sold, it is charged at the average cost per kg (or per head) of that animal type's product in the sales rep's cold room, including the opening stock cost. Administrators change the shares on the Animal types page.</div>
+<div class="msg">The purchase cost of each animal (delivery total paid ÷ animals in the delivery) is split between its carcass, tripe (Matumbo), head and skin using the shares of its animal type below. When a product is sold, it is charged at the average cost per kg (or per head or skin) of that animal type's product in the sales rep's cold room, including the opening stock cost. Administrators change the shares on the Animal types page.</div>
 <div class="wrap" id="alinfo"></div>
 <h2>Data checks</h2>
 <div id="pnchk"></div>
@@ -641,12 +648,15 @@
 <label>Usual yield from (%)<input id="anylo" type="number" inputmode="decimal" min="0" max="100" step="0.5"></label>
 <label>Usual yield to (%)<input id="anyhi" type="number" inputmode="decimal" min="0" max="100" step="0.5"></label>
 </div>
-<div class="msg">How the purchase cost of each animal is split between its carcass, tripe (Matumbo) and head. The three shares must add up to 100.</div>
+<div class="msg">How the purchase cost of each animal is split between its carcass, tripe (Matumbo), head and skin. The four shares must add up to 100.</div>
 <div class="row2">
 <label>Carcass %<input id="anac" type="number" inputmode="decimal" min="0" max="100" step="1"></label>
 <label>Tripe (Matumbo) %<input id="anat" type="number" inputmode="decimal" min="0" max="100" step="1"></label>
 </div>
+<div class="row2">
 <label>Head %<input id="anah" type="number" inputmode="decimal" min="0" max="100" step="1"></label>
+<label>Skin %<input id="anas" type="number" inputmode="decimal" min="0" max="100" step="1"></label>
+</div>
 <div class="msg">Slaughter fees charged for each animal of this type (0 if none). They are recorded as expenses when the animal is slaughtered, condemned or not.</div>
 <div class="row2">
 <label>Slaughter owner fee<input id="anfo" type="number" inputmode="decimal" min="0" step="1"></label>

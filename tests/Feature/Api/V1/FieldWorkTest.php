@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\V1;
 
 use App\Models\User;
 use App\Support\DocumentStore;
+use App\Support\Ledger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -97,7 +98,28 @@ class FieldWorkTest extends TestCase
 
         $this->postJson('/api/v1/slaughters', ['lot' => $lot['id'], 'idx' => 0, 'condemned' => true])->assertCreated();
 
-        $this->getJson('/api/v1/lookups')->assertJsonPath('coldRooms.0.stock.goat.Head', 5);
+        $this->getJson('/api/v1/lookups')->assertJsonPath('coldRooms.0.stock.goat.Head', 5)->assertJsonPath('coldRooms.0.stock.goat.Skin', 0);
+    }
+
+    public function test_each_goat_slaughtered_from_the_skins_start_day_puts_its_skin_in_the_cold_room_for_sale(): void
+    {
+        $walkIn = $this->store->add('pricelists', ['name' => 'Walk-in', 'prices' => ['goat' => ['Skin' => 150]], 'at' => 2]);
+        $this->store->set('settings', 'walkin', ['pl' => $walkIn]);
+        $this->store->update('coldrooms', $this->room, ['obS' => 1]);
+        $lot = $this->receive([$this->goat('T1'), $this->goat('T2')]);
+        $this->travelTo(Ledger::SKINS_FROM.' 12:00:00');
+        foreach (['2026-11-03' => 0, Ledger::SKINS_FROM => 1] as $date => $idx) {
+            $this->postJson('/api/v1/slaughters', ['date' => $date, 'lot' => $lot['id'], 'idx' => $idx, 'carcassKg' => 15, 'tripeKg' => 3, 'coldRoom' => $this->room])->assertCreated();
+        }
+
+        $this->getJson('/api/v1/lookups')->assertJsonPath('coldRooms.0.stock.goat.Skin', 2)->assertJsonPath('coldRooms.0.stock.goat.Head', 7);
+
+        $this->postJson('/api/v1/sales', ['rep' => $this->rep, 'animal' => 'goat', 'item' => 'Skin', 'qty' => 3])
+            ->assertUnprocessable()->assertJsonPath('message', 'Not enough stock. Only 2 pcs of goat skin left in Room A.');
+        $this->postJson('/api/v1/sales', ['rep' => $this->rep, 'animal' => 'goat', 'item' => 'Skin', 'qty' => 2, 'unit' => 'kg'])
+            ->assertCreated()->assertJsonPath('unit', 'pcs')->assertJsonPath('total', 300);
+
+        $this->getJson('/api/v1/lookups')->assertJsonPath('coldRooms.0.stock.goat.Skin', 0);
     }
 
     public function test_a_walk_in_sale_uses_the_walk_in_price_and_is_paid_in_full(): void

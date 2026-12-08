@@ -170,9 +170,11 @@ class Collections
             'obC' => ['opening_carcass_kg', 'numn'],
             'obT' => ['opening_tripe_kg', 'numn'],
             'obH' => ['opening_heads', 'numn'],
+            'obS' => ['opening_skins', 'numn'],
             'obCc' => ['opening_carcass_cost', 'numn'],
             'obTc' => ['opening_tripe_cost', 'numn'],
             'obHc' => ['opening_heads_cost', 'numn'],
+            'obSc' => ['opening_skins_cost', 'numn'],
             'at' => ['at', 'ts'],
         ]],
         'stockadj' => ['table' => 'stock_adjustments', 'fields' => [
@@ -268,6 +270,7 @@ class Collections
             'allocC' => ['alloc_carcass', 'num'],
             'allocT' => ['alloc_tripe', 'num'],
             'allocH' => ['alloc_head', 'num'],
+            'allocS' => ['alloc_skin', 'num'],
             // Slaughter fees per animal of this type.
             'feeOwner' => ['fee_owner', 'num'],
             'feeSlaughter' => ['fee_slaughter', 'num'],
