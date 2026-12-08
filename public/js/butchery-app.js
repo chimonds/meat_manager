@@ -718,7 +718,7 @@ function svgEl(n,a,txt){const e=document.createElementNS(SV,n);for(const k in a)
 function niceMax(v){if(v<=0)return 1;const e=Math.pow(10,Math.floor(Math.log10(v))),m=v/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e}
 const tipEl=()=>{let t=$('#vtip');if(!t){t=document.createElement('div');t.id='vtip';t.className='vtip';t.hidden=true;document.body.append(t)}return t};
 function showTip(ev,title,rows){
-  const t=tipEl();t.innerHTML='';
+  const t=tipEl(),host=(ev.target&&ev.target.closest&&ev.target.closest('dialog[open]'))||document.body;if(t.parentNode!==host)host.append(t);t.innerHTML='';
   const h=document.createElement('div');h.style.color='var(--mu)';h.textContent=title;t.append(h);
   rows.forEach(r=>{const d=document.createElement('div');if(r.c){const k=document.createElement('span');k.className='k';k.style.borderColor=r.c;d.append(k)}const b=document.createElement('b');b.textContent=r.v;d.append(b);if(r.n){const n=document.createElement('span');n.style.color='var(--mu)';n.textContent=' '+r.n;d.append(n)}t.append(d)});
   t.hidden=false;
@@ -763,7 +763,8 @@ function colChart(c,keys,vals,lab,unit){
   });
   c.append(sv);
 }
-function lineChart(c,keys,series,lab){
+/** With opts.peak, each line's highest point gets a ring and its value instead of the end dot. */
+function lineChart(c,keys,series,lab,opts={}){
   const W=600,H=190,L=44,R=12,T=10,B=24,mx=niceMax(Math.max(...series.flatMap(x=>x.v),1)),pw=W-L-R,ph=H-T-B,n=keys.length;
   const X=i=>L+(n>1?pw*i/(n-1):pw/2),Y=v=>T+ph-v/mx*ph;
   const sv=svgEl('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Line chart'});
@@ -773,6 +774,12 @@ function lineChart(c,keys,series,lab){
     const d=se.v.map((v,i)=>(i?'L':'M')+X(i)+','+Y(v)).join('');
     sv.append(svgEl('path',{d:d+'L'+X(n-1)+','+(T+ph)+'L'+X(0)+','+(T+ph)+'Z',fill:se.c,'fill-opacity':.1}));
     sv.append(svgEl('path',{d,fill:'none',stroke:se.c,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+    if(opts.peak){
+      const p=se.v.indexOf(Math.max(...se.v)),px=X(p),an=px-L<40?'start':W-R-px<40?'end':'middle';
+      sv.append(svgEl('circle',{cx:px,cy:Y(se.v[p]),r:5,fill:'var(--sf)',stroke:se.c,'stroke-width':2.5}));
+      sv.append(svgEl('text',{x:an==='start'?px-4:an==='end'?px+4:px,y:Y(se.v[p])-10,'text-anchor':an,fill:'var(--ink)','font-weight':600},fm(se.v[p])));
+      return;
+    }
     const e=se.v.length-1;sv.append(svgEl('circle',{cx:X(e),cy:Y(se.v[e]),r:4,fill:se.c,stroke:'var(--sf)','stroke-width':2}));
   });
   const cross=svgEl('line',{y1:T,y2:T+ph,stroke:'var(--tx)','stroke-width':1,visibility:'hidden'}),dots=series.map(se=>svgEl('circle',{r:4,fill:se.c,stroke:'var(--sf)','stroke-width':2,visibility:'hidden'}));
@@ -2164,7 +2171,7 @@ function profTab(){
 function evOf(c){
   const ev=[];
   st.sales.filter(x=>x.cust===c.id).forEach(x=>{
-    ev.push({d:x.date,at:num(x.at),k:0,desc:__('Sale: :product',{product:pil(x)})+' '+fm(x.qty)+' '+x.unit+' @ '+fm(x.price),dr:num(x.total),cr:0});
+    ev.push({d:x.date,at:num(x.at),k:0,ty:'sale',desc:__('Sale: :product',{product:pil(x)})+' '+fm(x.qty)+' '+x.unit+' @ '+fm(x.price),dr:num(x.total),cr:0});
     if(num(x.paid)>0)ev.push({d:x.date,at:num(x.at),k:1,desc:__('Paid at sale'),dr:0,cr:num(x.paid)});
   });
   st.pays.filter(x=>x.cust===c.id).forEach(x=>ev.push({d:x.date,at:num(x.at),k:1,desc:__('Payment')+(x.method?' ('+__(x.method)+')':'')+(x.note?' – '+x.note:''),dr:0,cr:num(x.amount)}));
@@ -2181,6 +2188,13 @@ function stmtData(){
   const rows=ev.filter(e=>(!f||e.d>=f)&&(!t||e.d<=t)).map(e=>{run+=e.dr-e.cr;return {...e,bal:run}});
   return {c,f,t,open,rows,close:run,dr:rows.reduce((a,e)=>a+e.dr,0),cr:rows.reduce((a,e)=>a+e.cr,0)};
 }
+/** Sales in the statement period, by day (or by week for long periods); null when there were no sales. */
+function stmtSeries(d){
+  const bk=buckets(d.f,d.t,d.rows.map(e=>e.d));if(!bk)return null;
+  const sales=bk.keys.map(k=>d.rows.filter(e=>e.ty==='sale'&&bk.keyOf(e.d)===k).reduce((a,e)=>a+e.dr,0));
+  if(!sales.some(v=>v))return null;
+  return {...bk,sales,sub:__(bk.weekly?':period · by week':':period · by day',{period:__(':from to :to',{from:d.f||bk.keys[0],to:d.t||bk.keys[bk.keys.length-1]})})};
+}
 $('#pfStmt').onclick=()=>{
   const d=stmtData();if(!d)return;
   $('#sgdlg').close();
@@ -2193,6 +2207,12 @@ $('#pfStmt').onclick=()=>{
    +d.rows.map(e=>'<tr><td>'+esc(e.d)+'</td><td>'+esc(e.desc)+'</td><td>'+(e.dr?fm(e.dr):'')+'</td><td>'+(e.cr?fm(e.cr):'')+'</td><td>'+fm(e.bal)+'</td></tr>').join('')
    +'<tr><td></td><td><b>Closing balance</b></td><td><b>'+fm(d.dr)+'</b></td><td><b>'+fm(d.cr)+'</b></td><td><b>'+fm(d.close)+'</b></td></tr></tbody></table>'
    +(d.rows.length?'':'<div class="msg">No transactions in this period.</div>');
+  const ch=stmtSeries(d);
+  if(ch){
+    const c=vcard('Sales',ch.sub);c.style.marginTop='14px';
+    lineChart(c,ch.keys,[{n:__('Sales'),v:ch.sales,c:'var(--v1)'}],ch.lab,{peak:true});
+    $('#stbody').append(c);
+  }
   $('#stdlg').showModal();
 };
 document.body.appendChild($('#stdlg'));document.body.appendChild($('#sgdlg'));
@@ -2200,14 +2220,14 @@ $('#pfOpenSg').onclick=()=>$('#sgdlg').showModal();
 $('#closeSg').onclick=()=>$('#sgdlg').close();
 $('#stClose').onclick=()=>$('#stdlg').close();
 function mkPdf(pages){
-  const esc1=t=>String(t).replace(/[–—]/g,'-').replace(/[^\x20-\x7e]/g,'?').replace(/([\\()])/g,'\\$1');
+  const esc1=t=>String(t).replace(/[–—·]/g,'-').replace(/[^\x20-\x7e]/g,'?').replace(/([\\()])/g,'\\$1');
   const objs=[];const add=x=>{objs.push(x);return objs.length};
   add('<< /Type /Catalog /Pages 2 0 R >>');add('');
   const f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>');
   const f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>');
   const kids=[];
   pages.forEach(pg=>{
-    const c=pg.map(l=>'BT /'+(l.b?'F2':'F1')+' '+(l.z||9)+' Tf '+l.x+' '+l.y+' Td ('+esc1(l.t)+') Tj ET').join('\n');
+    const c=pg.map(l=>l.raw!=null?'q '+l.raw+' Q':(l.c?'q '+l.c+' g ':'')+'BT /'+(l.b?'F2':'F1')+' '+(l.z||9)+' Tf '+l.x+' '+l.y+' Td ('+esc1(l.t)+') Tj ET'+(l.c?' Q':'')).join('\n');
     const ci=add('<< /Length '+c.length+' >>\nstream\n'+c+'\nendstream');
     kids.push(add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+f1+' 0 R /F2 '+f2+' 0 R >> >> /Contents '+ci+' 0 R >>'));
   });
@@ -2240,8 +2260,36 @@ function stmtPdf(d){
     if(y-h<50){pages.push(pg);pg=[];y=800}
     y-=h;pg.push({x:X,y,t:l.t,b:l.b,z});
   });
+  const ch=stmtSeries(d),CH=220;
+  if(ch){
+    if(y-CH<50){pages.push(pg);pg=[];y=800}
+    pg.push(...pdfLineChart(ch,X,y-14,515,CH-14));
+  }
   pages.push(pg);
   return mkPdf(pages);
+}
+/** Draws the statement's sales line, with its highest day marked, as PDF items inside the box whose top-left corner is (x0, top). */
+function pdfLineChart(ch,x0,top,W,H){
+  const out=[],f=v=>(Math.round(v*100)/100).toString(),cw=z=>z*0.6;
+  const S=[{v:ch.sales,rgb:'0.165 0.471 0.839'}];
+  out.push({x:x0,y:top-12,t:__('Sales'),b:1,z:11});
+  out.push({x:x0,y:top-24,t:ch.sub,z:8,c:'0.45'});
+  const L=x0+50,R=x0+W-6,PT=top-40,PB=top-H+14,ph=PT-PB,pw=R-L,n=ch.keys.length;
+  const mx=niceMax(Math.max(...ch.sales,1)),Xi=i=>L+(n>1?pw*i/(n-1):pw/2),Yv=v=>PB+v/mx*ph;
+  for(let i=0;i<=4;i++){
+    const gy=PB+ph*i/4,lb=!i?'0':mx>=10000?(mx*i/4/1000)+'K':fm(mx*i/4);
+    out.push({raw:(i?'0.88 0.88 0.85':'0.6 0.6 0.58')+' RG 0.5 w '+L+' '+f(gy)+' m '+R+' '+f(gy)+' l S'});
+    out.push({x:f(L-5-lb.length*cw(7)),y:f(gy-2.5),t:lb,z:7,c:'0.45'});
+  }
+  ch.keys.forEach((k,i)=>{if(showLab(i,n)){const t=k.slice(5),w=t.length*cw(7);out.push({x:f(n>1&&i===n-1?Xi(i)-w:Xi(i)-w/2),y:f(PB-11),t,z:7,c:'0.45'})}});
+  S.forEach(s=>{
+    const pts=s.v.map((v,i)=>f(Xi(i))+' '+f(Yv(v))+(i?' l':' m')).join(' '),p=s.v.indexOf(Math.max(...s.v)),px=Xi(p),py=Yv(s.v[p]);
+    out.push({raw:s.rgb+' RG 1.5 w 1 J 1 j '+pts+' S'});
+    out.push({raw:'1 g '+s.rgb+' RG 1.8 w '+f(px+3.5)+' '+f(py)+' m '+[0,1,2,3].map(q=>{const a=Math.PI/2*q,b=a+Math.PI/2,k=0.5523*3.5;return f(px+3.5*Math.cos(a)-k*Math.sin(a))+' '+f(py+3.5*Math.sin(a)+k*Math.cos(a))+' '+f(px+3.5*Math.cos(b)+k*Math.sin(b))+' '+f(py+3.5*Math.sin(b)-k*Math.cos(b))+' '+f(px+3.5*Math.cos(b))+' '+f(py+3.5*Math.sin(b))+' c'}).join(' ')+' b'});
+    const lb=fm(s.v[p]),lw=lb.length*cw(8);
+    out.push({x:f(px-L<30?px-3:R-px<30?px-lw+3:px-lw/2),y:f(py+8),t:lb,b:1,z:8});
+  });
+  return out;
 }
 $('#stPrint').onclick=async()=>{
   const d=stmtData(),m=(t,w)=>{const e=$('#stmsg');e.textContent=t;e.className='msg noprint'+(w?' warn':'')};
