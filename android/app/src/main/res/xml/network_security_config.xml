@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Plain HTTP is allowed so the app can reach a development server (php artisan serve) on the
-  emulator host or the local network. Serve the Laravel app over HTTPS in production and remove
-  cleartextTrafficPermitted here.
+  Release builds talk to the server over HTTPS only. Debug builds override this file
+  (src/debug/res/xml) to allow plain HTTP to a development server.
 -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
+    <base-config cleartextTrafficPermitted="false" />
 </network-security-config>

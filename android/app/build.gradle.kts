@@ -16,8 +16,9 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        // Server address offered on the sign-in screen. 10.0.2.2 is the computer running the emulator.
-        buildConfigField("String", "DEFAULT_SERVER_URL", "\"http://10.0.2.2:8000\"")
+        // Server address offered on the sign-in screen. Users can still type another one there
+        // (for a development server, http://10.0.2.2:8000 is the computer running the emulator).
+        buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://butchery.nyamaerp.com\"")
     }
 
     buildTypes {
