@@ -18,7 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -338,7 +338,7 @@ private fun LiveTagSearch(waiting: List<WaitingAnimal>, typeName: (String) -> St
         return
     }
     shown.forEach { a ->
-        Card(Modifier.fillMaxWidth().clickable { onPick(a) }) {
+        ElevatedCard(Modifier.fillMaxWidth().clickable { onPick(a) }) {
             Text(
                 listOf(a.tag, typeName(a.animal), a.lotCode, genderLabel(a.gender), t(":kg kg live", "kg" to f1(a.liveKg))).filter { it.isNotBlank() }.joinToString(" · "),
                 Modifier.padding(14.dp),
@@ -376,7 +376,7 @@ private fun LiveAnimalsPicker(
     lots[lotId].orEmpty().forEach { a ->
         val on = a.idx in ticked
         val toggle = { onTicked(if (on) ticked - a.idx else ticked + a.idx) }
-        Card(Modifier.fillMaxWidth().clickable(onClick = toggle)) {
+        ElevatedCard(Modifier.fillMaxWidth().clickable(onClick = toggle)) {
             Row(Modifier.padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = on, onCheckedChange = { toggle() })
                 Text(

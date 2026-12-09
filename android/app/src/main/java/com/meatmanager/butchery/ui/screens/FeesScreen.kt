@@ -16,7 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +42,7 @@ import com.meatmanager.butchery.data.ProviderOwed
 import com.meatmanager.butchery.data.User
 import com.meatmanager.butchery.data.t
 import com.meatmanager.butchery.ui.AppViewModel
+import com.meatmanager.butchery.ui.components.SectionHeader
 import com.meatmanager.butchery.ui.components.AppTopBar
 import com.meatmanager.butchery.ui.components.ListState
 import com.meatmanager.butchery.ui.components.Message
@@ -123,7 +124,7 @@ fun FeesScreen(vm: AppViewModel, user: User, back: () -> Unit) {
                     if (d.unassigned > 0) {
                         item { Message(t(":n unpaid fees have no provider. Choose the providers by editing those slaughter entries.", "n" to d.unassigned), isError = true) }
                     }
-                    item { Text(t("Service providers"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+                    item { SectionHeader(t("Service providers")) }
                     if (d.providers.isEmpty()) {
                         item { Message(t("No providers yet. Add them on the Slaughter fees page on the web.")) }
                     } else if (canPay && d.owed > 0) {
@@ -142,10 +143,10 @@ fun FeesScreen(vm: AppViewModel, user: User, back: () -> Unit) {
                             onClick = if (canPay && p.fees.isNotEmpty()) ({ payingId = p.id }) else null,
                         )
                     }
-                    item { Text(t("Recent payments"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+                    item { SectionHeader(t("Recent payments")) }
                     if (d.payments.isEmpty()) item { Message(t("No payments yet.")) }
                     items(d.payments, key = { "pay-" + it.id }) { p ->
-                        Card(Modifier.fillMaxWidth()) {
+                        ElevatedCard(Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(names[p.provider] ?: t("Unknown"), style = MaterialTheme.typography.titleMedium)
@@ -213,7 +214,7 @@ private fun PayForm(vm: AppViewModel, p: ProviderOwed, close: (saved: Boolean) -
             p.fees.forEach { f ->
                 val ticked = f.id !in unticked
                 val toggle = { unticked = if (ticked) unticked + f.id else unticked - f.id }
-                Card(Modifier.fillMaxWidth().clickable(onClick = toggle)) {
+                ElevatedCard(Modifier.fillMaxWidth().clickable(onClick = toggle)) {
                     Row(Modifier.padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = ticked, onCheckedChange = { toggle() })
                         Column(Modifier.weight(1f)) {

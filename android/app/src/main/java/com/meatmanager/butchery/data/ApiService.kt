@@ -39,6 +39,10 @@ interface ApiService {
     @GET("lookups")
     suspend fun lookups(): Lookups
 
+    /** The home screen's figures for one working date. */
+    @GET("dashboard")
+    suspend fun dashboard(@Query("date") date: String): Dashboard
+
     @GET("deliveries")
     suspend fun deliveries(@Query("date") date: String): List<Lot>
 

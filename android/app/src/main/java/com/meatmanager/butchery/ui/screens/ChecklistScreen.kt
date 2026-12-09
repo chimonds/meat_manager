@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -67,7 +67,7 @@ fun ChecklistScreen(vm: AppViewModel, user: User, back: () -> Unit) {
                         item(key = "h-$slot") { Text(t(slot), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp)) }
                         items(group, key = { it.id }) { it ->
                             val checked = local[it.id] ?: (it.doneBy != null)
-                            Card(Modifier.fillMaxWidth()) {
+                            ElevatedCard(Modifier.fillMaxWidth()) {
                                 Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(checked = checked, enabled = canTick, onCheckedChange = { now ->
                                         local[it.id] = now

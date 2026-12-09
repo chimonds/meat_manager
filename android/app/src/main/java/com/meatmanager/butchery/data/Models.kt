@@ -350,3 +350,25 @@ data class FeePayment(
 
 @Serializable
 data class NewFeePayment(val provider: String, val fees: List<String>, val date: String, val method: String, val note: String)
+
+/**
+ * The home screen's figures for one working date. Each is null when the person's role
+ * cannot see the page it comes from. [waiting] counts every animal not slaughtered or sold yet.
+ */
+@Serializable
+data class Dashboard(
+    val date: String,
+    val received: Int? = null,
+    val slaughtered: Int? = null,
+    val condemned: Int? = null,
+    val waiting: Int? = null,
+    val salesTotal: Double? = null,
+    val salesPaid: Double? = null,
+    /** Sales total of each of the seven days up to [date], oldest first. */
+    val salesByDay: List<DaySales>? = null,
+    val payments: Double? = null,
+    val owed: Double? = null,
+)
+
+@Serializable
+data class DaySales(val date: String, val total: Double)

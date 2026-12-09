@@ -1082,5 +1082,9 @@
     "Find an animal by tag": "Tafuta mnyama kwa namba ya alama",
     "Ticked :tag.": "Umeweka alama kwa :tag.",
     "Animals of one sale come from one delivery, so the animals ticked in the other delivery were cleared.": "Wanyama wa mauzo moja hutoka kwenye shehena moja, kwa hiyo alama za wanyama wa shehena nyingine zimeondolewa.",
-    "No waiting animal has that tag. It may be slaughtered or sold already.": "Hakuna mnyama anayesubiri mwenye alama hiyo. Huenda ameshachinjwa au kuuzwa."
+    "No waiting animal has that tag. It may be slaughtered or sold already.": "Hakuna mnyama anayesubiri mwenye alama hiyo. Huenda ameshachinjwa au kuuzwa.",
+    "Sales, last 7 days": "Mauzo, siku 7 zilizopita",
+    "Total :amount": "Jumla :amount",
+    "No sales or money received on this day.": "Hakuna mauzo wala pesa zilizopokelewa siku hii.",
+    "Pages": "Kurasa"
 }

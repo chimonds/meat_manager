@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.meatmanager.butchery.data.NewCustomer
 import com.meatmanager.butchery.data.User
 import com.meatmanager.butchery.ui.AppViewModel
+import com.meatmanager.butchery.ui.components.SectionHeader
 import com.meatmanager.butchery.ui.components.AppTopBar
 import com.meatmanager.butchery.ui.components.ListState
 import com.meatmanager.butchery.ui.components.Message
@@ -125,12 +126,12 @@ fun CustomerDetailScreen(vm: AppViewModel, id: String, back: () -> Unit) {
                             Message(t("Prices: ") + prices.joinToString(", ") { "${it.first} ${fm(it.second)}" })
                         }
                     }
-                    item { Text(t("Recent sales"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+                    item { SectionHeader(t("Recent sales")) }
                     if (c.recentSales.isEmpty()) item { Message(t("No sales yet.")) }
                     items(c.recentSales, key = { "s" + it.id }) { s ->
                         RecordCard(s.date, "${productLabel(lookups, s.animal, s.item)} · ${fm(s.qty)} ${s.unit} · " + t("paid :amount", "amount" to fm(s.paid)), fm(s.total))
                     }
-                    item { Text(t("Recent payments"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+                    item { SectionHeader(t("Recent payments")) }
                     if (c.recentPayments.isEmpty()) item { Message(t("No payments yet.")) }
                     items(c.recentPayments, key = { "p" + it.id }) { p ->
                         RecordCard(p.date, t(p.method) + if (p.note.isNotBlank()) " · ${p.note}" else "", fm(p.amount))

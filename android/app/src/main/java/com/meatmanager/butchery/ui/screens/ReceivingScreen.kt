@@ -20,7 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -121,7 +121,7 @@ fun ReceivingScreen(vm: AppViewModel, user: User, back: () -> Unit) {
                     items(data, key = { it.id }) { lot ->
                         val animal = lookups?.animalName(lot.animal) ?: lot.animal
                         val open = lot.id in expanded
-                        Card(Modifier.fillMaxWidth()) {
+                        ElevatedCard(Modifier.fillMaxWidth()) {
                             Row(
                                 Modifier.fillMaxWidth().clickable { expanded = if (open) expanded - lot.id else expanded + lot.id }.padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically,

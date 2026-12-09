@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -219,9 +219,9 @@ fun EditDeliveryForm(vm: AppViewModel, lot: Lot, close: (saved: Boolean) -> Unit
                 Message(t("Animals already slaughtered cannot be changed or removed."))
             }
             rows.forEachIndexed { i, row ->
-                Card(
+                ElevatedCard(
                     Modifier.fillMaxWidth(),
-                    colors = if (row.locked) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant) else CardDefaults.cardColors(),
+                    colors = if (row.locked) CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant) else CardDefaults.elevatedCardColors(),
                 ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (row.locked) {
