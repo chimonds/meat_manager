@@ -1703,8 +1703,8 @@ function stockOf(an,item,cr){
   if(item==='Carcass')return ok.reduce((a,s)=>a+num(s.carcassKg),0)+num(o.obC)+saQty(cr,an,item)-sold;
   if(item==='Tripe')return ok.reduce((a,s)=>a+num(s.tripeKg),0)+num(o.obT)+saQty(cr,an,item)-sold;
   if(item==='Head')return ok.length+num(o.obH)+saQty(cr,an,item)-sold;
-  return null;
   if(item==='Skin')return ok.filter(hasSkin).length+num(o.obS)+saQty(cr,an,item)-sold;
+  return null;
 }
 // Stock of an item in a cold room, all animal types together.
 const stockAll=(item,cr)=>anIds().reduce((a,an)=>a+(stockOf(an,item,cr)||0),0);
