@@ -8,6 +8,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ChecklistController;
 use App\Http\Controllers\Api\V1\CustomerController;
+use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeliveryController;
 use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\PaymentController;
@@ -31,6 +32,8 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('logout');
 
         Route::get('lookups', LookupController::class)->name('lookups');
+        // The home screen's figures for one working date.
+        Route::get('dashboard', DashboardController::class)->name('dashboard');
 
         Route::get('deliveries', [DeliveryController::class, 'index'])->name('deliveries.index');
         Route::post('deliveries', [DeliveryController::class, 'store'])->name('deliveries.store');
