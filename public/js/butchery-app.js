@@ -815,9 +815,10 @@ function hbarChart(c,items,unit){
   });
   c.append(sv);
 }
-/** Pie of the items' shares, with a legend giving each item's value and percentage. */
+/** Pie of the items' shares, with a legend giving each item's value and percentage; the two are centred together. */
 function pieChart(c,items){
-  const W=600,H=190,cx=95,cy=95,r=80,tot=items.reduce((a,x)=>a+x.v,0),pt=t=>(cx+r*Math.sin(t))+','+(cy-r*Math.cos(t));
+  const W=600,H=190,r=80,cy=95,tot=items.reduce((a,x)=>a+x.v,0),lab=it=>fm(it.v)+'  ·  '+(tot?Math.round(it.v/tot*100):0)+'%';
+  const lw=20+8*Math.max(...items.map(it=>Math.max(it.n.length,lab(it).length))),ox=Math.max(0,(W-(2*r+35+lw))/2),cx=ox+r,lx=ox+2*r+35,pt=t=>(cx+r*Math.sin(t))+','+(cy-r*Math.cos(t));
   const sv=svgEl('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Pie chart'});
   let t0=0;
   items.forEach((it,i)=>{
@@ -829,9 +830,9 @@ function pieChart(c,items){
   });
   items.forEach((it,i)=>{
     const y=60+i*44;
-    sv.append(svgEl('rect',{x:210,y:y-11,width:12,height:12,rx:2,fill:it.c}));
-    sv.append(svgEl('text',{x:230,y,fill:'var(--ink)'},it.n));
-    sv.append(svgEl('text',{x:230,y:y+20,fill:'var(--ink)','font-weight':600},fm(it.v)+'  ·  '+(tot?Math.round(it.v/tot*100):0)+'%'));
+    sv.append(svgEl('rect',{x:lx,y:y-11,width:12,height:12,rx:2,fill:it.c}));
+    sv.append(svgEl('text',{x:lx+20,y,fill:'var(--ink)'},it.n));
+    sv.append(svgEl('text',{x:lx+20,y:y+20,fill:'var(--ink)','font-weight':600},lab(it)));
   });
   c.append(sv);
 }
@@ -2338,9 +2339,11 @@ function pdfLineChart(ch,x0,top,W,H){
   return out;
 }
 /** Draws the statement's sales against payments pie, with values and percentages, as PDF items below (x0, top). */
-function pdfPieChart(sp,x0,top){
-  const out=[],f=v=>(Math.round(v*100)/100).toString(),r=62,cx=x0+r+8,cy=top-40-r,tot=sp.sales+sp.pays;
+function pdfPieChart(sp,x0,top,W=515){
+  const out=[],f=v=>(Math.round(v*100)/100).toString(),r=62,cy=top-40-r,tot=sp.sales+sp.pays;
   const S=[{n:__('Sales'),v:sp.sales,rgb:'0.165 0.471 0.839'},{n:__('Payments'),v:sp.pays,rgb:'0.18 0.62 0.333'}];
+  const lab=s=>fm(s.v)+'  -  '+(tot?Math.round(s.v/tot*100):0)+'%',lw=16+5.4*Math.max(...S.map(s=>Math.max(s.n.length,lab(s).length)));
+  const ox=x0+Math.max(0,(W-(2*r+40+lw))/2),cx=ox+r,lx=ox+2*r+40;
   const P=t=>[cx+r*Math.sin(t),cy+r*Math.cos(t)];
   out.push({x:x0,y:top-12,t:__('Sales and payments'),b:1,z:11});
   out.push({x:x0,y:top-24,t:sp.sub,z:8,c:'0.45'});
@@ -2358,10 +2361,10 @@ function pdfPieChart(sp,x0,top){
     t0=t1;
   });
   S.forEach((s,i)=>{
-    const y=top-58-i*40,lx=cx+r+40;
-    out.push({raw:s.rgb+' rg '+lx+' '+(y-1)+' 9 9 re f'});
-    out.push({x:lx+16,y,t:s.n,z:9});
-    out.push({x:lx+16,y:y-15,t:fm(s.v)+'  -  '+(tot?Math.round(s.v/tot*100):0)+'%',b:1,z:9});
+    const y=top-58-i*40;
+    out.push({raw:s.rgb+' rg '+f(lx)+' '+(y-1)+' 9 9 re f'});
+    out.push({x:f(lx+16),y,t:s.n,z:9});
+    out.push({x:f(lx+16),y:y-15,t:lab(s),b:1,z:9});
   });
   return out;
 }
