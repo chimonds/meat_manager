@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -253,20 +255,50 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
         }
     }
 
-    Scaffold(topBar = { AppTopBar(t("Record sale"), onBack = { close(false) }) }) { inner ->
+    // Fields in pairs and the total, any error and Save pinned at the bottom, so the form needs little scrolling.
+    Scaffold(
+        topBar = { AppTopBar(t("Record sale"), onBack = { close(false) }) },
+        bottomBar = {
+            Surface(tonalElevation = 3.dp, shadowElevation = 8.dp) {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Message(error, isError = true)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(t("Total"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(fm(total), style = MaterialTheme.typography.titleLarge)
+                        }
+                        Button(onClick = ::save, enabled = !busy) { Text(if (busy) t("Saving…") else t("Save sale")) }
+                    }
+                }
+            }
+        },
+    ) { inner ->
         Column(
-            Modifier.fillMaxSize().padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxSize().padding(inner).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Message(t("Sale date: :date", "date" to date.format(isoDate)))
             val customerOptions = listOf(WALK_IN to t("Walk-in customer")) + l.customers.filter { it.active }.map { it.id to it.name } + (NEW_CUSTOMER to t("New customer…"))
-            Picker(t("Customer"), customerOptions, customerId, { customerId = it; priceListChoice = null }, Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Picker(t("Customer"), customerOptions, customerId, { customerId = it; priceListChoice = null }, Modifier.weight(1f))
+                Picker(t("Sales rep"), l.reps.map { it.id to it.name }, repId, { repChoice = it }, Modifier.weight(1f), enabled = lockedRep == null)
+            }
             if (customerId == NEW_CUSTOMER) {
                 OutlinedTextField(newName, { newName = it }, label = { Text(t("New customer name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
-            Picker(t("Sales rep"), l.reps.map { it.id to it.name }, repId, { repChoice = it }, Modifier.fillMaxWidth(), enabled = lockedRep == null)
-            Picker(t("Animal type"), l.animals.map { it.id to t(it.name) }, animal, { animalChoice = it }, Modifier.fillMaxWidth())
-            Picker(t("Item"), l.items.map { it to itemLabel(it) }, item, { item = it }, Modifier.fillMaxWidth())
+            if (customer != null) {
+                val after = customer.balance + max(0.0, total - paidAmount)
+                var text = t("Balance owed: :amount.", "amount" to fm(customer.balance))
+                customer.creditLimit?.let { lim ->
+                    text += " " + t("Credit limit: :limit. Available: :available.", "limit" to fm(lim), "available" to fm(max(0.0, lim - customer.balance)))
+                    if (total > 0) text += " " + t("After this sale: :amount.", "amount" to fm(after))
+                }
+                Message(text, isError = customer.creditLimit != null && after > customer.creditLimit + 1e-9)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Picker(t("Animal type"), l.animals.map { it.id to t(it.name) }, animal, { animalChoice = it }, Modifier.weight(1f))
+                Picker(t("Item"), l.items.map { it to itemLabel(it) }, item, { item = it }, Modifier.weight(1f))
+            }
             if (live) {
                 LiveTagSearch(liveList.data.orEmpty(), l::animalName, tagQuery, { tagQuery = it; tagNote = null }, tagNote) { a ->
                     // One sale takes animals from one delivery: picking from another delivery starts the ticks again.
@@ -281,52 +313,46 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
                 LiveAnimalsPicker(lots, lotId, liveList.loading, liveList.error, ticked, { lotChoice = it }, { tickedText = it.joinToString(",") })
                 NumberField(t("Price agreed with the buyer (for all the animals ticked) *"), agreed, { agreed = it }, Modifier.fillMaxWidth())
                 Message(if (tickedHere.isNotEmpty()) t("Animals ticked: :n.", "n" to tickedHere.size.toString()) else null)
-            }
-            if (item == "Other") {
-                Picker(t("Unit"), listOf("kg" to "kg", "pcs" to "pcs"), unitChoice, { unitChoice = it }, Modifier.fillMaxWidth())
-            }
-            if (!live) NumberField(t("Quantity"), qty, { qty = it }, Modifier.fillMaxWidth(), suffix = unit)
-            if (!live) when {
-                rep == null -> Message(t("Choose a sales rep to see the stock in their cold room."))
-                room == null -> Message(t("This sales rep has no cold room. Set one on the Sales reps page."), isError = true)
-                stock == null -> Message(t("Cold room: :room", "room" to room.name))
-                else -> {
-                    val left = stock - q
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumberField(t("Quantity"), qty, { qty = it }, Modifier.weight(1f), suffix = unit)
+                    if (item == "Other") {
+                        Picker(t("Unit"), listOf("kg" to "kg", "pcs" to "pcs"), unitChoice, { unitChoice = it }, Modifier.weight(1f))
+                    } else if (l.priceLists.isNotEmpty()) {
+                        Picker(t("Price list"), l.priceLists.map { it.id to it.name }, priceList?.id, { priceListChoice = it }, Modifier.weight(1f))
+                    }
+                }
+                when {
+                    rep == null -> Message(t("Choose a sales rep to see the stock in their cold room."))
+                    room == null -> Message(t("This sales rep has no cold room. Set one on the Sales reps page."), isError = true)
+                    stock == null -> Message(t("Cold room: :room", "room" to room.name))
+                    else -> {
+                        val left = stock - q
+                        Message(
+                            t("Cold room :room. :product in stock: :qty :unit", "room" to room.name, "product" to product, "qty" to fm(stock), "unit" to unit) +
+                                if (q > 0) ". " + (if (left < -1e-9) t("Not enough stock: short by :qty :unit.", "qty" to fm(-left), "unit" to unit) else t("After this sale: :qty :unit remaining.", "qty" to fm(left), "unit" to unit)) else "",
+                            isError = left < -1e-9,
+                        )
+                    }
+                }
+                if (l.priceLists.isEmpty()) {
+                    Message(t("Your role cannot sell with any price list. Ask an administrator."), isError = true)
+                } else if (item == "Other") {
+                    Picker(t("Price list"), l.priceLists.map { it.id to it.name }, priceList?.id, { priceListChoice = it }, Modifier.fillMaxWidth())
+                }
+                if (priceList != null) {
                     Message(
-                        t("Cold room :room. :product in stock: :qty :unit", "room" to room.name, "product" to product, "qty" to fm(stock), "unit" to unit) +
-                            if (q > 0) ". " + (if (left < -1e-9) t("Not enough stock: short by :qty :unit.", "qty" to fm(-left), "unit" to unit) else t("After this sale: :qty :unit remaining.", "qty" to fm(left), "unit" to unit)) else "",
-                        isError = left < -1e-9,
+                        if (customerId == null) null
+                        else if (price != null) t("Price: :price per :unit (from the price list).", "price" to fm(price), "unit" to unit)
+                        else t("No price is set for this item. Ask an administrator to add it in the Prices tab."),
+                        isError = customerId != null && price == null,
                     )
                 }
-            }
-            if (!live) {
-                if (l.priceLists.isEmpty()) Message(t("Your role cannot sell with any price list. Ask an administrator."), isError = true)
-                else Picker(t("Price list"), l.priceLists.map { it.id to it.name }, priceList?.id, { priceListChoice = it }, Modifier.fillMaxWidth())
-            }
-            if (!live && priceList != null) Message(
-                if (customerId == null) null
-                else if (price != null) t("Price: :price per :unit (from the price list).", "price" to fm(price), "unit" to unit)
-                else t("No price is set for this item. Ask an administrator to add it in the Prices tab."),
-                isError = customerId != null && price == null,
-            )
-            if (total > 0) {
-                Text(t("Total: :amount", "amount" to fm(total)), style = MaterialTheme.typography.titleLarge)
             }
             NumberField(
                 if (walkIn) t("Amount paid (walk-ins pay in full)") else t("Amount paid now"),
                 paid, { paid = it }, Modifier.fillMaxWidth(),
             )
-            if (customer != null) {
-                val after = customer.balance + max(0.0, total - paidAmount)
-                var text = t("Balance owed: :amount.", "amount" to fm(customer.balance))
-                customer.creditLimit?.let { lim ->
-                    text += " " + t("Credit limit: :limit. Available: :available.", "limit" to fm(lim), "available" to fm(max(0.0, lim - customer.balance)))
-                    if (total > 0) text += " " + t("After this sale: :amount.", "amount" to fm(after))
-                }
-                Message(text, isError = customer.creditLimit != null && after > customer.creditLimit + 1e-9)
-            }
-            Message(error, isError = true)
-            Button(onClick = ::save, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(if (busy) t("Saving…") else t("Save sale")) }
         }
     }
 }
