@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Everything the Android forms need to fill their pickers, in one call:
  * animal types, cold rooms with stock per animal type, sales reps, customers with
- * balance and prices (per animal type and item), suppliers.
+ * balance and prices (per animal type and item), the price lists the person may sell with, suppliers.
  */
 class LookupController extends ApiController
 {
@@ -56,6 +56,7 @@ class LookupController extends ApiController
                     'rep' => $c['rep'],
                     'balance' => $balances[$c['id']] ?? 0,
                     'creditLimit' => $c['climit'],
+                    'priceList' => $pl,
                     'prices' => $prices[$pl],
                 ];
             })->values();
@@ -71,6 +72,11 @@ class LookupController extends ApiController
             'reps' => $reps,
             'customers' => $customers,
             'walkInPrices' => $ledger->prices(null),
+            'walkInPriceList' => (string) $ledger->walkInPriceListId(),
+            // Only the lists this person's role may sell with, by name.
+            'priceLists' => collect($this->store->all('pricelists'))->whereIn('id', Access::priceListIds($r->user()))
+                ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+                ->map(fn ($p) => ['id' => $p['id'], 'name' => $p['name'], 'prices' => $ledger->prices($p['id'])])->values(),
             'suppliers' => collect($this->store->all('suppliers'))->pluck('name')->sort(SORT_NATURAL | SORT_FLAG_CASE)->values(),
         ]);
     }

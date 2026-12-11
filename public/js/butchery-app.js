@@ -579,7 +579,8 @@ async function usrTab(){
     const n=document.createElement('b');n.style.cssText='flex:1;min-width:140px';n.textContent=r.name;
     const sm=document.createElement('span');sm.className='msg';sm.style.margin='0';
     const v=SECS.filter(s=>(r.perms||{})[s[0]]==='add').length,w=SECS.filter(s=>(r.perms||{})[s[0]]==='view').length;
-    sm.textContent=__(':add pages can add · :view view only',{add:v,view:w})+(r.manage?' · '+__('can edit and remove'):'');
+    const npl=(r.pls||[]).filter(id=>st.pls.some(p=>p.id===id)).length;
+    sm.textContent=__(':add pages can add · :view view only',{add:v,view:w})+(r.manage?' · '+__('can edit and remove'):'')+' · '+__(npl===1?':n price list':':n price lists',{n:npl});
     const used=st.staff.filter(x=>x.role===r.id).length;
     const u=document.createElement('span');u.className='msg';u.style.margin='0';u.textContent=__(used===1?':n person':':n people',{n:used});
     row.append(n,sm,u);
@@ -610,6 +611,8 @@ function openRl(r){
   $('#rlmanage').checked=!!(r&&r.manage);
   $('#rlgrid').innerHTML='<div class="rg">'+SECS.map(s=>'<span>'+s[1]+'</span><select id="rlp-'+s[0]+'"><option value="none">No access</option><option value="view">View only</option><option value="add">View and add</option></select>').join('')+'</div>';
   SECS.forEach(s=>$('#rlp-'+s[0]).value=(r&&r.perms&&r.perms[s[0]])||(r?'none':'view'));
+  const has=new Set((r&&r.pls)||[]),pls=st.pls.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  $('#rlpls').innerHTML=pls.length?pls.map(p=>'<label class="chk"><input type="checkbox" value="'+esc(p.id)+'"'+(has.has(p.id)?' checked':'')+'> '+esc(p.name)+'</label>').join(''):'<div class="msg">'+esc(__('No price lists yet. Add them in the Prices tab.'))+'</div>';
   $('#rldlg').showModal();$('#rlname').focus();
 }
 $('#openRl').onclick=()=>openRl(null);$('#closeRl').onclick=()=>$('#rldlg').close();
@@ -617,7 +620,7 @@ $('#saveRl').onclick=async()=>{
   const n=$('#rlname').value.trim();
   if(!n)return say('Enter the role name.',1);
   if(allRoles().some(r=>r.id!==st.rlEd&&r.name.toLowerCase()===n.toLowerCase()))return say('A role with that name already exists.',1);
-  const perms=Object.fromEntries(SECS.map(s=>[s[0],$('#rlp-'+s[0]).value])),data={name:n,perms,manage:$('#rlmanage').checked};
+  const perms=Object.fromEntries(SECS.map(s=>[s[0],$('#rlp-'+s[0]).value])),pls=[...$('#rlpls').querySelectorAll('input:checked')].map(x=>x.value),data={name:n,perms,manage:$('#rlmanage').checked,pls};
   try{
     if(st.rlEd)await st.raw.doc('roles/'+st.rlEd).update(data);else await st.raw.collection('roles').add({...data,at:Date.now()});
     $('#rldlg').close();say('Role saved.');
@@ -1736,7 +1739,7 @@ function liveFree(l){
 }
 function liveForm(){
   const on=isLive();
-  $('#llive').hidden=!on;$('#lqrow').hidden=on;$('#lprl').hidden=on;
+  $('#llive').hidden=!on;$('#lqrow').hidden=on;$('#lprl').hidden=on;$('#lpll').hidden=on;
   if(!on)return;
   const an=$('#lan').value,sel=$('#llot'),keep=sel.value,ls=st.lots.filter(l=>lotAn(l)===an&&liveFree(l).length).sort(byNew);
   sel.innerHTML=ls.length?ls.map(l=>'<option value="'+l.id+'">'+esc(l.code+' · '+l.date+' · '+(l.supplier||'')+' · '+__(':n waiting',{n:liveFree(l).length}))+'</option>').join(''):'<option value="">'+esc(__('No animals of this type are waiting'))+'</option>';
@@ -1799,9 +1802,10 @@ $('#lan').onchange=$('#litem').onchange=()=>{lunits();liveForm();lstockInfo();au
 $('#llot').onchange=liveAnimals;
 function ltot(){const t=saleTotal(),n=isLive()?liveChosen().length:0;$('#ltot').textContent=[n?__('Animals ticked: :n.',{n}):'',t?__('Total: :amount',{amount:fm(t)}):''].filter(Boolean).join(' ');lstockInfo();creditInfo()}
 $('#lqty').oninput=$('#lprice').oninput=$('#lagreed').oninput=ltot;
-$('#lcust').onchange=()=>{$('#lnewl').hidden=$('#lcust').value!=='__new';syncRep();lstockInfo();autoPrice()};
+$('#lcust').onchange=()=>{$('#lnewl').hidden=$('#lcust').value!=='__new';syncRep();plSel(defPl($('#lcust').value));lstockInfo();autoPrice()};
+$('#lpl').onchange=autoPrice;
 $('#lfrom').onchange=$('#lto').onchange=$('#lcq').oninput=salesTab;
-$('#openL').onclick=()=>{st.editSale=null;anSel($('#lan'));$('#lttl').textContent='Record sale';$('#saveL').textContent='Save sale';$('#ldl').hidden=true;$('#ldate').hidden=false;$('#lnewl').hidden=true;$('#lstat').textContent='';$('#ldate').textContent=__('Sale date: :date',{date:$('#date').value});$('#lcust').value='__none';$('#lnewl').hidden=true;$('#lagreed').value='';$('#ltag').value='';$('#ltagres').textContent='';$('#ldlg').showModal();lunits();liveForm();syncRep();lstockInfo();autoPrice();$('#lqty').focus()};
+$('#openL').onclick=()=>{st.editSale=null;anSel($('#lan'));$('#lttl').textContent='Record sale';$('#saveL').textContent='Save sale';$('#ldl').hidden=true;$('#ldate').hidden=false;$('#lnewl').hidden=true;$('#lstat').textContent='';$('#ldate').textContent=__('Sale date: :date',{date:$('#date').value});$('#lcust').value='__none';$('#lnewl').hidden=true;$('#lagreed').value='';$('#ltag').value='';$('#ltagres').textContent='';st.editPl=null;plSel(defPl('__none'));$('#ldlg').showModal();lunits();liveForm();syncRep();lstockInfo();autoPrice();$('#lqty').focus()};
 $('#closeL').onclick=()=>$('#ldlg').close();
 function openSaleEdit(s){
   st.editSale=s;
@@ -1813,6 +1817,7 @@ function openSaleEdit(s){
   syncRep();if(!$('#lrep').disabled)$('#lrep').value=s.rep||'';
   $('#lqty').value=s.qty;$('#lpaid').value=s.paid||s.paid===0?s.paid:'';
   $('#lagreed').value=s.item==='Live'?s.total:'';$('#ltag').value='';$('#ltagres').textContent='';liveForm();
+  st.editPl=s.item==='Live'?null:s.pl||'';plSel(st.editPl);
   if(s.item==='Live'&&[...$('#llot').options].some(o=>o.value===s.lot)){$('#llot').value=s.lot;liveAnimals()}
   $('#ldlg').showModal();lstockInfo();autoPrice();
 }
@@ -1823,7 +1828,7 @@ $('#saveL').onclick=async e=>{
   let cid=$('#lcust').value;
   if(cid==='__none')return say('Choose the customer.',1);
   const an=$('#lan').value,isNew=cid==='__new',live=isLive(),lot=live?lotOf($('#llot').value):null,idxs=live?liveChosen():[];
-  const q=live?idxs.length:num($('#lqty').value),pl=live?null:salePrice(cid,an,$('#litem').value);
+  const plId=live?'':$('#lpl').value,q=live?idxs.length:num($('#lqty').value),pl=live?null:salePrice(cid,an,$('#litem').value);
   if(!st.ans.some(a=>a.id===an))return say('Choose the animal type.',1);
   if(isNew&&!$('#lnew').value.trim())return say('Enter the new customer name.',1);
   const rp0=st.reps.find(x=>x.id===$('#lrep').value);
@@ -1837,13 +1842,14 @@ $('#saveL').onclick=async e=>{
   }else{
     if(!crOf(rp0.cr))return say('This sales rep has no cold room. Set one on the Sales reps page first.',1);
     if(q<=0)return say('Enter the quantity.',1);
-    if(pl===null)return say(__('No price is set for :product for this customer. Ask an administrator to add it in the Prices tab.',{product:lc(pil({animal:an,item:$('#litem').value}))}),1);
+    if(!plId&&!keepOldPrice())return say(myPls().length?'Choose a price list.':'Your role cannot sell with any price list. Ask an administrator.',1);
+    if(pl===null)return say(__('No price is set for :product in this price list. Ask an administrator to add it in the Prices tab.',{product:lc(pil({animal:an,item:$('#litem').value}))}),1);
     const sk=stockAvail(an,$('#litem').value,rp0.cr);
     if(sk!==null&&q>sk+1e-9)return say(__('Not enough stock. Only :qty :unit of :product left in :room.',{qty:fm(sk),unit:inPcs($('#litem').value)?'pcs':'kg',product:lc(pil({animal:an,item:$('#litem').value})),room:crOf(rp0.cr).name}),1);
   }
   // A live sale is at the price agreed for all the animals; its price per animal is shown for reference.
   const total=live?Math.round(num($('#lagreed').value)*100)/100:Math.round(q*num(pl)*100)/100,p=live?Math.round(total/q*100)/100:num(pl);
-  const what={animal:an,item:$('#litem').value,qty:q,unit:live?'pcs':$('#lunit').value,price:p,total,lot:live?lot.id:'',idxs:live?idxs:[]};
+  const what={animal:an,item:$('#litem').value,qty:q,unit:live?'pcs':$('#lunit').value,price:p,pl:plId,total,lot:live?lot.id:'',idxs:live?idxs:[]};
   const paid=$('#lpaid').value===''?(cid===''?total:0):num($('#lpaid').value);
   if(paid<0)return say('Amount paid cannot be less than zero.',1);
   if(cid===''&&paid<total-1e-9)return say('Walk-in customers pay in full at the sale. To sell on credit, choose or add a named customer.',1);
@@ -1907,19 +1913,38 @@ $('#saveP').onclick=async e=>{
 };
 const PI=['Carcass','Head','Skin','Tripe','Other'];
 // Price lists hold a price per animal type and item: pl.prices[animal][item].
-function priceFor(cid,an,item){
-  if(cid==='__none')return null;
-  const c=cid&&cid!=='__new'?st.cust.find(x=>x.id===cid):null;
-  const w=(st.settings.find(x=>x.id==='walkin')||{}).pl;
-  const pl=st.pls.find(x=>x.id===((c&&c.pl)||w)),pr=pl&&pl.prices&&pl.prices[an];
+/** Ids of the price lists this person may sell with: all of them for administrators, else those ticked on their role. */
+function myPls(){const ok=st.admin?null:new Set(myRole().pls||[]);return st.pls.filter(p=>!ok||ok.has(p.id)).map(p=>p.id)}
+/** The price list a sale starts with: the customer's own (the walk-in list for walk-ins) if the role may use it, or the only list it may use. */
+function defPl(cid){
+  const c=cid&&cid!=='__new'&&cid!=='__none'?st.cust.find(x=>x.id===cid):null,own=(c&&c.pl)||(st.settings.find(x=>x.id==='walkin')||{}).pl,mine=myPls();
+  return own&&mine.includes(own)?own:mine.length===1?mine[0]:'';
+}
+/** Fills the sale's price list picker; a sale being edited keeps its own list even if the role no longer has it. */
+/** Editing a sale recorded before sales kept their price list: it may keep its price without one. */
+const keepOldPrice=()=>!!st.editSale&&st.editPl==='';
+function plSel(v){
+  const ids=myPls();if(st.editPl&&!ids.includes(st.editPl)&&st.pls.some(p=>p.id===st.editPl))ids.push(st.editPl);
+  const ls=st.pls.filter(p=>ids.includes(p.id)).sort((a,b)=>a.name.localeCompare(b.name)),s=$('#lpl');
+  s.innerHTML='<option value="">'+esc(__(keepOldPrice()?'Keep the price of the sale':ls.length?'Choose a price list':'No price list for your role'))+'</option>'+ls.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
+  s.value=ls.some(p=>p.id===v)?v:'';
+}
+function priceIn(plId,an,item){
+  const pl=st.pls.find(x=>x.id===plId),pr=pl&&pl.prices&&pl.prices[an];
   return pr&&pr[item]!=null&&pr[item]!==''?num(pr[item]):null;
 }
-function salePrice(cid,an,item){const es=st.editSale;return es&&es.cust===cid&&es.item===item&&recAn(es)===an?num(es.price):priceFor(cid,an,item)}
+/** A sale being edited keeps its price while its customer, product and price list are unchanged. */
+function salePrice(cid,an,item){
+  if(cid==='__none')return null;
+  const es=st.editSale,plId=$('#lpl').value;
+  return es&&es.cust===cid&&es.item===item&&recAn(es)===an&&plId===st.editPl?num(es.price):priceIn(plId,an,item);
+}
 function autoPrice(){
   if(isLive()){$('#lpn').textContent=$('#lcust').value==='__none'?'':__('Enter the price agreed with the buyer.');ltot();return}
-  const p=salePrice($('#lcust').value,$('#lan').value,$('#litem').value);
+  const p=salePrice($('#lcust').value,$('#lan').value,$('#litem').value),none=!myPls().length,unset=!$('#lpl').value&&!keepOldPrice();
   $('#lprice').value=p!=null?p:'';
-  $('#lpn').textContent=$('#lcust').value==='__none'?'':p!=null?'Price taken from the price list.':'No price is set for this item. Ask an administrator to add it in the Prices tab.';
+  $('#lpn').className='msg'+(none&&unset?' warn':'');
+  $('#lpn').textContent=$('#lcust').value==='__none'?'':none&&unset?'Your role cannot sell with any price list. Ask an administrator.':unset?'Choose a price list.':p!=null?'Price taken from the price list.':'No price is set for this item. Ask an administrator to add it in the Prices tab.';
   ltot();
 }
 // Price inputs for every animal type and item, filled from a price list (or empty).

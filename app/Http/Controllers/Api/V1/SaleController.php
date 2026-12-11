@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Support\Access;
 use App\Support\Ledger;
 use App\Support\LiveSales;
 use Illuminate\Http\JsonResponse;
@@ -11,7 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Sales, with the checks the page makes: price list (per animal type), stock of that
+ * Sales, with the checks the page makes: a price list the person's role may use (prices per
+ * animal type), stock of that
  * animal type in the rep's cold room, credit limit, walk-ins pay in full.
  * Animals can also be sold alive (item "Live"): ticked from a delivery, at the price agreed with the buyer.
  */
@@ -83,6 +85,8 @@ class SaleController extends ApiController
             'animal' => ['required', 'string', 'max:40'],
             'item' => ['required', 'in:'.implode(',', self::ITEMS)],
             'unit' => ['nullable', 'in:kg,pcs'],
+            // Empty: the customer's own price list (the walk-in list for walk-ins), when the role allows it.
+            'priceList' => ['nullable', 'string', 'max:40'],
             'qty' => ['required_unless:item,'.LiveSales::ITEM, 'nullable', 'numeric', 'gt:0'],
             'paid' => ['nullable', 'numeric', 'min:0'],
             // Animals sold alive: the delivery, the positions of its animals, and the price agreed for all of them.
@@ -130,10 +134,17 @@ class SaleController extends ApiController
         if (! $room) {
             return $this->fail('This sales rep has no cold room. Set one on the Sales reps page first.', 422, 'invalid_argument');
         }
+        $priceList = (string) ($data['priceList'] ?? '') ?: (($customer['pl'] ?? '') ?: (string) $ledger->walkInPriceListId());
+        if ($priceList === '' || ! $this->store->find('pricelists', $priceList)) {
+            return $this->fail('Choose a price list.', 422, 'invalid_argument');
+        }
+        if (! Access::mayUsePriceList($r->user(), $priceList)) {
+            return $this->fail('Your role cannot sell with this price list.', 403, 'permission_denied');
+        }
         $qty = (float) $data['qty'];
-        $price = $ledger->price($customer['pl'] ?? null, $animal['id'], $item);
+        $price = $ledger->price($priceList, $animal['id'], $item);
         if ($price === null) {
-            return $this->fail(__('No price is set for :product for this customer. Ask an administrator to add it in the Prices tab.', ['product' => $this->product($animal['name'], $item)]), 422, 'invalid_argument');
+            return $this->fail(__('No price is set for :product in this price list. Ask an administrator to add it in the Prices tab.', ['product' => $this->product($animal['name'], $item)]), 422, 'invalid_argument');
         }
         $total = round($qty * $price, 2);
         $paid = array_key_exists('paid', $data) && $data['paid'] !== null ? (float) $data['paid'] : ($walkIn ? $total : 0.0);
@@ -150,7 +161,7 @@ class SaleController extends ApiController
         };
 
         // One sale per cold room at a time, so two phones cannot sell the same stock.
-        return Cache::lock('sales:'.$room['id'], 10)->block(5, function () use ($r, $ledger, $data, $customer, $newName, $rep, $room, $animal, $item, $qty, $price, $total, $paid, $unit) {
+        return Cache::lock('sales:'.$room['id'], 10)->block(5, function () use ($r, $ledger, $data, $customer, $newName, $rep, $room, $animal, $item, $qty, $price, $priceList, $total, $paid, $unit) {
             $stock = $ledger->stock($animal['id'], $item, $room['id']);
             if ($stock !== null && $qty > $stock + 1e-9) {
                 return $this->fail(__('Not enough stock. Only :qty :unit of :product left in :room.', [
@@ -170,6 +181,7 @@ class SaleController extends ApiController
                 'qty' => $qty,
                 'unit' => $unit,
                 'price' => $price,
+                'pl' => $priceList,
                 'total' => $total,
                 'paid' => $paid,
             ]);

@@ -62,6 +62,10 @@ data class Lookups(
     val customers: List<Customer> = emptyList(),
     /** Animal type id → item → price. */
     val walkInPrices: Map<String, Map<String, Double?>> = emptyMap(),
+    /** Id of the walk-in customers' price list, or "". */
+    val walkInPriceList: String = "",
+    /** The price lists this person's role may sell with. */
+    val priceLists: List<PriceList> = emptyList(),
     val suppliers: List<String> = emptyList(),
     /** Active slaughter fee providers. */
     val providers: List<Provider> = emptyList(),
@@ -109,6 +113,10 @@ data class Stock(
     }
 }
 
+/** [prices]: animal type id → item → price. */
+@Serializable
+data class PriceList(val id: String, val name: String, val prices: Map<String, Map<String, Double?>> = emptyMap())
+
 @Serializable
 data class Rep(val id: String, val name: String, val coldRoom: String = "")
 
@@ -120,6 +128,8 @@ data class Customer(
     val rep: String = "",
     val balance: Double = 0.0,
     val creditLimit: Double? = null,
+    /** Id of the customer's own price list, or "" for the walk-in list. */
+    val priceList: String = "",
     /** Animal type id → item → price. */
     val prices: Map<String, Map<String, Double?>> = emptyMap(),
 )
@@ -245,6 +255,8 @@ data class NewSale(
     val unit: String?,
     val qty: Double,
     val paid: Double?,
+    /** The price list the sale is priced from; null for animals sold alive. */
+    val priceList: String? = null,
     /** Item "Live": the delivery, the positions of the animals sold, and the price agreed for all of them. */
     val lot: String? = null,
     val animals: List<Int>? = null,

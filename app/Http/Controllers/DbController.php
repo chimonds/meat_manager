@@ -111,6 +111,9 @@ class DbController extends Controller
         if ($g = $this->writeGuard($r, $col, false)) {
             return $g;
         }
+        if ($col === 'sales' && ($g = $this->priceListGuard($r, $this->body($r), null))) {
+            return $g;
+        }
         $id = $this->store->add($col, $this->body($r));
 
         return response()->json(['id' => $id], 201);
@@ -124,8 +127,11 @@ class DbController extends Controller
         if ($col === 'staffseen') {
             return $this->markSeen($r, $id);
         }
-        $exists = Collections::has($col) && $this->store->find($col, $id) !== null;
-        if ($g = $this->writeGuard($r, $col, $exists)) {
+        $existing = Collections::has($col) ? $this->store->find($col, $id) : null;
+        if ($g = $this->writeGuard($r, $col, $existing !== null)) {
+            return $g;
+        }
+        if ($col === 'sales' && ($g = $this->priceListGuard($r, $this->body($r), $existing))) {
             return $g;
         }
         $this->store->set($col, $id, $this->body($r));
@@ -137,6 +143,12 @@ class DbController extends Controller
     {
         if ($g = $this->writeGuard($r, $col, true)) {
             return $g;
+        }
+        if ($col === 'sales') {
+            $existing = $this->store->find($col, $id);
+            if ($existing && ($g = $this->priceListGuard($r, [...$existing, ...$this->body($r)], $existing))) {
+                return $g;
+            }
         }
         if (! $this->store->update($col, $id, $this->body($r))) {
             return $this->fail('That record no longer exists.', 400, 'invalid_argument');
@@ -178,6 +190,32 @@ class DbController extends Controller
         }
 
         return response()->json(['acquired' => $this->store->acquire($col, $id, $holder, (int) $r->input('ttlMs', 15000))]);
+    }
+
+    /**
+     * A sale priced from a price list must use one the person's role allows. Animals sold
+     * alive are at an agreed price, and a sale keeping the price list it already had passes.
+     *
+     * @param  array<string, mixed>  $sale
+     * @param  array<string, mixed>|null  $existing
+     */
+    private function priceListGuard(Request $r, array $sale, ?array $existing): ?JsonResponse
+    {
+        if (($sale['item'] ?? '') === 'Live') {
+            return null;
+        }
+        $priceList = (string) ($sale['pl'] ?? '');
+        if ($existing !== null && $priceList === (string) ($existing['pl'] ?? '')) {
+            return null;
+        }
+        if ($priceList === '') {
+            return $this->fail('Choose a price list.', 422, 'invalid_argument');
+        }
+        if (! Access::mayUsePriceList($r->user(), $priceList)) {
+            return $this->fail('Your role cannot sell with this price list.', 403, 'permission_denied');
+        }
+
+        return null;
     }
 
     private function animalInUse(string $id): bool

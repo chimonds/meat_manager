@@ -141,6 +141,7 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
     var repChoice by rememberSaveable { mutableStateOf<String?>(null) }
     var animalChoice by rememberSaveable { mutableStateOf<String?>(null) }
     var item by rememberSaveable { mutableStateOf("Carcass") }
+    var priceListChoice by rememberSaveable { mutableStateOf<String?>(null) }
     var unitChoice by rememberSaveable { mutableStateOf("pcs") }
     var qty by rememberSaveable { mutableStateOf("") }
     var paid by rememberSaveable { mutableStateOf("") }
@@ -179,8 +180,12 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
     }
     val animal = animalChoice?.takeIf { id -> l.animals.any { it.id == id } } ?: l.animals.firstOrNull()?.id ?: "goat"
     val product = productLabel(l, animal, item)
+    // The customer's own price list (the walk-in list for walk-ins) when the role may use it, or the only list it may use.
+    val ownPriceList = customer?.priceList?.takeIf { it.isNotEmpty() } ?: l.walkInPriceList
+    val priceList = l.priceLists.firstOrNull { it.id == priceListChoice }
+        ?: if (priceListChoice == null) l.priceLists.firstOrNull { it.id == ownPriceList } ?: l.priceLists.singleOrNull() else null
     // Prices and stock are kept per animal type.
-    val price = (customer?.prices ?: l.walkInPrices)[animal]?.get(item)
+    val price = priceList?.prices?.get(animal)?.get(item)
     val q = num(qty) ?: 0.0
     val waiting = liveList.data.orEmpty().filter { it.animal == animal }
     val lots = waiting.groupBy { it.lot }
@@ -208,7 +213,9 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
             live -> null
             room == null -> t("This sales rep has no cold room. Set one on the Sales reps page first.")
             q <= 0 -> t("Enter the quantity.")
-            price == null -> t("No price is set for :product for this customer. Ask an administrator to add it in the Prices tab.", "product" to product.lowercase())
+            l.priceLists.isEmpty() -> t("Your role cannot sell with any price list. Ask an administrator.")
+            priceList == null -> t("Choose a price list.")
+            price == null -> t("No price is set for :product in this price list. Ask an administrator to add it in the Prices tab.", "product" to product.lowercase())
             stock != null && q > stock + 1e-9 -> t("Not enough stock. Only :qty :unit of :product left in :room.", "qty" to fm(stock), "unit" to unit, "product" to product.lowercase(), "room" to room.name)
             paidAmount > total + 1e-9 -> t("Amount paid cannot be more than the sale total (:total). Record extra money as a payment.", "total" to fm(total))
             walkIn && paidAmount < total - 1e-9 -> t("Walk-in customers pay in full at the sale. To sell on credit, choose or add a named customer.")
@@ -227,6 +234,7 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
                 unit = if (live) "pcs" else unit,
                 qty = if (live) tickedHere.size.toDouble() else q,
                 paid = num(paid),
+                priceList = priceList?.id.takeIf { !live },
                 lot = lotId.takeIf { live },
                 animals = tickedHere.takeIf { live },
                 agreedPrice = total.takeIf { live },
@@ -252,7 +260,7 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
         ) {
             Message(t("Sale date: :date", "date" to date.format(isoDate)))
             val customerOptions = listOf(WALK_IN to t("Walk-in customer")) + l.customers.map { it.id to it.name } + (NEW_CUSTOMER to t("New customer…"))
-            Picker(t("Customer"), customerOptions, customerId, { customerId = it }, Modifier.fillMaxWidth())
+            Picker(t("Customer"), customerOptions, customerId, { customerId = it; priceListChoice = null }, Modifier.fillMaxWidth())
             if (customerId == NEW_CUSTOMER) {
                 OutlinedTextField(newName, { newName = it }, label = { Text(t("New customer name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
@@ -291,7 +299,11 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
                     )
                 }
             }
-            if (!live) Message(
+            if (!live) {
+                if (l.priceLists.isEmpty()) Message(t("Your role cannot sell with any price list. Ask an administrator."), isError = true)
+                else Picker(t("Price list"), l.priceLists.map { it.id to it.name }, priceList?.id, { priceListChoice = it }, Modifier.fillMaxWidth())
+            }
+            if (!live && priceList != null) Message(
                 if (customerId == null) null
                 else if (price != null) t("Price: :price per :unit (from the price list).", "price" to fm(price), "unit" to unit)
                 else t("No price is set for this item. Ask an administrator to add it in the Prices tab."),

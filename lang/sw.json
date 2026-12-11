@@ -1086,5 +1086,16 @@
     "Sales, last 7 days": "Mauzo, siku 7 zilizopita",
     "Total :amount": "Jumla :amount",
     "No sales or money received on this day.": "Hakuna mauzo wala pesa zilizopokelewa siku hii.",
-    "Pages": "Kurasa"
+    "Pages": "Kurasa",
+    "Price list *": "Orodha ya bei *",
+    "Choose a price list": "Chagua orodha ya bei",
+    "No price list for your role": "Hakuna orodha ya bei kwa jukumu lako",
+    "Keep the price of the sale": "Baki na bei ya mauzo haya",
+    "Your role cannot sell with this price list.": "Jukumu lako haliwezi kuuza kwa orodha hii ya bei.",
+    "Your role cannot sell with any price list. Ask an administrator.": "Jukumu lako haliwezi kuuza kwa orodha yoyote ya bei. Muombe msimamizi.",
+    "No price is set for :product in this price list. Ask an administrator to add it in the Prices tab.": "Hakuna bei iliyowekwa ya :product katika orodha hii ya bei. Muombe msimamizi aiongeze kwenye kichupo cha Bei.",
+    "Price lists people with this role may sell with:": "Orodha za bei ambazo watu wenye jukumu hili wanaweza kuuzia:",
+    "No price lists yet. Add them in the Prices tab.": "Bado hakuna orodha za bei. Ziongeze kwenye kichupo cha Bei.",
+    ":n price list": "orodha :n ya bei",
+    ":n price lists": "orodha :n za bei"
 }

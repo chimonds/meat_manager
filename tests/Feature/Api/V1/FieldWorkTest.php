@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\V1;
 
 use App\Models\User;
+use App\Support\Access;
 use App\Support\DocumentStore;
 use App\Support\Ledger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,6 +21,9 @@ class FieldWorkTest extends TestCase
 
     private string $rep;
 
+    /** A role that may add on every page and sell with the walk-in price list. */
+    private string $role;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -28,7 +32,8 @@ class FieldWorkTest extends TestCase
         $this->rep = $this->store->add('reps', ['name' => 'Rep One', 'cr' => $this->room, 'at' => 1]);
         $walkIn = $this->store->add('pricelists', ['name' => 'Walk-in', 'prices' => ['goat' => ['Carcass' => 700, 'Head' => 300], 'cow' => ['Carcass' => 550]], 'at' => 1]);
         $this->store->set('settings', 'walkin', ['pl' => $walkIn]);
-        Sanctum::actingAs(User::factory()->create());
+        $this->role = $this->store->add('roles', ['name' => 'Seller', 'perms' => array_fill_keys(Access::SECTIONS, 'add'), 'manage' => false, 'pls' => [$walkIn], 'at' => 1]);
+        Sanctum::actingAs(User::factory()->role($this->role)->create());
     }
 
     /** @return array<string, mixed> */
@@ -105,6 +110,7 @@ class FieldWorkTest extends TestCase
     {
         $walkIn = $this->store->add('pricelists', ['name' => 'Walk-in', 'prices' => ['goat' => ['Skin' => 150]], 'at' => 2]);
         $this->store->set('settings', 'walkin', ['pl' => $walkIn]);
+        $this->store->update('roles', $this->role, ['pls' => [$walkIn]]);
         $this->store->update('coldrooms', $this->room, ['obS' => 1]);
         $lot = $this->receive([$this->goat('T1'), $this->goat('T2')]);
         $this->travelTo(Ledger::SKINS_FROM.' 12:00:00');

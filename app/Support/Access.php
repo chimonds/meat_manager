@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The app's roles, enforced on the server. A role gives each page "none",
- * "view" or "add", plus an optional right to edit and remove records.
- * Administrators can do everything.
+ * "view" or "add", plus an optional right to edit and remove records, and
+ * the price lists its people may sell with. Administrators can do everything.
  */
 class Access
 {
@@ -19,10 +19,10 @@ class Access
         $all = fn ($l) => array_fill_keys(self::SECTIONS, $l);
 
         return [
-            'b-contributor' => ['perms' => $all('add'), 'manage' => false],
-            'b-manager' => ['perms' => $all('add'), 'manage' => true],
-            'b-viewer' => ['perms' => $all('view'), 'manage' => false],
-            'b-none' => ['perms' => $all('none'), 'manage' => false],
+            'b-contributor' => ['perms' => $all('add'), 'manage' => false, 'pls' => []],
+            'b-manager' => ['perms' => $all('add'), 'manage' => true, 'pls' => []],
+            'b-viewer' => ['perms' => $all('view'), 'manage' => false, 'pls' => []],
+            'b-none' => ['perms' => $all('none'), 'manage' => false, 'pls' => []],
         ];
     }
 
@@ -35,7 +35,7 @@ class Access
     public static function role(User $u): array
     {
         if ($u->is_admin) {
-            return ['perms' => array_fill_keys(self::SECTIONS, 'add'), 'manage' => true];
+            return ['perms' => array_fill_keys(self::SECTIONS, 'add'), 'manage' => true, 'pls' => self::allPriceListIds()];
         }
         $id = $u->role ?: self::defaultRoleId();
         $built = self::builtIn();
@@ -47,7 +47,38 @@ class Access
             return $built[self::defaultRoleId()];
         }
 
-        return ['perms' => json_decode($r->perms ?? '{}', true) ?: [], 'manage' => (bool) $r->manage];
+        return [
+            'perms' => json_decode($r->perms ?? '{}', true) ?: [],
+            'manage' => (bool) $r->manage,
+            'pls' => array_values(array_filter((array) (json_decode($r->price_lists ?? '[]', true) ?: []), 'is_string')),
+        ];
+    }
+
+    /** @return list<string> */
+    private static function allPriceListIds(): array
+    {
+        return DB::table('price_lists')->pluck('id')->map(fn ($id) => (string) $id)->all();
+    }
+
+    /**
+     * Price lists this person may sell with: every list for administrators, otherwise the
+     * lists ticked on their role that still exist.
+     *
+     * @return list<string>
+     */
+    public static function priceListIds(User $u): array
+    {
+        if ($u->is_admin) {
+            return self::allPriceListIds();
+        }
+        $allowed = self::role($u)['pls'];
+
+        return $allowed ? DB::table('price_lists')->whereIn('id', $allowed)->pluck('id')->map(fn ($id) => (string) $id)->all() : [];
+    }
+
+    public static function mayUsePriceList(User $u, string $priceListId): bool
+    {
+        return $priceListId !== '' && in_array($priceListId, self::priceListIds($u), true);
     }
 
     public static function level(User $u, ?string $section): string

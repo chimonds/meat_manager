@@ -41,7 +41,8 @@ class LocaleTest extends TestCase
         $room = $store->add('coldrooms', ['name' => 'Room A', 'obH' => 2, 'at' => 1]);
         $rep = $store->add('reps', ['name' => 'Rep One', 'cr' => $room, 'at' => 1]);
         $store->set('settings', 'walkin', ['pl' => $store->add('pricelists', ['name' => 'W', 'prices' => ['goat' => ['Head' => 300]], 'at' => 1])]);
-        Sanctum::actingAs(User::factory()->create(['locale' => 'sw']));
+        // An administrator, who may sell with every price list.
+        Sanctum::actingAs(User::factory()->admin()->create(['locale' => 'sw']));
 
         $this->postJson('/api/v1/sales', ['rep' => $rep, 'animal' => 'goat', 'item' => 'Head', 'qty' => 5])
             ->assertUnprocessable()->assertJsonPath('message', 'Akiba haitoshi. Imebaki 2 pcs tu ya kichwa (mbuzi) katika Room A.');

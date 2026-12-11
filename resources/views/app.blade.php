@@ -212,6 +212,7 @@
 <label>Quantity *<input id="lqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
 <label>Unit<select id="lunit"><option>kg</option><option>pcs</option></select></label>
 </div>
+<label id="lpll">Price list *<select id="lpl"></select></label>
 <label id="lprl">Price per unit (from the price list)<input id="lprice" type="number" inputmode="decimal" min="0" readonly></label>
 <div id="lpn" class="msg"></div>
 <div id="ltot" class="msg"></div>
@@ -724,6 +725,8 @@
 <div class="msg">For each page choose: no access, view only, or view and add records.</div>
 <div id="rlgrid"></div>
 <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rlmanage" style="width:auto;margin:0"> Can also edit and remove records</label>
+<div class="msg">Price lists people with this role may sell with:</div>
+<div id="rlpls" style="max-height:200px;overflow:auto;border:1px solid var(--ln);border-radius:8px;padding:4px 8px;margin-bottom:8px"></div>
 <div class="msg">Changing prices and the cost split in profit and loss always needs an administrator.</div>
 <button class="go" id="saveRl">Save role</button>
 </dialog>

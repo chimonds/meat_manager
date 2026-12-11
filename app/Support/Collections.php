@@ -124,6 +124,8 @@ class Collections
             'unit' => ['unit', 'str'],
             'animal' => ['animal', 'str', self::DEFAULT_ANIMAL],
             'price' => ['price', 'num'],
+            // The price list the price came from; empty for animals sold alive and for sales from before.
+            'pl' => ['price_list_id', 'str'],
             'total' => ['total', 'num'],
             'paid' => ['paid', 'num'],
             // Item "Live": animals sold alive, without slaughter. The delivery and the positions of its animals.
@@ -281,6 +283,8 @@ class Collections
             'name' => ['name', 'str'],
             'perms' => ['perms', 'json'],
             'manage' => ['manage', 'bool'],
+            // Ids of the price lists people with this role may sell with.
+            'pls' => ['price_lists', 'json'],
             'at' => ['at', 'ts'],
         ]],
     ];
