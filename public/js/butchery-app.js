@@ -1646,11 +1646,14 @@ $('#saveSE').onclick=async e=>{
 $('#saveS').onclick=e=>saveSl(e,false);
 $('#saveS2').onclick=e=>saveSl(e,true);
 const custName=id=>id?((st.cust.find(c=>c.id===id)||{}).name||__('Unknown')):__('Walk-in');
+const isActive=c=>!!c&&c.active!==false;
 function custList(){
   const names=st.cust.slice().sort((a,b)=>a.name.localeCompare(b.name));
-  const opts=names.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+  const opt=c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>',opts=names.map(opt).join('');
+  // Sales go only to active customers; a sale being edited keeps its own customer. Switched-off customers can still pay.
+  const es=st.editSale,buyers=names.filter(c=>isActive(c)||(es&&es.cust===c.id)).map(opt).join('');
   const a=$('#lcust'),ka=a.value,p=$('#pcust'),kp=p.value;
-  a.innerHTML='<option value="__none">Choose a customer</option><option value="">Walk-in customer (pays now)</option>'+opts+'<option value="__new">+ Add new customer</option>';
+  a.innerHTML='<option value="__none">Choose a customer</option><option value="">Walk-in customer (pays now)</option>'+buyers+'<option value="__new">+ Add new customer</option>';
   p.innerHTML=names.length?opts:'<option value="">No customers yet</option>';
   a.value=[...a.options].some(o=>o.value===ka)?ka:'__none';
   if([...p.options].some(o=>o.value===kp))p.value=kp;
@@ -1805,10 +1808,10 @@ $('#lqty').oninput=$('#lprice').oninput=$('#lagreed').oninput=ltot;
 $('#lcust').onchange=()=>{$('#lnewl').hidden=$('#lcust').value!=='__new';syncRep();plSel(defPl($('#lcust').value));lstockInfo();autoPrice()};
 $('#lpl').onchange=autoPrice;
 $('#lfrom').onchange=$('#lto').onchange=$('#lcq').oninput=salesTab;
-$('#openL').onclick=()=>{st.editSale=null;anSel($('#lan'));$('#lttl').textContent='Record sale';$('#saveL').textContent='Save sale';$('#ldl').hidden=true;$('#ldate').hidden=false;$('#lnewl').hidden=true;$('#lstat').textContent='';$('#ldate').textContent=__('Sale date: :date',{date:$('#date').value});$('#lcust').value='__none';$('#lnewl').hidden=true;$('#lagreed').value='';$('#ltag').value='';$('#ltagres').textContent='';st.editPl=null;plSel(defPl('__none'));$('#ldlg').showModal();lunits();liveForm();syncRep();lstockInfo();autoPrice();$('#lqty').focus()};
+$('#openL').onclick=()=>{st.editSale=null;custList();anSel($('#lan'));$('#lttl').textContent='Record sale';$('#saveL').textContent='Save sale';$('#ldl').hidden=true;$('#ldate').hidden=false;$('#lnewl').hidden=true;$('#lstat').textContent='';$('#ldate').textContent=__('Sale date: :date',{date:$('#date').value});$('#lcust').value='__none';$('#lnewl').hidden=true;$('#lagreed').value='';$('#ltag').value='';$('#ltagres').textContent='';st.editPl=null;plSel(defPl('__none'));$('#ldlg').showModal();lunits();liveForm();syncRep();lstockInfo();autoPrice();$('#lqty').focus()};
 $('#closeL').onclick=()=>$('#ldlg').close();
 function openSaleEdit(s){
-  st.editSale=s;
+  st.editSale=s;custList();
   $('#lttl').textContent='Edit sale';$('#saveL').textContent='Save changes';$('#lstat').textContent='';
   $('#ldate').hidden=true;$('#ldl').hidden=false;$('#ldin').value=s.date;$('#lnewl').hidden=true;
   $('#lcust').value=s.cust||'';
@@ -1831,6 +1834,8 @@ $('#saveL').onclick=async e=>{
   const plId=live?'':$('#lpl').value,q=live?idxs.length:num($('#lqty').value),pl=live?null:salePrice(cid,an,$('#litem').value);
   if(!st.ans.some(a=>a.id===an))return say('Choose the animal type.',1);
   if(isNew&&!$('#lnew').value.trim())return say('Enter the new customer name.',1);
+  const named=isNew?st.cust.find(c=>c.name.toLowerCase()===$('#lnew').value.trim().toLowerCase()):st.cust.find(c=>c.id===cid);
+  if(named&&!isActive(named)&&!(st.editSale&&st.editSale.cust===named.id))return say(__(':customer is switched off, so nothing can be sold to them. Switch them back on on the Customers page first.',{customer:named.name}),1);
   const rp0=st.reps.find(x=>x.id===$('#lrep').value);
   if(!rp0)return say('Choose the sales rep.',1);
   if(live){
@@ -2169,24 +2174,24 @@ function custTab(){
   const fillSel=(id,first,items)=>{const s=$('#'+id),k=s.value;s.innerHTML='<option value="">'+first+'</option>'+items.map(i=>'<option value="'+i.id+'">'+esc(i.name)+'</option>').join('');if(items.some(i=>i.id===k))s.value=k};
   fillSel('cfrep','All sales reps',st.reps.slice().sort((a,b)=>a.name.localeCompare(b.name)));
   fillSel('cfpl','All price lists',st.pls.slice().sort((a,b)=>a.name.localeCompare(b.name)));
-  const q=$('#cfq').value.trim().toLowerCase(),frep=$('#cfrep').value,fpl=$('#cfpl').value,fb=$('#cfbal').value;
+  const q=$('#cfq').value.trim().toLowerCase(),frep=$('#cfrep').value,fpl=$('#cfpl').value,fb=$('#cfbal').value,fa=$('#cfact').value;
   const keep=c=>{
     const b=bal[c.id]||{sold:0,paid:0},owe=b.sold-b.paid;
-    return (!q||c.name.toLowerCase().includes(q)||String(c.phone||'').toLowerCase().includes(q))&&(!frep||c.rep===frep)&&(!fpl||(c.pl||'')===fpl)&&(!fb||(fb==='owing'&&owe>0)||(fb==='over'&&c.climit!=null&&owe>c.climit));
+    return (!q||c.name.toLowerCase().includes(q)||String(c.phone||'').toLowerCase().includes(q))&&(!frep||c.rep===frep)&&(!fpl||(c.pl||'')===fpl)&&(!fa||(fa==='on')===isActive(c))&&(!fb||(fb==='owing'&&owe>0)||(fb==='over'&&c.climit!=null&&owe>c.climit));
   };
   const wb=st.sales.filter(s=>!s.cust).reduce((a,s)=>a+Math.max(0,num(s.total)-num(s.paid)),0),wpl=(st.settings.find(x=>x.id==='walkin')||{}).pl||'';
   const walkShow=false;
   const tb=document.createElement('table');
-  tb.innerHTML='<tr><th>Customer</th><th>Phone</th><th>Sales rep</th><th>Price list</th><th>Balance</th><th>Credit limit</th><th></th></tr>';
+  tb.innerHTML='<tr><th>Customer</th><th>Phone</th><th>Sales rep</th><th>Price list</th><th>Balance</th><th>Credit limit</th><th>Status</th><th></th></tr>';
   const wid=(st.settings.find(x=>x.id==='walkin')||{}).pl,wp=st.pls.find(x=>x.id===wid);
   const wtr=document.createElement('tr'),wa=document.createElement('td');
-  wtr.innerHTML='<td>Walk-in customer (default)</td><td>–</td><td>–</td><td>'+esc(wp?wp.name:'No price list')+'</td><td>'+fm(st.sales.filter(s=>!s.cust).reduce((a,s)=>a+Math.max(0,num(s.total)-num(s.paid)),0))+'</td><td>No limit</td>';
+  wtr.innerHTML='<td>Walk-in customer (default)</td><td>–</td><td>–</td><td>'+esc(wp?wp.name:'No price list')+'</td><td>'+fm(st.sales.filter(s=>!s.cust).reduce((a,s)=>a+Math.max(0,num(s.total)-num(s.paid)),0))+'</td><td>No limit</td><td>–</td>';
   if(st.edit)wa.append(mkb('Edit',()=>openCu(null,true)));
   wtr.append(wa);if(walkShow)tb.append(wtr);
   const clist=st.cust.filter(keep).sort((a,b)=>a.name.localeCompare(b.name)),cp=pageOf('culist',clist.length);
   clist.slice((cp-1)*PS,cp*PS).forEach(c=>{
     const b=bal[c.id]||{sold:0,paid:0},p=st.pls.find(x=>x.id===c.pl),tr=document.createElement('tr');
-    tr.innerHTML='<td>'+esc(c.name)+'</td><td>'+esc(c.phone||'–')+'</td><td>'+esc(repName(c.rep))+'</td><td>'+esc(p?p.name:'Walk-in price list')+'</td><td>'+fm(b.sold-b.paid)+'</td><td>'+(c.climit!=null?fm(c.climit):'No limit')+'</td>';
+    tr.innerHTML='<td>'+esc(c.name)+'</td><td>'+esc(c.phone||'–')+'</td><td>'+esc(repName(c.rep))+'</td><td>'+esc(p?p.name:'Walk-in price list')+'</td><td>'+fm(b.sold-b.paid)+'</td><td>'+(c.climit!=null?fm(c.climit):'No limit')+'</td><td'+(isActive(c)?'':' class="warn"')+'>'+esc(__(isActive(c)?'Active':'Switched off'))+'</td>';
     const a=document.createElement('td');
     a.append(mkb('View',()=>openProf(c.id)));
     a.append(mkb('Pay',()=>{$('#pstat').textContent='';$('#pdate').textContent=__('Payment date: :date',{date:$('#date').value});$('#pcust').value=c.id;$('#pcust').disabled=true;$('#pdlg').showModal();payInfo();$('#pamt').focus()}));
@@ -2460,6 +2465,7 @@ function openCu(c,walk){
   const rs=$('#curep');
   rs.innerHTML='<option value="">Choose a sales rep</option>'+st.reps.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('');
   rs.value=c&&c.rep?c.rep:'';
+  $('#cuactive').checked=!c||isActive(c);$('#cuactive').disabled=!!walk||!st.edit;
   ['cuname','cuphone','cucl','curep'].forEach(i=>{$('#'+i).disabled=!!walk||(i==='cucl'&&!st.edit)});
   $('#cuob').disabled=!!c&&!st.edit;
   if(walk){
@@ -2469,7 +2475,7 @@ function openCu(c,walk){
   }
   $('#cudlg').showModal();$('#cuname').focus();
 }
-$('#cfq').oninput=$('#cfrep').onchange=$('#cfpl').onchange=$('#cfbal').onchange=custTab;
+$('#cfq').oninput=$('#cfrep').onchange=$('#cfpl').onchange=$('#cfbal').onchange=$('#cfact').onchange=custTab;
 $('#openCu').onclick=()=>openCu(null);
 $('#closeCu').onclick=()=>$('#cudlg').close();
 $('#saveCu').onclick=async e=>{
@@ -2495,6 +2501,7 @@ $('#saveCu').onclick=async e=>{
     data.ob=num(ob);
   }
   if(st.edit){
+    data.active=$('#cuactive').checked;
     data.pl=$('#cupl').value;
     const cl=$('#cucl').value;
     if(cl!==''&&num(cl)<0)return say('Credit limit cannot be less than zero.',1);

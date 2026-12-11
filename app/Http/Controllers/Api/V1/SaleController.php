@@ -113,6 +113,9 @@ class SaleController extends ApiController
                 return $this->fail('That customer no longer exists.', 404, 'not_found');
             }
         }
+        if ($customer && ! $customer['active']) {
+            return $this->fail(__(':customer is switched off, so nothing can be sold to them. Switch them back on on the Customers page first.', ['customer' => $customer['name']]), 422, 'failed_precondition');
+        }
         $walkIn = $newName === '' && ! $customer;
 
         // A customer with a sales rep always buys through that rep.

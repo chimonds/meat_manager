@@ -111,7 +111,7 @@ class DbController extends Controller
         if ($g = $this->writeGuard($r, $col, false)) {
             return $g;
         }
-        if ($col === 'sales' && ($g = $this->priceListGuard($r, $this->body($r), null))) {
+        if ($col === 'sales' && ($g = $this->priceListGuard($r, $this->body($r), null) ?? $this->customerGuard($this->body($r), null))) {
             return $g;
         }
         $id = $this->store->add($col, $this->body($r));
@@ -131,7 +131,7 @@ class DbController extends Controller
         if ($g = $this->writeGuard($r, $col, $existing !== null)) {
             return $g;
         }
-        if ($col === 'sales' && ($g = $this->priceListGuard($r, $this->body($r), $existing))) {
+        if ($col === 'sales' && ($g = $this->priceListGuard($r, $this->body($r), $existing) ?? $this->customerGuard($this->body($r), $existing))) {
             return $g;
         }
         $this->store->set($col, $id, $this->body($r));
@@ -146,7 +146,7 @@ class DbController extends Controller
         }
         if ($col === 'sales') {
             $existing = $this->store->find($col, $id);
-            if ($existing && ($g = $this->priceListGuard($r, [...$existing, ...$this->body($r)], $existing))) {
+            if ($existing && ($g = $this->priceListGuard($r, [...$existing, ...$this->body($r)], $existing) ?? $this->customerGuard([...$existing, ...$this->body($r)], $existing))) {
                 return $g;
             }
         }
@@ -213,6 +213,26 @@ class DbController extends Controller
         }
         if (! Access::mayUsePriceList($r->user(), $priceList)) {
             return $this->fail('Your role cannot sell with this price list.', 403, 'permission_denied');
+        }
+
+        return null;
+    }
+
+    /**
+     * Nothing can be sold to a switched-off customer. A sale already theirs may still be edited.
+     *
+     * @param  array<string, mixed>  $sale
+     * @param  array<string, mixed>|null  $existing
+     */
+    private function customerGuard(array $sale, ?array $existing): ?JsonResponse
+    {
+        $customerId = (string) ($sale['cust'] ?? '');
+        if ($customerId === '' || ($existing !== null && $customerId === (string) ($existing['cust'] ?? ''))) {
+            return null;
+        }
+        $customer = $this->store->find('customers', $customerId);
+        if ($customer && ! $customer['active']) {
+            return response()->json(['message' => __(':customer is switched off, so nothing can be sold to them. Switch them back on on the Customers page first.', ['customer' => $customer['name']]), 'code' => 'failed_precondition'], 422);
         }
 
         return null;

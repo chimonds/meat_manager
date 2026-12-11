@@ -86,7 +86,7 @@ fun CustomersScreen(vm: AppViewModel, user: User, back: () -> Unit, open: (Strin
                         val rep = lookups?.reps?.firstOrNull { it.id == c.rep }?.name
                         RecordCard(
                             title = c.name,
-                            subtitle = listOfNotNull(c.phone.ifBlank { null }, rep?.let { t("Rep: :name", "name" to it) }, c.creditLimit?.let { t("Limit :amount", "amount" to fm(it)) })
+                            subtitle = listOfNotNull(t("Switched off").takeIf { !c.active }, c.phone.ifBlank { null }, rep?.let { t("Rep: :name", "name" to it) }, c.creditLimit?.let { t("Limit :amount", "amount" to fm(it)) })
                                 .joinToString(" · ").ifBlank { "–" },
                             trailing = fm(c.balance),
                             onClick = { open(c.id) },

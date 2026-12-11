@@ -56,6 +56,8 @@ class LookupController extends ApiController
                     'rep' => $c['rep'],
                     'balance' => $balances[$c['id']] ?? 0,
                     'creditLimit' => $c['climit'],
+                    // Switched-off customers stay listed for names and payments, but cannot buy.
+                    'active' => $c['active'],
                     'priceList' => $pl,
                     'prices' => $prices[$pl],
                 ];

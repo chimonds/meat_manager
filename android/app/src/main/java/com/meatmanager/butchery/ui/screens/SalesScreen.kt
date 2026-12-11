@@ -259,7 +259,7 @@ private fun SaleForm(vm: AppViewModel, date: LocalDate, close: (saved: Boolean) 
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Message(t("Sale date: :date", "date" to date.format(isoDate)))
-            val customerOptions = listOf(WALK_IN to t("Walk-in customer")) + l.customers.map { it.id to it.name } + (NEW_CUSTOMER to t("New customer…"))
+            val customerOptions = listOf(WALK_IN to t("Walk-in customer")) + l.customers.filter { it.active }.map { it.id to it.name } + (NEW_CUSTOMER to t("New customer…"))
             Picker(t("Customer"), customerOptions, customerId, { customerId = it; priceListChoice = null }, Modifier.fillMaxWidth())
             if (customerId == NEW_CUSTOMER) {
                 OutlinedTextField(newName, { newName = it }, label = { Text(t("New customer name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())

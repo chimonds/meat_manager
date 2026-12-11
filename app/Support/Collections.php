@@ -112,6 +112,8 @@ class Collections
             'climit' => ['credit_limit', 'numn'],
             'rep' => ['sales_rep_id', 'str'],
             'pl' => ['price_list_id', 'str'],
+            // Switched off: no new sales to this customer, though they can still pay.
+            'active' => ['active', 'bool', true],
             'at' => ['at', 'ts'],
         ]],
         'sales' => ['table' => 'sales', 'fields' => [

@@ -1097,5 +1097,8 @@
     "Price lists people with this role may sell with:": "Orodha za bei ambazo watu wenye jukumu hili wanaweza kuuzia:",
     "No price lists yet. Add them in the Prices tab.": "Bado hakuna orodha za bei. Ziongeze kwenye kichupo cha Bei.",
     ":n price list": "orodha :n ya bei",
-    ":n price lists": "orodha :n za bei"
+    ":n price lists": "orodha :n za bei",
+    ":customer is switched off, so nothing can be sold to them. Switch them back on on the Customers page first.": ":customer amezimwa, kwa hiyo hawezi kuuziwa chochote. Mwashe tena kwenye ukurasa wa Wateja kwanza.",
+    "Active: sales can be made to this customer": "Hai: mteja huyu anaweza kuuziwa",
+    "A customer who is switched off cannot buy, but can still pay what they owe.": "Mteja aliyezimwa hawezi kununua, lakini bado anaweza kulipa deni lake."
 }

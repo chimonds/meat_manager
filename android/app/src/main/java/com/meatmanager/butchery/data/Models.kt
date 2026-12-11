@@ -128,6 +128,8 @@ data class Customer(
     val rep: String = "",
     val balance: Double = 0.0,
     val creditLimit: Double? = null,
+    /** False when switched off: nothing can be sold to them, though they can still pay. */
+    val active: Boolean = true,
     /** Id of the customer's own price list, or "" for the walk-in list. */
     val priceList: String = "",
     /** Animal type id → item → price. */

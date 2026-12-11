@@ -278,12 +278,15 @@
 <label>Credit limit (leave empty for no limit)<input id="cucl" type="number" inputmode="decimal" min="0"></label>
 <label>Sales rep *<select id="curep"></select></label>
 <label>Price list<select id="cupl"></select></label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cuactive" style="width:auto;margin:0"> Active: sales can be made to this customer</label>
+<div class="msg">A customer who is switched off cannot buy, but can still pay what they owe.</div>
 <button class="go" id="saveCu">Save customer</button>
 </dialog>
 <div class="filters">
 <label>Search by name or phone<input id="cfq" autocomplete="off" placeholder="Type a name or phone number"></label>
 <label>Sales rep<select id="cfrep"></select></label>
 <label>Price list<select id="cfpl"></select></label>
+<label>Status<select id="cfact"><option value="">All customers</option><option value="on">Active</option><option value="off">Switched off</option></select></label>
 <label>Balance<select id="cfbal"><option value="">All customers</option><option value="owing">Owing money</option><option value="over">Over credit limit</option></select></label>
 </div>
 <div class="wrap" id="culist"></div>
