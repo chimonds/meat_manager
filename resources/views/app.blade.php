@@ -188,36 +188,42 @@
 <section id="sales" hidden>
 <div class="stats" id="lstats"></div>
 <button class="go" id="openL" style="margin-top:14px">Record sale</button>
-<dialog id="ldlg">
-<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0" id="lttl">Record sale</h2><button class="x" id="closeL" type="button">Close</button></div>
-<div id="ldate" class="msg"></div>
+<dialog id="ldlg" class="saledlg">
+<div class="dhead"><h2 style="margin:0" id="lttl">Record sale</h2><span id="ldate" class="msg"></span><button class="x" id="closeL" type="button">Close</button></div>
 <label id="ldl" hidden>Sale date *<input id="ldin" type="date"></label>
 <div id="lstat" class="msg" role="status"></div>
+<div class="row2">
 <label>Customer *<select id="lcust"></select></label>
-<div id="lcredit" class="msg"></div>
-<label id="lnewl" hidden>New customer name<input id="lnew" autocomplete="off"></label>
 <label>Sales rep *<select id="lrep"></select></label>
+</div>
+<label id="lnewl" hidden>New customer name<input id="lnew" autocomplete="off"></label>
+<div id="lcredit" class="msg"></div>
+<div class="row2">
 <label>Animal type<select id="lan"></select></label>
 <label>Item<select id="litem"><option>Carcass</option><option>Head</option><option>Skin</option><option value="Tripe">Tripe (Matumbo)</option><option>Other</option><option value="Live">Live animal</option></select></label>
-<div id="lstock" class="msg"></div>
+</div>
 <div id="llive" hidden>
+<div class="row2">
 <label>Find an animal by tag<input id="ltag" autocomplete="off" placeholder="Type the tag number"></label>
-<div id="ltagres" class="msg"></div>
 <label>Delivery the animals come from *<select id="llot"></select></label>
+</div>
+<div id="ltagres" class="msg"></div>
 <div class="msg">Tick the animals sold. Animals already slaughtered or sold are not listed.</div>
-<div id="lanims" style="max-height:240px;overflow:auto;border:1px solid var(--ln);border-radius:8px;padding:4px 8px;margin-bottom:8px"></div>
+<div id="lanims" class="lanims"></div>
 <label>Price agreed with the buyer (for all the animals ticked) *<input id="lagreed" type="number" inputmode="decimal" min="0"></label>
 </div>
 <div class="row2" id="lqrow">
 <label>Quantity *<input id="lqty" type="number" inputmode="decimal" min="0" step="0.1"></label>
 <label>Unit<select id="lunit"><option>kg</option><option>pcs</option></select></label>
 </div>
+<div id="lstock" class="msg"></div>
+<div class="row2">
 <label id="lpll">Price list *<select id="lpl"></select></label>
-<label id="lprl">Price per unit (from the price list)<input id="lprice" type="number" inputmode="decimal" min="0" readonly></label>
+<label id="lprl">Price per unit<input id="lprice" type="number" inputmode="decimal" min="0" readonly></label>
+</div>
 <div id="lpn" class="msg"></div>
-<div id="ltot" class="msg"></div>
 <label>Amount paid now (empty = nothing paid; walk-in customers pay in full)<input id="lpaid" type="number" inputmode="decimal" min="0"></label>
-<button class="go" id="saveL">Save sale</button>
+<div class="dfoot"><div id="ltot" class="msg"></div><button class="go" id="saveL">Save sale</button></div>
 </dialog>
 <div class="filters">
 <label>Search by customer<input id="lcq" autocomplete="off" placeholder="Type a customer name"></label>

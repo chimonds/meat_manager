@@ -148,3 +148,21 @@ tr.bad td{background:#fde2e0;color:#8a1c14}
 .tgstats .tgbar{display:block;height:6px;margin-top:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
 .tgstats .tgbar i{display:block;height:100%;background:var(--c,#2e9e55)}
 .tgstats div.hl .tgbar i{background:#2e9e55}
+/* Record sale: fields in pairs, tighter spacing, and the total with Save always in view at the bottom. */
+.saledlg{padding-bottom:0}
+.saledlg .dhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.saledlg .dhead #ldate{flex:1;padding:0}
+.saledlg .dhead .x{margin-left:auto}
+.saledlg label{margin-bottom:8px}
+.saledlg input,.saledlg select{padding:8px 10px}
+.saledlg .msg{padding:4px 0}
+.saledlg .msg:empty{display:none}
+.saledlg .stockbox{padding:8px 12px}
+.saledlg .lanims{max-height:180px;overflow:auto;border:1px solid var(--ln);border-radius:8px;padding:4px 8px;margin-bottom:8px}
+.saledlg .dfoot{position:sticky;bottom:0;display:flex;gap:12px;align-items:center;background:var(--bg);border-top:1px solid var(--ln);margin:8px -16px 0;padding:10px 16px}
+.saledlg .dfoot #ltot{flex:1;font-weight:700;color:var(--ink);font-size:1rem}
+.saledlg .dfoot .go{margin:0;width:auto;min-width:140px}
+@media (min-width:760px){
+  .saledlg{width:min(860px,calc(100% - 48px))}
+  .saledlg .dfoot{margin:8px -24px 0;padding:12px 24px}
+}
