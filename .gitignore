@@ -29,3 +29,4 @@ Thumbs.db
 .DS_Store
 *.tmp
 /storage/app/import/
+/deployer.phar

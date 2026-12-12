@@ -1,0 +1,47 @@
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: docker
+    container:
+      image: php:8.4-cli
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update && apt-get install -y git unzip nodejs npm
+          curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --prefer-dist
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Run tests
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan test --compact
+
+  deploy:
+    needs: test
+    runs-on: docker
+    container:
+      image: php:8.4-cli
+    steps:
+      - name: Install tools
+        run: apt-get update && apt-get install -y git nodejs openssh-client
+      - uses: actions/checkout@v4
+      - name: Download Deployer
+        run: curl -fsSL -o deployer.phar https://deployer.org/deployer.phar
+      - name: Load SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      - name: Deploy
+        run: php deployer.phar deploy production -v
