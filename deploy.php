@@ -16,6 +16,8 @@ require 'recipe/laravel.php';
 set('application', 'meat_manager');
 set('repository', 'ssh://git@git.nyamaerp.com:2222/maitha.manyala/meat_manager.git');
 set('keep_releases', 5);
+// Windows' OpenSSH cannot share one connection between commands ("getsockname failed: Not a socket").
+set('ssh_multiplexing', PHP_OS_FAMILY !== 'Windows');
 
 host('production')
     ->setHostname('178.62.30.143')
