@@ -13,6 +13,9 @@ jobs:
       - name: Install tools
         run: |
           apt-get update && apt-get install -y git unzip nodejs npm
+          curl -sSLf -o /usr/local/bin/install-php-extensions https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions
+          chmod +x /usr/local/bin/install-php-extensions
+          install-php-extensions gd zip intl bcmath
           curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
       - uses: actions/checkout@v4
       - name: Install dependencies
