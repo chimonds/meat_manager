@@ -358,7 +358,8 @@
 <dialog id="npdlg">
 <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Add price list</h2><button class="x" id="closeNp" type="button">Close</button></div>
 <div id="npstat" class="msg" role="status"></div>
-<label>Price list name<input id="plnew" autocomplete="off" placeholder="For example Wholesale"></label>
+<label>Price list name<input id="plnew" autocomplete="off" placeholder="For example Hotels"></label>
+<label>Retail or wholesale<select id="plkind"><option value="retail">Retail</option><option value="wholesale">Wholesale</option></select></label>
 <div class="msg">Prices are set for each animal type. They are optional now; you can edit them later.</div>
 <div id="npgrid"></div>
 <button class="go" id="saveNp">Save price list</button>
@@ -370,6 +371,7 @@
 <dialog id="cdlg">
 <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="cname" style="margin:0">Prices</h2><button class="x" id="closeC" type="button">Close</button></div>
 <div id="cstat" class="msg" role="status"></div>
+<label>Retail or wholesale<select id="prkind"><option value="retail">Retail</option><option value="wholesale">Wholesale</option></select></label>
 <div id="prgrid"></div>
 <button class="go" id="savePr">Save prices</button>
 </dialog>

@@ -78,7 +78,7 @@ class LookupController extends ApiController
             // Only the lists this person's role may sell with, by name.
             'priceLists' => collect($this->store->all('pricelists'))->whereIn('id', Access::priceListIds($r->user()))
                 ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
-                ->map(fn ($p) => ['id' => $p['id'], 'name' => $p['name'], 'prices' => $ledger->prices($p['id'])])->values(),
+                ->map(fn ($p) => ['id' => $p['id'], 'name' => $p['name'], 'kind' => $p['kind'], 'prices' => $ledger->prices($p['id'])])->values(),
             'suppliers' => collect($this->store->all('suppliers'))->pluck('name')->sort(SORT_NATURAL | SORT_FLAG_CASE)->values(),
         ]);
     }

@@ -59,6 +59,15 @@ class Collections
     /** Only administrators may change these. */
     public const ADMIN_ONLY = ['pricelists', 'settings', 'roles', 'animals', 'adjreasons'];
 
+    /**
+     * Text fields that only take one of a few values, by "collection.field".
+     *
+     * @var array<string, list<string>>
+     */
+    public const CHOICES = [
+        'pricelists.kind' => ['retail', 'wholesale'],
+    ];
+
     /** People with "view and add" on the page may also change or remove these, without the "edit and remove" right. */
     public const ADD_MAY_CHANGE = ['checkdone', 'goatclaims'];
 
@@ -160,6 +169,8 @@ class Collections
             'name' => ['name', 'str'],
             // {animal type id: {Carcass: price, Head: ..., Skin: ..., Tripe: ..., Other: ...}}
             'prices' => ['prices', 'json'],
+            // retail or wholesale (see CHOICES)
+            'kind' => ['kind', 'str', 'retail'],
             'at' => ['at', 'ts'],
         ]],
         // Settings are a handful of named documents (costalloc, walkin, roledefault): stored whole as JSON.

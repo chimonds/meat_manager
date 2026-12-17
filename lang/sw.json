@@ -437,7 +437,7 @@
     "For example Camel": "Kwa mfano Ngamia",
     "For example http://192.168.1.20:8000": "Kwa mfano http://192.168.1.20:8000",
     "For example Spoiled": "Kwa mfano Imeharibika",
-    "For example Wholesale": "Kwa mfano Jumla",
+    "For example Hotels": "Kwa mfano Hoteli",
     "Found stock": "Bidhaa zilizopatikana",
     "From": "Kuanzia",
     "Full name *": "Jina kamili *",
@@ -1223,5 +1223,8 @@
     "No M-Pesa payments in this period. Upload statements on the M-Pesa page.": "Hakuna malipo ya M-Pesa katika kipindi hiki. Pakia taarifa kwenye ukurasa wa M-Pesa.",
     "Total :total · :days days with payments · :avg a day on those days": "Jumla :total · siku :days zenye malipo · :avg kwa siku katika siku hizo",
     "Choose the Excel statement (.xlsx): the daily M-Pesa statement or the full statement (Statement_All_Transactions). The transactions on its merchant account sheet are saved. Transactions already saved are skipped, so uploading the same or an overlapping statement adds nothing twice. The password is only needed for statements that have one; the last password that worked is filled in for you.": "Chagua taarifa ya Excel (.xlsx): taarifa ya kila siku ya M-Pesa au taarifa kamili (Statement_All_Transactions). Miamala iliyo kwenye karatasi ya akaunti ya biashara huhifadhiwa. Miamala iliyokwisha hifadhiwa huachwa, kwa hivyo kupakia taarifa ileile au inayoingiliana hakuongezi kitu mara mbili. Nenosiri linahitajika tu kwa taarifa zenye nenosiri; nenosiri la mwisho lililofanya kazi hujazwa kwa ajili yako.",
-    "The statement password is wrong. Type the right one in the password box and upload again.": "Nenosiri la taarifa si sahihi. Andika lililo sahihi kwenye kisanduku cha nenosiri kisha upakie tena."
+    "The statement password is wrong. Type the right one in the password box and upload again.": "Nenosiri la taarifa si sahihi. Andika lililo sahihi kwenye kisanduku cha nenosiri kisha upakie tena.",
+    "Retail or wholesale": "Rejareja au jumla",
+    "Retail": "Rejareja",
+    "Wholesale": "Jumla"
 }

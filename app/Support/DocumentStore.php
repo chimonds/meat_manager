@@ -209,6 +209,10 @@ class DocumentStore
                 if (! is_scalar($v)) {
                     $bad();
                 }
+                $choices = Collections::CHOICES[$col.'.'.$key] ?? null;
+                if ($choices !== null && ! in_array((string) $v, $choices, true)) {
+                    $bad();
+                }
 
                 return (string) $v;
             case 'num':

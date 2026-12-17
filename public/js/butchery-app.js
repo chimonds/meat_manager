@@ -2169,7 +2169,7 @@ $('#savePr').onclick=async e=>{
   if(g.err)return say(g.err,1);
   if(!st.db)return say('Saving is not available here.',1);
   e.target.disabled=true;
-  try{await st.db.doc('pricelists/'+id).set({prices:g.prices,name:p.name,at:p.at||Date.now()});say('Prices saved.');$('#cdlg').close()}
+  try{await st.db.doc('pricelists/'+id).set({prices:g.prices,name:p.name,kind:$('#prkind').value,at:p.at||Date.now()});say('Prices saved.');$('#cdlg').close()}
   catch(err){say('Could not save prices. Try again.',1)}
   e.target.disabled=false;
 };
@@ -2194,7 +2194,8 @@ function plTab(){
       const i=document.createElement('input');i.value=p.name;i.style.margin='0';
       r.append(i,btn('Save',()=>renamePl(p,i.value)),btn('Cancel',()=>{st.plRen=null;plTab()}));
     }else{
-      const n=document.createElement('span');n.style.flex='1';n.textContent=p.name;r.append(n);
+      const n=document.createElement('span');n.style.flex='1';n.textContent=p.name;
+      const k=document.createElement('span');k.className='msg';k.style.margin='0';k.textContent=__(plKind(p));r.append(n,k);
       if(st.edit)r.append(btn('Edit prices',()=>openPl(p)),btn('Rename',()=>{st.plRen=p.id;plTab()}));
       else r.append(btn('View prices',()=>openPl(p)));
     }
@@ -2211,15 +2212,18 @@ async function renamePl(p,val){
   catch(e){say('Could not rename. Try again.',1)}
   st.plRen=null;plTab();
 }
+/** Label for whether a price list is for retail or wholesale. */
+const plKind=p=>p.kind==='wholesale'?'Wholesale':'Retail';
 function openPl(p){
   st.plEdit=p.id;
+  $('#prkind').value=p.kind==='wholesale'?'wholesale':'retail';$('#prkind').disabled=!st.edit;
   $('#cname').textContent=__(st.edit?'Edit prices: :name':'Prices: :name',{name:p.name});
   $('#cstat').textContent='';
   priceGrid($('#prgrid'),'pr-',p,!st.edit);
   $('#savePr').hidden=!st.edit;
   $('#cdlg').showModal();
 }
-$('#addPl').onclick=()=>{$('#npstat').textContent='';priceGrid($('#npgrid'),'np-',null,false);$('#npdlg').showModal();$('#plnew').focus()};
+$('#addPl').onclick=()=>{$('#npstat').textContent='';$('#plkind').value='retail';priceGrid($('#npgrid'),'np-',null,false);$('#npdlg').showModal();$('#plnew').focus()};
 $('#closeNp').onclick=()=>$('#npdlg').close();
 $('#saveNp').onclick=async()=>{
   const n=$('#plnew').value.trim();
@@ -2228,7 +2232,7 @@ $('#saveNp').onclick=async()=>{
   if(!st.db)return say('Saving is not available here.',1);
   const g=readGrid('np-');
   if(g.err)return say(g.err,1);
-  const data={name:n,prices:g.prices,at:Date.now()};
+  const data={name:n,kind:$('#plkind').value,prices:g.prices,at:Date.now()};
   try{await st.db.collection('pricelists').add(data);$('#plnew').value='';$('#npdlg').close();say('Price list added.')}
   catch(e){say('Could not save. Try again.',1)}
 };
