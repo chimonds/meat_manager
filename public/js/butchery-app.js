@@ -775,24 +775,41 @@ function colChart(c,keys,vals,lab,unit,tick=k=>k.slice(5)){
   });
   c.append(sv);
 }
-/** With opts.peak, each line's highest point gets a ring and its value instead of the end dot. */
+/**
+ * With opts.peak, each line's highest point gets a ring and its value instead of the end dot.
+ * A value of null is a gap (nothing to show that day): the line breaks there, a point standing alone gets a dot,
+ * and a line with gaps has no shaded area. Values below zero bring the axis down below zero.
+ */
+/** Bottom and top of a 4-step axis from lo (0 or below) to hi, on round steps; [0, niceMax(hi)] when nothing is below zero. */
+function axisRange(lo,hi){
+  if(lo>=0)return [0,niceMax(hi)];
+  let step=niceMax((hi-lo)/4),mn=Math.floor(lo/step)*step;
+  if(mn+4*step<hi){step=niceMax(step*1.01);mn=Math.floor(lo/step)*step}
+  return [mn,mn+4*step];
+}
 function lineChart(c,keys,series,lab,opts={}){
-  const W=600,H=190,L=44,R=12,T=10,B=24,mx=niceMax(Math.max(...series.flatMap(x=>x.v),1)),pw=W-L-R,ph=H-T-B,n=keys.length;
-  const X=i=>L+(n>1?pw*i/(n-1):pw/2),Y=v=>T+ph-v/mx*ph;
+  const ok=v=>v!=null&&isFinite(v),all=series.flatMap(x=>x.v).filter(ok),lo=Math.min(0,...all);
+  const W=600,H=190,L=44,R=12,T=10,B=24,[mn,mx]=axisRange(lo,Math.max(...all,1)),pw=W-L-R,ph=H-T-B,n=keys.length;
+  const X=i=>L+(n>1?pw*i/(n-1):pw/2),Y=v=>T+ph-(v-mn)/(mx-mn)*ph,Y0=Y(0);
   const sv=svgEl('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Line chart'});
-  for(let i=0;i<=4;i++){const y=T+ph-ph*i/4;sv.append(svgEl('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:i?'var(--gr)':'var(--ln)','stroke-width':1}));sv.append(svgEl('text',{x:L-6,y:y+4,'text-anchor':'end',fill:'var(--tx)'},mx>=10000?(mx*i/4/1000)+'K':fm(mx*i/4)))}
+  for(let i=0;i<=4;i++){const y=T+ph-ph*i/4,v=mn+(mx-mn)*i/4;sv.append(svgEl('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:Math.abs(y-Y0)<.5?'var(--ln)':'var(--gr)','stroke-width':1}));sv.append(svgEl('text',{x:L-6,y:y+4,'text-anchor':'end',fill:'var(--tx)'},Math.max(mx,-mn)>=10000?(v/1000)+'K':fm(v)))}
+  if(mn<0&&![0,1,2,3,4].some(i=>Math.abs(T+ph-ph*i/4-Y0)<.5))sv.append(svgEl('line',{x1:L,x2:W-R,y1:Y0,y2:Y0,stroke:'var(--ln)','stroke-width':1}));
   keys.forEach((k,i)=>{if(showLab(i,n))sv.append(svgEl('text',{x:X(i),y:H-6,'text-anchor':n>1&&i===n-1?'end':'middle',fill:'var(--tx)'},k.slice(5)))});
   series.forEach(se=>{
-    const d=se.v.map((v,i)=>(i?'L':'M')+X(i)+','+Y(v)).join('');
-    sv.append(svgEl('path',{d:d+'L'+X(n-1)+','+(T+ph)+'L'+X(0)+','+(T+ph)+'Z',fill:se.c,'fill-opacity':.1}));
+    const gaps=se.v.some(v=>!ok(v));
+    const d=se.v.map((v,i)=>ok(v)?(i&&ok(se.v[i-1])?'L':'M')+X(i)+','+Y(v):'').join('');
+    if(!d)return;
+    if(!gaps)sv.append(svgEl('path',{d:d+'L'+X(n-1)+','+Y0+'L'+X(0)+','+Y0+'Z',fill:se.c,'fill-opacity':.1}));
     sv.append(svgEl('path',{d,fill:'none',stroke:se.c,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+    if(gaps)se.v.forEach((v,i)=>{if(ok(v)&&!ok(se.v[i-1])&&!ok(se.v[i+1]))sv.append(svgEl('circle',{cx:X(i),cy:Y(v),r:3,fill:se.c}))});
     if(opts.peak){
-      const p=se.v.indexOf(Math.max(...se.v)),px=X(p),an=px-L<40?'start':W-R-px<40?'end':'middle';
-      sv.append(svgEl('circle',{cx:px,cy:Y(se.v[p]),r:5,fill:'var(--sf)',stroke:se.c,'stroke-width':2.5}));
-      sv.append(svgEl('text',{x:an==='start'?px-4:an==='end'?px+4:px,y:Y(se.v[p])-10,'text-anchor':an,fill:'var(--ink)','font-weight':600},fm(se.v[p])));
+      const top=Math.max(...se.v.filter(ok)),p=se.v.indexOf(top),px=X(p),an=px-L<40?'start':W-R-px<40?'end':'middle';
+      sv.append(svgEl('circle',{cx:px,cy:Y(top),r:5,fill:'var(--sf)',stroke:se.c,'stroke-width':2.5}));
+      sv.append(svgEl('text',{x:an==='start'?px-4:an==='end'?px+4:px,y:Y(top)-10,'text-anchor':an,fill:'var(--ink)','font-weight':600},fm(top)));
       return;
     }
-    const e=se.v.length-1;sv.append(svgEl('circle',{cx:X(e),cy:Y(se.v[e]),r:4,fill:se.c,stroke:'var(--sf)','stroke-width':2}));
+    let e=se.v.length-1;while(e>0&&!ok(se.v[e]))e--;
+    sv.append(svgEl('circle',{cx:X(e),cy:Y(se.v[e]),r:4,fill:se.c,stroke:'var(--sf)','stroke-width':2}));
   });
   const cross=svgEl('line',{y1:T,y2:T+ph,stroke:'var(--tx)','stroke-width':1,visibility:'hidden'}),dots=series.map(se=>svgEl('circle',{r:4,fill:se.c,stroke:'var(--sf)','stroke-width':2,visibility:'hidden'}));
   sv.append(cross,...dots);
@@ -800,8 +817,8 @@ function lineChart(c,keys,series,lab,opts={}){
   ov.onpointermove=ev=>{
     const bb=sv.getBoundingClientRect(),px=(ev.clientX-bb.left)/bb.width*W,i=Math.max(0,Math.min(n-1,Math.round(n>1?(px-L)/pw*(n-1):0)));
     cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('visibility','visible');
-    dots.forEach((d,j)=>{d.setAttribute('cx',X(i));d.setAttribute('cy',Y(series[j].v[i]));d.setAttribute('visibility','visible')});
-    showTip(ev,lab(keys[i]),series.map(se=>({v:fm(se.v[i]),n:se.n,c:se.c})));
+    dots.forEach((d,j)=>{const v=series[j].v[i];d.setAttribute('cx',X(i));if(ok(v))d.setAttribute('cy',Y(v));d.setAttribute('visibility',ok(v)?'visible':'hidden')});
+    showTip(ev,lab(keys[i]),series.map(se=>({v:ok(se.v[i])?fm(se.v[i]):'–',n:se.n,c:se.c})));
   };
   ov.onpointerleave=()=>{cross.setAttribute('visibility','hidden');dots.forEach(d=>d.setAttribute('visibility','hidden'));hideTip()};
   sv.append(ov);c.append(sv);
@@ -868,6 +885,27 @@ function mpDailyCard(f,t,D=st.mpDaily,redraw=()=>{if(!$('#sum').hidden)chartsTab
   vtable(c,['Date','Received','Payments'],rows.slice().reverse().map(r=>[r.date,fm(r.amount),r.payments]));
   return c;
 }
+/**
+ * Profit per kg of carcass for each day (or week, for long periods): (sales value − cost of the carcass sold) ÷ kg
+ * sold, one line for sales priced from wholesale price lists and one for retail. Sales with no price list are left out.
+ */
+function kgProfitCard(sa,M,bk,per){
+  const kindOf={};st.pls.forEach(p=>kindOf[p.id]=p.kind==='wholesale'?'wholesale':'retail');
+  const cs=sa.filter(x=>x.item==='Carcass'&&kindOf[x.pl]&&num(x.qty)>0);
+  const c=vcard('Profit per kg of carcass',__(bk&&bk.weekly?':period · by week':':period · by day',{period:per}),[['Wholesale','var(--v1)'],['Retail','var(--v2)']]);
+  if(!bk||!cs.length){c.append(Object.assign(document.createElement('div'),{className:'empty',textContent:__('No carcass sales from a price list in this period.')}));return c}
+  const sum=(k,kind)=>{const r=cs.filter(x=>kindOf[x.pl]===kind&&bk.keyOf(x.date)===k);let kg=0,made=0;r.forEach(x=>{kg+=num(x.qty);made+=num(x.total)-(M.saleCost[x.id]||0)});return {kg,made}};
+  const rows=bk.keys.map(k=>{const w=sum(k,'wholesale'),r=sum(k,'retail');return {k,w,r}});
+  const per1=x=>x.kg>0?Math.round(x.made/x.kg*100)/100:null;
+  const wv=rows.map(x=>per1(x.w)),rv=rows.map(x=>per1(x.r));
+  const tot=kind=>rows.reduce((a,x)=>({kg:a.kg+x[kind].kg,made:a.made+x[kind].made}),{kg:0,made:0}),tw=tot('w'),tr=tot('r');
+  const note=document.createElement('div');note.className='vs';
+  note.textContent=__('Over the period: wholesale :w a kg on :wkg kg · retail :r a kg on :rkg kg',{w:tw.kg?fm(tw.made/tw.kg):'–',wkg:fm(tw.kg),r:tr.kg?fm(tr.made/tr.kg):'–',rkg:fm(tr.kg)});
+  c.append(note);
+  lineChart(c,bk.keys,[{n:__('wholesale'),v:wv,c:'var(--v1)'},{n:__('retail'),v:rv,c:'var(--v2)'}],bk.lab);
+  vtable(c,[bk.weekly?'Week of':'Date','Wholesale profit per kg','Wholesale kg','Retail profit per kg','Retail kg'],rows.map((x,i)=>[x.k,wv[i]==null?'–':fm(wv[i]),fm(x.w.kg),rv[i]==null?'–':fm(rv[i]),fm(x.r.kg)]).reverse());
+  return c;
+}
 function chartsTab(){
   const el=$('#charts');if(!el)return;
   el.innerHTML='';
@@ -894,6 +932,9 @@ function chartsTab(){
     vtable(c,[bk.weekly?'Week of':'Date','Sales','Received'],bk.keys.map((k,i)=>[k,fm(sv[i]),fm(rv[i])]));
   }
   el.append(c);
+  // Profit per kg of carcass, on sales priced from wholesale and from retail price lists
+  const P=pnlCalc(f,t);
+  el.append(kgProfitCard(sa,P.M,bk,per));
   // 3 M-Pesa payments received each day (loaded from the server; redrawn when they arrive)
   if(perm('paysec')!=='none')el.append(mpDailyCard(f,t));
   // 3 stock by cold room
@@ -917,7 +958,6 @@ function chartsTab(){
   el.append(c);
   const empty=(c,m)=>c.append(Object.assign(document.createElement('div'),{className:'empty',textContent:m}));
   // 5 where the money went (profit and loss)
-  const P=pnlCalc(f,t);
   c=vcard('Sales, costs and profit',per+' · '+__('net profit :amount',{amount:fm(P.net)}));
   if(!P.revT&&!P.expT&&!P.cogsT)empty(c,'No sales or expenses in this period.');
   else{

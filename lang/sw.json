@@ -1226,5 +1226,14 @@
     "The statement password is wrong. Type the right one in the password box and upload again.": "Nenosiri la taarifa si sahihi. Andika lililo sahihi kwenye kisanduku cha nenosiri kisha upakie tena.",
     "Retail or wholesale": "Rejareja au jumla",
     "Retail": "Rejareja",
-    "Wholesale": "Jumla"
+    "Wholesale": "Jumla",
+    "Profit per kg of carcass": "Faida kwa kilo ya mzoga",
+    "No carcass sales from a price list in this period.": "Hakuna mauzo ya mzoga kutoka orodha ya bei katika kipindi hiki.",
+    "Over the period: wholesale :w a kg on :wkg kg · retail :r a kg on :rkg kg": "Katika kipindi: jumla :w kwa kilo kwa kilo :wkg · rejareja :r kwa kilo kwa kilo :rkg",
+    "wholesale": "jumla",
+    "retail": "rejareja",
+    "Wholesale profit per kg": "Faida ya jumla kwa kilo",
+    "Wholesale kg": "Kilo za jumla",
+    "Retail profit per kg": "Faida ya rejareja kwa kilo",
+    "Retail kg": "Kilo za rejareja"
 }
