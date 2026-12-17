@@ -3,7 +3,8 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151b1a;--sf:#1f2826;--ink:#e8eeec;--mu:#9aa8a4;--ln:#33403d;--rd:#e8584f;--rdt:#151b1a;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#151b1a;--sf:#1f2826;--ink:#e8eeec;--mu:#9aa8a4;--ln:#33403d;--rd:#e8584f;--rdt:#151b1a;color-scheme:dark}
 *{box-sizing:border-box}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;margin:18px 0}
+/* At most two charts in a row: each is at least half the width (less the gap), one a row on narrow screens. */
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(360px,calc((100% - 14px) / 2))),1fr));gap:14px;margin:18px 0}
 .viz{--v1:#2a78d6;--v2:#eb6834;--v3:#2e9e55;--gr:#e1e0d9;--tx:#898781;position:relative;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:14px 14px 10px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .viz{--v1:#3987e5;--v2:#d95926;--v3:#3fb36a;--gr:#2c2c2a}}
 :root[data-theme="dark"] .viz{--v1:#3987e5;--v2:#d95926;--v3:#3fb36a;--gr:#2c2c2a}
@@ -166,3 +167,7 @@ tr.bad td{background:#fde2e0;color:#8a1c14}
   .saledlg{width:min(860px,calc(100% - 48px))}
   .saledlg .dfoot{margin:8px -24px 0;padding:12px 24px}
 }
+.mppayer{display:flex;gap:10px;align-items:center;margin:8px 0}
+.mppayer[hidden]{display:none}
+.charts.mpline{grid-template-columns:1fr;margin:12px 0}
+.charts.mpline .viz svg{max-height:230px}

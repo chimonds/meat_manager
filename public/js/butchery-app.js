@@ -48,7 +48,7 @@ $('#rfrom').onchange=$('#rto').onchange=$('#rcond').onchange=live;
 $('#rtag').oninput=$('#rsup').onchange=live;
 $('#sfrom').onchange=$('#sto').onchange=live;
 $('#ssearch').oninput=$('#ssup').onchange=$('#syld').onchange=live;
-const SUB={sum:'Overview',recv:'Deliveries',slau:'Slaughtered animals',sales:'Sales list',paysec:'Payments list',custsec:'Customer list',prices:'Price lists',repsec:'Sales rep list',sups:'Supplier list',cold:'Cold rooms',exps:'Expense list',expcat:'Category list',pnl:'Matched to animal cost',anim:'Animal types',rsn:'Reasons for stock adjustments',fees:'Owed to providers',appset:'Name, description and logo',texts:'Words shown in the app',usr:'User list',rol:'Role list',chk:'Daily tasks',reg:'Daily carcass stock'};
+const SUB={sum:'Overview',recv:'Deliveries',slau:'Slaughtered animals',sales:'Sales list',paysec:'Payments list',custsec:'Customer list',prices:'Price lists',repsec:'Sales rep list',sups:'Supplier list',cold:'Cold rooms',exps:'Expense list',expcat:'Category list',pnl:'Matched to animal cost',anim:'Animal types',rsn:'Reasons for stock adjustments',fees:'Owed to providers',mpesa:'Customer insights',appset:'Name, description and logo',texts:'Words shown in the app',usr:'User list',rol:'Role list',chk:'Daily tasks',reg:'Daily carcass stock'};
 function setCrumb(b){
   $('#crSec').textContent=b.title;
   const s=SUB[b.dataset.t]||'';
@@ -78,11 +78,12 @@ $('#crfloat').ontoggle=()=>{try{localStorage.setItem('crfClosed',$('#crfloat').o
 $('#menuBtn').setAttribute('aria-expanded',String(wide()&&!$('#side').classList.contains('collapsed')));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
-  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','custprof','exps','expcat','pnl','usr','rol','chk','reg','anim','fees','appset','rsn','texts'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
+  ['recv','slau','sales','paysec','mpesa','custsec','prices','repsec','sum','sups','cold','custprof','exps','expcat','pnl','usr','rol','chk','reg','anim','fees','appset','rsn','texts'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t);
   if(b.dataset.t==='usr'||b.dataset.t==='rol')usrTab();
   setCrumb(b);
   if(b.dataset.t==='pnl')pnlTab();
   if(b.dataset.t==='appset')setTab();
+  if(b.dataset.t==='mpesa')mpTab();
   if(b.dataset.t==='texts')txTab();
   if(!wide())closeMenu();
   window.scrollTo(0,0);
@@ -253,7 +254,7 @@ function live(){
   const sel=$('#lotsel'),keep=sel.value;
   const open=st.lots.filter(l=>ready(l).length>0).sort(byNew);
   sel.innerHTML=open.length?open.map(l=>`<option value="${l.id}">${esc(l.code)} · ${esc(anName(lotAn(l)))} · ${esc(l.supplier)} · ${__(':n ready',{n:ready(l).length})}</option>`).join(''):'<option value="">No animals cleared for slaughter</option>';
-  if(open.some(l=>l.id===keep))sel.value=keep;goats();supplierList();supTab();coldTab();profTab();chartsTab();expTab();pnlTab();salesTab();plTab();repTab();custTab();payTab();chkTab();regTab();anTab();feeTab();rsnTab();
+  if(open.some(l=>l.id===keep))sel.value=keep;goats();supplierList();supTab();coldTab();profTab();chartsTab();expTab();pnlTab();salesTab();plTab();repTab();custTab();payTab();chkTab();regTab();anTab();feeTab();rsnTab();if(!$('#mpesa').hidden)mpDraw();
   const ok=ss.filter(s=>!s.condemned),ck=ok.reduce((a,s)=>a+num(s.carcassKg),0),tr=ok.reduce((a,s)=>a+num(s.tripeKg),0);
   const ys=ok.map(yieldOf).filter(Boolean),ay=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;
   const rec=ls.reduce((a,l)=>a+num(l.count),0),paid=ls.reduce((a,l)=>a+num(l.cost),0);
@@ -533,7 +534,7 @@ function applyRole(){
   let first=null,cur=null;
   document.querySelectorAll('nav button').forEach(b=>{
     const s=b.dataset.t;if(s==='usr'||s==='rol'||s==='anim'||s==='appset'||s==='rsn'||s==='texts'){if(b.getAttribute('aria-selected')==='true')cur=b;return}
-    const lv=perm(s==='fees'?'exps':s);b.hidden=lv==='none';
+    const lv=perm(s==='fees'?'exps':s==='mpesa'?'paysec':s);b.hidden=lv==='none';
     if(!b.hidden&&!first)first=b;
     if(b.getAttribute('aria-selected')==='true')cur=b;
     const sec=$('#'+s);if(sec)sec.classList.toggle('ro',lv==='view');
@@ -758,7 +759,7 @@ function buckets(from,to,dates){
   return {keys,keyOf,weekly,lab:k=>weekly?__('Week of :date',{date:k}):k};
 }
 const showLab=(i,n)=>{if(n<=12)return true;const st=Math.ceil(n/8);return i===n-1||(i%st===0&&n-1-i>=st*0.7)};
-function colChart(c,keys,vals,lab,unit){
+function colChart(c,keys,vals,lab,unit,tick=k=>k.slice(5)){
   const W=600,H=190,L=34,R=8,T=10,B=24,mx=niceMax(Math.max(...vals,1)),pw=W-L-R,ph=H-T-B;
   const sv=svgEl('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Column chart'});
   for(let i=0;i<=4;i++){const y=T+ph-ph*i/4;sv.append(svgEl('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:i?'var(--gr)':'var(--ln)','stroke-width':1}));sv.append(svgEl('text',{x:L-6,y:y+4,'text-anchor':'end',fill:'var(--tx)'},fm(mx*i/4)))}
@@ -767,7 +768,7 @@ function colChart(c,keys,vals,lab,unit){
     const h=vals[i]/mx*ph,x=L+band*i+(band-bw)/2,y=T+ph-h;
     if(vals[i]>0){const r=Math.min(4,h,bw/2);sv.append(svgEl('path',{d:`M${x},${T+ph}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${T+ph}Z`,fill:'var(--v1)',class:'bar'}))}
     if(i===mi&&vals[i]>0)sv.append(svgEl('text',{x:x+bw/2,y:y-5,'text-anchor':'middle',fill:'var(--ink)','font-weight':600},fm(vals[i])));
-    if(showLab(i,n))sv.append(svgEl('text',{x:x+bw/2,y:H-6,'text-anchor':'middle',fill:'var(--tx)'},k.slice(5)));
+    if(showLab(i,n))sv.append(svgEl('text',{x:x+bw/2,y:H-6,'text-anchor':'middle',fill:'var(--tx)'},tick(k)));
     const hit=svgEl('rect',{x:L+band*i,y:T,width:band,height:ph,fill:'transparent',tabindex:0,'aria-label':lab(k)+': '+vals[i]+' '+unit});
     hit.onpointermove=ev=>showTip(ev,lab(k),[{v:fm(vals[i]),n:unit,c:'var(--v1)'}]);hit.onpointerleave=hideTip;hit.onfocus=()=>{};
     sv.append(hit);
@@ -805,12 +806,13 @@ function lineChart(c,keys,series,lab,opts={}){
   ov.onpointerleave=()=>{cross.setAttribute('visibility','hidden');dots.forEach(d=>d.setAttribute('visibility','hidden'));hideTip()};
   sv.append(ov);c.append(sv);
 }
-function hbarChart(c,items,unit){
-  const rowH=30,W=600,L=130,R=60,T=4,H=T+items.length*rowH+4,mx=Math.max(...items.map(x=>x.v),1);
+/** opts.labelWidth: room for the names on the left (default 130), for longer names. */
+function hbarChart(c,items,unit,opts={}){
+  const rowH=30,W=600,L=opts.labelWidth||130,cut=Math.floor(L/7.2),R=60,T=4,H=T+items.length*rowH+4,mx=Math.max(...items.map(x=>x.v),1);
   const sv=svgEl('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Bar chart'});
   items.forEach((it,i)=>{
     const y=T+i*rowH,w=Math.max(0,it.v)/mx*(W-L-R),bh=18,by=y+(rowH-bh)/2;
-    sv.append(svgEl('text',{x:L-8,y:y+rowH/2+4,'text-anchor':'end',fill:'var(--ink)'},it.n.length>18?it.n.slice(0,17)+'…':it.n));
+    sv.append(svgEl('text',{x:L-8,y:y+rowH/2+4,'text-anchor':'end',fill:'var(--ink)'},it.n.length>cut?it.n.slice(0,cut-1)+'…':it.n));
     if(w>0){const r=Math.min(4,w);sv.append(svgEl('path',{d:`M${L},${by}H${L+w-r}Q${L+w},${by} ${L+w},${by+r}V${by+bh-r}Q${L+w},${by+bh} ${L+w-r},${by+bh}H${L}Z`,fill:'var(--v1)'}))}
     sv.append(svgEl('text',{x:L+w+6,y:y+rowH/2+4,fill:'var(--ink)','font-weight':600},fm(it.v)));
     const hit=svgEl('rect',{x:0,y,width:W,height:rowH,fill:'transparent'});
@@ -840,6 +842,32 @@ function pieChart(c,items){
   c.append(sv);
 }
 const TILEC=['#2a78d6','#eb6834','#7c5cd6','#1f9e98','#d6447f','#d49a10','#5f7089','#2493c9','#a0703f'];
+/**
+ * The M-Pesa money received each day, as a line, on the Summary and M-Pesa pages. Each page keeps its own
+ * copy (D), loaded once a minute or when its dates change; redraw() draws the page again once it arrives.
+ */
+st.mpDaily={key:null,at:0,rows:null,busy:false};
+st.mpDailyPage={key:null,at:0,rows:null,busy:false};
+function mpDailyCard(f,t,D=st.mpDaily,redraw=()=>{if(!$('#sum').hidden)chartsTab()}){
+  const key=f+'|'+t,per=(f||t)?__(':from to :to',{from:f||__('start'),to:t||__('today')}):__('All records');
+  if((D.key!==key||Date.now()-D.at>60000)&&!D.busy){
+    D.busy=true;const wanted=key;
+    window.butcheryApi('GET','/api/mpesa/daily?'+new URLSearchParams(Object.fromEntries([['from',f],['to',t]].filter(x=>x[1]))))
+      .then(rows=>{D.rows=rows||[];D.err=null},x=>{D.rows=null;D.err=x.message})
+      .finally(()=>{D.busy=false;D.key=wanted;D.at=Date.now();redraw()});
+  }
+  const c=vcard('M-Pesa payments received',__(':period · by day',{period:per}));
+  const empty=m=>c.append(Object.assign(document.createElement('div'),{className:'empty',textContent:__(m)}));
+  if(D.key!==key&&D.busy||D.rows===null&&!D.err){empty('Loading…');return c}
+  if(D.err){empty(D.err);return c}
+  const rows=D.rows;
+  if(!rows.some(r=>r.amount>0)){empty('No M-Pesa payments in this period. Upload statements on the M-Pesa page.');return c}
+  const total=rows.reduce((a,r)=>a+num(r.amount),0),days=rows.filter(r=>r.amount>0).length;
+  const note=document.createElement('div');note.className='vs';note.textContent=__('Total :total · :days days with payments · :avg a day on those days',{total:fm(total),days,avg:fm(total/Math.max(1,days))});c.append(note);
+  lineChart(c,rows.map(r=>r.date),[{n:__('received'),v:rows.map(r=>num(r.amount)),c:'var(--v3)'}],k=>k,{peak:true});
+  vtable(c,['Date','Received','Payments'],rows.slice().reverse().map(r=>[r.date,fm(r.amount),r.payments]));
+  return c;
+}
 function chartsTab(){
   const el=$('#charts');if(!el)return;
   el.innerHTML='';
@@ -866,6 +894,8 @@ function chartsTab(){
     vtable(c,[bk.weekly?'Week of':'Date','Sales','Received'],bk.keys.map((k,i)=>[k,fm(sv[i]),fm(rv[i])]));
   }
   el.append(c);
+  // 3 M-Pesa payments received each day (loaded from the server; redrawn when they arrive)
+  if(perm('paysec')!=='none')el.append(mpDailyCard(f,t));
   // 3 stock by cold room
   c=vcard('Carcass stock by cold room','kg in stock now, all animal types');
   if(!st.crs.length)c.append(Object.assign(document.createElement('div'),{className:'empty',textContent:'No cold rooms yet.'}));
@@ -1223,6 +1253,8 @@ $('#saveTarget').onclick=async e=>{
   catch(x){m('Could not save. Try again.',1)}
   e.target.disabled=false;
 };
+/** The password that last opened an M-Pesa statement (kept by the server when an upload works), or the usual one. */
+const mpesaPassword=()=>{const s=st.settings.find(x=>x.id==='mpesa');return s&&s.password?String(s.password):'690571'};
 $('#saveRestock').onclick=async e=>{
   const v=$('#setrestock').value.trim(),m=(t,w)=>{$('#rwstat').textContent=__(t);$('#rwstat').className='msg'+(w?' warn':'')};
   if(!/^\d+$/.test(v))return m('Enter a whole number of days, 0 or more.',1);
@@ -1246,6 +1278,174 @@ $('#saveSet').onclick=async e=>{
     if(!r.ok){setMsg((j.errors&&Object.values(j.errors)[0][0])||j.message||'Could not save. Try again.',1);e.target.disabled=false;return}
     setMsg('Settings saved.');location.reload();
   }catch(x){setMsg('Could not save. Check your connection and try again.',1);e.target.disabled=false}
+};
+// ---- M-Pesa: transactions uploaded from M-Pesa statements (Payments page rights) ----
+st.mp={rows:[],key:null,payer:null,ins:null,view:'ins'};
+/** The day six months before today: where the M-Pesa page's dates start. */
+function mpSixMonthsAgo(){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth()-6,1);d.setDate(Math.min(n.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function mpTab(){
+  if(!$('#mpfrom').value&&!$('#mpto').value){$('#mpfrom').value=mpSixMonthsAgo();$('#mpto').value=today()}
+  $('#mpup').hidden=perm('paysec')!=='add';
+  if(!$('#mppass').value)$('#mppass').value=mpesaPassword();
+  $('#crSub').textContent=$('#mpview').selectedOptions[0].textContent;
+  mpLoad();
+}
+async function mpLoad(){
+  if($('#mpview').value==='ins')return mpInsLoad();
+  const f=$('#mpfrom').value,t=$('#mpto').value,key=f+'|'+t;st.mp.key=key;
+  $('#mplist').innerHTML='<div class="msg">'+esc(__('Loading…'))+'</div>';
+  let rows;
+  try{rows=await window.butcheryApi('GET','/api/mpesa?'+new URLSearchParams({from:f,to:t}))}
+  catch(x){if(st.mp.key===key)$('#mplist').innerHTML='<div class="msg warn">'+esc(x.message||__('Could not load records.'))+'</div>';return}
+  if(st.mp.key!==key)return;
+  st.mp.rows=rows||[];mpDraw();
+}
+const mpHas=(vals,q)=>!q||vals.some(v=>String(v||'').toLowerCase().includes(q));
+/** Payments received (paid in), totalled for each person who paid: their phone (partly hidden by M-Pesa) and name. */
+function mpPayers(){
+  const m=new Map();
+  st.mp.rows.forEach(r=>{if(!(num(r.paidIn)>0))return;const p=r.payer||{},k=p.key||'';
+    if(!m.has(k))m.set(k,{key:k,name:p.name||'',phone:p.phone||'',n:0,total:0,last:'',rows:[]});
+    const g=m.get(k);g.n++;g.total+=num(r.paidIn);g.rows.push(r);if(String(r.completionTime||'')>g.last)g.last=String(r.completionTime||'')});
+  return [...m.values()].sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));
+}
+/** The daily M-Pesa line on the M-Pesa page, for the page's dates: just below the figures of the view shown. */
+function mpLine(){
+  const old=$('#mpline');if(old)old.remove();
+  if($('#mpesa').hidden)return;
+  const after=$('#mpview').value==='ins'?$('#mpinstop'):$('#mpstats');if(!after)return;
+  const box=document.createElement('div');box.className='charts mpline';box.id='mpline';
+  box.append(mpDailyCard($('#mpfrom').value,$('#mpto').value,st.mpDailyPage,mpLine));
+  after.after(box);
+}
+function mpDraw(){mpDrawView();mpLine()}
+function mpDrawView(){
+  const q=$('#mpq').value.trim().toLowerCase(),view=$('#mpview').value;
+  $('#mpins').hidden=view!=='ins';$('#mplist').hidden=view==='ins';$('#mpstats').hidden=view==='ins';$('#mpql').hidden=view==='ins';
+  if(view==='ins'){$('#mppayer').hidden=true;return mpInsDraw()}
+  if(view==='payer'&&!st.mp.payer){
+    $('#mppayer').hidden=true;
+    const ps=mpPayers().filter(g=>mpHas([g.name,g.phone],q)),tot=ps.reduce((a,g)=>a+g.total,0),cnt=ps.reduce((a,g)=>a+g.n,0);
+    $('#mpstats').innerHTML=[[ps.length,__('Payers')],[cnt,__('Payments')],[fm(tot),__('Paid in')],[fm(ps.length?tot/ps.length:0),__('Average per payer')]]
+      .map(x=>`<div><b>${x[0]}</b><span>${esc(x[1])}</span></div>`).join('');
+    fill($('#mplist'),['Payer','Phone or till','Payments','Total paid in','Last payment'],
+      ps.map(g=>[esc(g.name||'–'),esc(g.phone||'–'),g.n,'<b>'+fm(g.total)+'</b>',esc(g.last||'–')]),
+      null,null,i=>mkb(__('Payments'),()=>{st.mp.payer=ps[i].key;st.pg={};mpDraw();window.scrollTo(0,0)}));
+    return;
+  }
+  const one=view==='payer'?mpPayers().find(g=>g.key===st.mp.payer):null;
+  if(view==='payer'&&!one){st.mp.payer=null;return mpDraw()}
+  $('#mppayer').hidden=!one;if(one)$('#mppname').textContent=(one.name||'–')+(one.phone?' · '+one.phone:'');
+  const rows=(one?one.rows:st.mp.rows).filter(r=>mpHas([r.receiptNo,r.details,r.transactionStatus,r.transactionType,(r.payer||{}).name,(r.payer||{}).phone],q));
+  const inn=rows.reduce((a,r)=>a+num(r.paidIn),0),out=rows.reduce((a,r)=>a+num(r.withdrawn),0);
+  $('#mpstats').innerHTML=[[rows.length,__('Transactions')],[fm(inn),__('Paid in')],[fm(out),__('Withdrawn')],[fm(inn-out),__('Paid in less withdrawn')]]
+    .map(x=>`<div><b>${x[0]}</b><span>${esc(x[1])}</span></div>`).join('');
+  fill($('#mplist'),['Receipt No.','Completion Time','Details','Transaction Status','Paid In','Withdrawn','Transaction Type'],
+    rows.map(r=>[esc(r.receiptNo),esc(r.completionTime||'–'),esc(r.details||'–'),esc(r.transactionStatus||'–'),r.paidIn?fm(r.paidIn):'–',r.withdrawn?fm(r.withdrawn):'–',esc(r.transactionType||'–')]));
+}
+$('#mpfrom').onchange=$('#mpto').onchange=()=>{st.pg={};mpLine();mpLoad()};
+$('#mpq').oninput=()=>{st.pg={};mpDraw()};
+$('#mpview').onchange=()=>{const w=st.mp.view,v=$('#mpview').value;st.mp.view=v;$('#crSub').textContent=$('#mpview').selectedOptions[0].textContent;st.mp.payer=null;st.pg={};if(v==='ins'||w==='ins')mpLoad();else mpDraw()};
+$('#mpback').onclick=()=>{st.mp.payer=null;st.pg={};mpDraw()};
+// ---- M-Pesa customer insights: who buys, how often, when and how much ----
+async function mpInsLoad(){
+  const f=$('#mpfrom').value,t=$('#mpto').value,key='ins|'+f+'|'+t;st.mp.key=key;
+  $('#mpins').hidden=false;$('#mplist').hidden=true;$('#mpstats').hidden=true;$('#mpql').hidden=true;$('#mppayer').hidden=true;
+  $('#mpins').innerHTML='<div class="msg">'+esc(__('Loading…'))+'</div>';
+  let d;
+  try{d=await window.butcheryApi('GET','/api/mpesa/insights?'+new URLSearchParams(Object.fromEntries([['from',f],['to',t]].filter(x=>x[1]))))}
+  catch(x){if(st.mp.key===key)$('#mpins').innerHTML='<div class="msg warn">'+esc(x.message||__('Could not load records.'))+'</div>';return}
+  if(st.mp.key!==key)return;
+  st.mp.ins=d;mpInsDraw();mpLine();
+}
+const pct=v=>Math.round(num(v)*100)+'%';
+const f0=v=>num(v).toLocaleString(undefined,{maximumFractionDigits:0});
+function mpInsDraw(){
+  const d=st.mp.ins,el=$('#mpins');if(!d)return;
+  const S=d.summary,per=__(':from to :to',{from:d.from,to:d.to});
+  el.innerHTML='';
+  if(!S.payments){el.innerHTML='<div class="msg">'+esc(__('No M-Pesa payments in this period. Upload statements or choose other dates.'))+'</div>';return}
+  const tiles=document.createElement('div');tiles.className='stats';
+  tiles.innerHTML=[
+    [S.customers,__('Customers who paid')],[S.newCustomers,__('New customers (first payment ever)')],
+    [S.visits,__('Customer visits (days a customer paid)')],[num(S.visitsPerCustomer).toFixed(1),__('Visits per customer')],
+    [fm(S.takings),__('Received by M-Pesa')],[f0(S.averagePayment)+' · '+f0(S.medianPayment),__('Average · typical (median) payment')],
+    [f0(S.spendPerVisit),__('Spent per customer visit')],[pct(S.customers?S.returningCustomers/S.customers:0),__('Customers who came back (2 or more visits)')],
+    [S.regulars,__('Regulars (3 or more visits)')],[f0(S.regularSpendPerVisit),__('Regulars spend per visit')],
+    [pct(S.regularShareOfTakings),__('Share of customer takings from regulars')],
+  ].map(x=>`<div><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('');
+  el.append(tiles);
+  tiles.id='mpinstop';
+  if(S.otherPayments){const m=document.createElement('div');m.className='msg';m.id='mpinstop';tiles.removeAttribute('id');m.textContent=__('Payments with no customer phone, such as Bonga points: :n (:amount). They count in the takings but not as customers.',{n:S.otherPayments,amount:fm(S.otherTakings)});el.append(m)}
+  const g=document.createElement('div');g.className='charts';el.append(g);
+  // Customer visits over time: new customers and all visits.
+  const bk=buckets(d.from,d.to,d.daily.map(x=>x.date)),agg=f=>bk.keys.map(k=>d.daily.filter(x=>bk.keyOf(x.date)===k).reduce((a,x)=>a+num(x[f]),0));
+  const visits=agg('customers'),fresh=agg('new'),pays=agg('payments'),amt=agg('amount');
+  let c=vcard('Customers coming in',__(bk.weekly?':period · by week':':period · by day',{period:per}),[['Customer visits','var(--v1)'],['New customers','var(--v2)']]);
+  lineChart(c,bk.keys,[{n:__('visits'),v:visits,c:'var(--v1)'},{n:__('new'),v:fresh,c:'var(--v2)'}],bk.lab);
+  vtable(c,[bk.weekly?'Week of':'Date','Customer visits','New customers','Payments','Received'],bk.keys.map((k,i)=>[k,visits[i],fresh[i],pays[i],fm(amt[i])]));
+  g.append(c);
+  c=vcard('Money received by M-Pesa',__(bk.weekly?':period · by week':':period · by day',{period:per}));
+  colChart(c,bk.keys,amt,bk.lab,__('received'));
+  vtable(c,[bk.weekly?'Week of':'Date','Received','Payments','Average payment'],bk.keys.map((k,i)=>[k,fm(amt[i]),pays[i],pays[i]?f0(amt[i]/pays[i]):'–']));
+  g.append(c);
+  // Busy hours and days.
+  const hrs=d.hours.filter(h=>h.payments>0||(h.hour>=6&&h.hour<=21)),hk=hrs.map(h=>String(h.hour).padStart(2,'0'));
+  const hl=k=>__(':from:00 to :to:00',{from:k,to:String(Number(k)+1).padStart(2,'0')});
+  c=vcard('Busiest hours',per+' · '+__('payments in each hour of the day'));
+  colChart(c,hk,hrs.map(h=>h.payments),hl,__('payments'),k=>k);
+  vtable(c,['Hour','Payments','Received','Average payment'],hrs.map((h,i)=>[hl(hk[i]),h.payments,fm(h.amount),h.payments?f0(h.amount/h.payments):'–']));
+  g.append(c);
+  const wd=d.weekdays,wk=wd.map(w=>__(w.day));
+  c=vcard('Busiest days of the week',per+' · '+__('average payments on one such day'));
+  colChart(c,wk,wd.map(w=>Math.round(w.paymentsPerDay*10)/10),k=>k,__('payments a day'),k=>k);
+  vtable(c,['Day','Days in period','Payments a day','Received a day','Average payment'],wd.map((w,i)=>[wk[i],w.days,num(w.paymentsPerDay).toFixed(1),fm(w.amountPerDay),w.payments?f0(w.amount/w.payments):'–']));
+  g.append(c);
+  // How often customers come, and what they spend.
+  c=vcard('How often customers come',per+' · '+__('customers by number of visits'));
+  hbarChart(c,d.frequency.map(b=>({n:__(b.band),v:b.customers})),__('customers'));
+  vtable(c,['Visits','Customers','Share of customers','Received','Share of takings','Spent per visit','Spent per customer'],d.frequency.map(b=>[__(b.band),b.customers,pct(b.shareOfCustomers),fm(b.takings),pct(b.shareOfTakings),b.customers?f0(b.spendPerVisit):'–',b.customers?f0(b.spendPerCustomer):'–']));
+  g.append(c);
+  c=vcard('Spent per visit by how often customers come',per+' · '+__('average amount for one visit'));
+  hbarChart(c,d.frequency.map(b=>({n:__(b.band),v:Math.round(num(b.spendPerVisit))})),__('a visit'));
+  vtable(c,['Visits','Spent per visit','Spent per customer'],d.frequency.map(b=>[__(b.band),b.customers?f0(b.spendPerVisit):'–',b.customers?f0(b.spendPerCustomer):'–']));
+  g.append(c);
+  // Payment sizes and how customers pay.
+  c=vcard('Payment sizes',per+' · '+__('number of payments of each size'));
+  hbarChart(c,d.sizes.map(b=>({n:__(b.band),v:b.payments})),__('payments'));
+  vtable(c,['Amount','Payments','Received'],d.sizes.map(b=>[__(b.band),b.payments,fm(b.amount)]));
+  g.append(c);
+  c=vcard('How customers pay',per+' · '+__('M-Pesa transaction type, amount received'));
+  hbarChart(c,d.channels.map(x=>({n:x.type,v:Math.round(num(x.amount))})),__('received'),{labelWidth:230});
+  vtable(c,['Transaction type','Payments','Received','Average payment'],d.channels.map(x=>[x.type,x.payments,fm(x.amount),f0(x.amount/Math.max(1,x.payments))]));
+  g.append(c);
+  // Regular customers and those who stopped coming.
+  const gap=v=>v==null?'–':__(':n days',{n:num(v).toFixed(1)});
+  const h1=document.createElement('h2');h1.textContent=__('Customers who come most often');el.append(h1);
+  const m1=document.createElement('div');m1.className='msg';m1.textContent=__('Ranked by visits in this period. The usual gap is the average number of days between their visits, over all statements uploaded.');el.append(m1);
+  const r1=document.createElement('div');r1.className='wrap';r1.id='mpreg';el.append(r1);
+  fill(r1,['Customer','Phone or till','Visits','Payments','Total spent','Spent per visit','Usual gap','First seen','Last visit'],
+    d.regulars.map(r=>[esc(r.name),esc(r.phone),r.visits,r.payments,'<b>'+fm(r.total)+'</b>',f0(r.spendPerVisit),gap(r.usualGap),esc(r.firstVisit),esc(r.lastVisit)]));
+  const h2=document.createElement('h2');h2.textContent=__('Regulars who have stopped coming');el.append(h2);
+  const m2=document.createElement('div');m2.className='msg';m2.textContent=__('Customers with 3 or more visits who have now been away for at least a week and more than twice their usual gap.');el.append(m2);
+  const r2=document.createElement('div');r2.className='wrap';r2.id='mplapse';el.append(r2);
+  fill(r2,['Customer','Phone or till','Visits','Usual gap','Last visit','Days away'],
+    d.lapsed.map(r=>[esc(r.name),esc(r.phone),r.visits,gap(r.usualGap),esc(r.lastVisit),'<b>'+r.daysSinceLast+'</b>']));
+}
+$('#mpsend').onclick=async e=>{
+  const m=(t,w)=>{$('#mpstat').textContent=t;$('#mpstat').className='msg'+(w?' warn':'')};
+  const f=$('#mpfile').files[0];
+  if(!f)return m(__('Choose the M-Pesa statement first.'),1);
+  const fd=new FormData();fd.append('file',f);fd.append('password',$('#mppass').value.trim());
+  e.target.disabled=true;m(__('Uploading…'));
+  try{
+    const r=await fetch('/api/mpesa/upload',{method:'POST',credentials:'same-origin',headers:{'Accept':'application/json','X-CSRF-TOKEN':(window.BUTCHERY||{}).csrf||''},body:fd});
+    if(r.status===401||r.status===419){location.href='/login';return}
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)m((j.errors&&Object.values(j.errors)[0][0])||j.message||__('Could not upload. Try again.'),1);
+    else{m(__(':found transactions found: :added added, :skipped already saved.',{found:j.found,added:j.added,skipped:j.skipped}));st.mpDaily.at=0;st.mpDailyPage.at=0;$('#mpfile').value='';st.pg={};mpLoad()}
+  }catch(x){m(__('Could not upload. Check your connection and try again.'),1)}
+  e.target.disabled=false;
 };
 // ---- slaughter fees ----
 const slOf=id=>st.sl.find(s=>s.id===id);
@@ -2203,7 +2403,7 @@ function custTab(){
 }
 function openProf(id){
   st.prof=id;
-  ['recv','slau','sales','paysec','custsec','prices','repsec','sum','sups','cold','exps','expcat','pnl','usr','rol','chk','reg'].forEach(x=>$('#'+x).hidden=true);
+  ['recv','slau','sales','paysec','mpesa','custsec','prices','repsec','sum','sups','cold','exps','expcat','pnl','usr','rol','chk','reg'].forEach(x=>$('#'+x).hidden=true);
   $('#custprof').hidden=false;
   $('#crSec').textContent='Customers';
   const c=st.cust.find(x=>x.id===id);

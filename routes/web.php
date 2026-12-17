@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\DeliveryController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandingController;
+use App\Http\Controllers\MpesaController;
 use App\Http\Controllers\TranslationController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Http\Request;
@@ -29,6 +30,12 @@ Route::middleware(['auth', EnsureActiveUser::class])->group(function () {
 
     // Name, description and logo: changed on the web Settings page only.
     Route::post('/api/branding', [BrandingController::class, 'update'])->name('branding.update');
+
+    // M-Pesa page: transactions uploaded from M-Pesa statements (web only).
+    Route::get('/api/mpesa', [MpesaController::class, 'index'])->name('mpesa.index');
+    Route::get('/api/mpesa/insights', [MpesaController::class, 'insights'])->name('mpesa.insights');
+    Route::get('/api/mpesa/daily', [MpesaController::class, 'daily'])->name('mpesa.daily');
+    Route::post('/api/mpesa/upload', [MpesaController::class, 'upload'])->name('mpesa.upload');
 
     // Translations page (administrators, web only).
     Route::get('/api/translations/{locale}', [TranslationController::class, 'index'])->name('translations.index');

@@ -27,6 +27,7 @@
 <div class="grp">Sales</div>
 <button role="tab" data-t="sales" title="Sales" aria-selected="false"><span class="lbl">Sales</span></button>
 <button role="tab" data-t="paysec" title="Payments" aria-selected="false"><span class="lbl">Payments</span></button>
+<button role="tab" data-t="mpesa" title="M-Pesa" aria-selected="false"><span class="lbl">M-Pesa</span></button>
 <button role="tab" data-t="custsec" title="Customers" aria-selected="false"><span class="lbl">Customers</span></button>
 <div class="grp">Finance</div>
 <button role="tab" data-t="exps" title="Expenses" aria-selected="false"><span class="lbl">Expenses</span></button>
@@ -271,6 +272,31 @@
 </div>
 </div>
 <div class="wrap" id="listP"></div>
+</section>
+
+<section id="mpesa" hidden>
+<div class="stats" id="mpstats"></div>
+<div class="mpup" id="mpup">
+<h2>Upload an M-Pesa statement</h2>
+<div class="msg">Choose the Excel statement (.xlsx): the daily M-Pesa statement or the full statement (Statement_All_Transactions). The transactions on its merchant account sheet are saved. Transactions already saved are skipped, so uploading the same or an overlapping statement adds nothing twice. The password is only needed for statements that have one; the last password that worked is filled in for you.</div>
+<div class="row2">
+<label>M-Pesa statement<input id="mpfile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></label>
+<label>Statement password<input id="mppass" autocomplete="off" spellcheck="false"></label>
+</div>
+<button class="go" id="mpsend" type="button" style="width:auto">Upload statement</button>
+<div id="mpstat" class="msg" role="status"></div>
+</div>
+<div class="filters">
+<div class="row2">
+<label>From<input type="date" id="mpfrom"></label>
+<label>To<input type="date" id="mpto"></label>
+</div>
+<label>Show<select id="mpview"><option value="ins" selected>Customer insights</option><option value="tx">Each transaction</option><option value="payer">Totals per payer</option></select></label>
+<label id="mpql">Search<input id="mpq" autocomplete="off" placeholder="Receipt, payer, details, status or type"></label>
+</div>
+<div id="mppayer" class="mppayer" hidden><button class="x" id="mpback" type="button">Back to all payers</button> <b id="mppname"></b></div>
+<div class="wrap" id="mplist"></div>
+<div id="mpins" hidden></div>
 </section>
 
 <section id="custsec" hidden>
